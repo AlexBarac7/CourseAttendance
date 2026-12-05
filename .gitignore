@@ -1,0 +1,5 @@
+.claude/worktrees/
+.env
+.env.*
+!.env.example
+__pycache__/
