@@ -77,7 +77,7 @@ without new evidence. A rejected proposal is added there with the reason.
 
 ## 1. What this repo is
 
-CourseAttendance is Proiect II, P42, a university attendance system for courses
+CourseAttendance is Project II, P42, a university attendance system for courses
 and labs. Read the brief in README.md and trace each requirement in
 docs/REQUIREMENTS.md.
 
@@ -100,7 +100,7 @@ the application and its checks exist.
 
 ## 4. Project rules
 
-- Use the base Graffino setup.
+- Use the base Graffino setup. Write project files in English. Use Romanian in conversations with the project owner.
 - Record instructor and student input from actual interviews. The project owner
   writes INTERVIEW.md, AI_LOG.md and RESPONSE.md.
 - Use only authorized pilot data. Keep identifiable attendance records and

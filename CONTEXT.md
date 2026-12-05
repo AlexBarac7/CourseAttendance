@@ -1,19 +1,19 @@
 # Context · CourseAttendance
 
-P42 este un proiect pentru cursuri și laboratoare universitare. Pilotul cere
-acordul cadrului didactic, trei întâlniri reale cu minimum 20 de studenți și
-interviuri cu cadrul didactic și cinci studenți. Cursul și datele pilotului
-rămân de confirmat.
+P42 covers attendance for university courses and labs. The pilot requires the
+instructor's agreement, three real class meetings with at least 20 students,
+and interviews with the instructor and five students. The course and pilot
+dates are still open.
 
-| Termen | Sens în proiect |
+| Term | Meaning in this project |
 |---|---|
-| Întâlnire | O apariție a unui curs sau laborator în calendar, inclusiv o excepție de la recurență. |
-| Sesiune de prezență | Intervalul deschis de cadrul didactic pentru check-in la o întâlnire. |
-| Cod rotativ | Cod derivat din secretul sesiunii și fereastra de timp, afișat și ca QR. |
-| Check-in | Înregistrarea prezenței unui student într-o sesiune, cel mult o dată. |
-| Semnal de fraudă | Observație explicabilă pe care cadrul didactic o poate analiza înainte să decidă. |
-| Motivare | Cererea de justificare a unei absențe, analizată de cadrul didactic sau secretariat. |
+| Meeting | A scheduled occurrence of a course or lab, including an exception to its recurring schedule. |
+| Attendance session | The period an instructor opens for students to check in to a meeting. |
+| Rotating code | A code derived from a session secret and a time window. The same code can be displayed as a QR code. |
+| Check-in | The record of a student's attendance in a session. Each student can check in once per session. |
+| Fraud signal | An explainable observation the instructor can review before making a decision. |
+| Absence excuse | A request for an absence to be excused, reviewed by the instructor or the secretariat. |
 
-Rolurile din fișă sunt student, cadru didactic, secretariat și admin. Regulile de
-întârziere, motivare și eligibilitate pentru examen, împreună cu formatul
-raportului, se confirmă pentru cursul ales.
+The roles are Student, Instructor, Secretariat, and Admin. The course's policy
+determines how to handle late arrivals and absence excuses, how to calculate
+eligibility for the exam, and which report format to use.

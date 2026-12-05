@@ -1,22 +1,22 @@
 # CourseAttendance
 
-Proiect II · P42 · Prezența la curs cu coduri rotative și detecție de fraudă
+Project II · P42 · Class Attendance with Rotating Codes and Fraud Detection
 
-Aplicația va permite cadrului didactic să deschidă o sesiune de prezență și să
-proiecteze un QR rotativ. Studenții fac check-in din PWA, iar cadrul didactic
-vede semnalele de fraudă și explicațiile lor. Proiectul include motivări,
-rapoarte de prezență, istoric de corecții și pornirea sesiunii profesorului
-fără conexiune, cu sincronizare ulterioară.
+Instructors can open an attendance session and project a rotating QR code.
+Students check in through the PWA, and instructors review fraud signals and
+their explanations. The project includes absence excuses, attendance reports,
+a history of manual corrections, and offline session startup for instructors
+with synchronization when connectivity returns.
 
-## Stare
+## Status
 
-Repository inițial cu fluxurile Graffino v1 și verificarea registrului în CI.
-Stack-ul, furnizorul de hosting și regulile pilotului sunt de confirmat.
+The repository contains the Graffino v1 workflows and a CI check for the ledger.
+The application stack, hosting provider, and pilot rules are open.
 
-- [Context și vocabular](CONTEXT.md)
-- [Cerințe și dovezi](docs/REQUIREMENTS.md)
-- [Întrebări deschise](docs/agents/OPEN-QUESTIONS.md)
-- [Fluxul Graffino](docs/agents/README.md)
+- [Context and terminology](CONTEXT.md)
+- [Requirements and evidence](docs/REQUIREMENTS.md)
+- [Open questions](docs/agents/OPEN-QUESTIONS.md)
+- [Graffino workflow](docs/agents/README.md)
 
 ```sh
 python3 docs/agents/tools/ledger-lint.py
