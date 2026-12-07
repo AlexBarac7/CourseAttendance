@@ -6,3 +6,11 @@
 <!-- graffino-agentic:end -->
 
 ## Index
+- PATTERN-001 · Verify database health with a bounded query · candidate
+
+## PATTERN-001 · Verify database health with a bounded query
+- **Status:** candidate
+- **When:** A public health endpoint must report PostgreSQL availability.
+- **How:** Run a lightweight query against the configured database with a bounded wait. Prevent caching and return a generic failure status when the query fails.
+- **Why:** The check measures database connectivity on each request and keeps connection details private.
+- **Example:** [Health handler](../../app/api/health/route.ts) and [Playwright checks](../../tests/demo.spec.ts).

@@ -8,3 +8,6 @@ __pycache__/
 /next-env.d.ts
 *.tsbuildinfo
 npm-debug.log*
+/test-results/
+/playwright-report/
+/.vercel/

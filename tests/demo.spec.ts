@@ -1,0 +1,75 @@
+import { expect, test, type Locator } from "@playwright/test";
+
+async function enterCredential(field: Locator, value: string) {
+  // Playwright includes fill() arguments in failed action logs.
+  await field.evaluate((input, credential) => {
+    (input as HTMLInputElement).value = credential;
+  }, value);
+}
+
+test("the public page links to the login form", async ({ page }) => {
+  expect((await page.goto("/"))?.status()).toBe(200);
+  await expect(page.getByRole("heading", { name: "Hello, world!" })).toBeVisible();
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page.getByLabel("Password")).toBeVisible();
+});
+
+test("the protected API rejects requests without a session", async ({ request }) => {
+  const response = await request.get("/api/session");
+  expect(response.status()).toBe(401);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+});
+
+test("the account page redirects an anonymous visitor to sign-in", async ({ request }) => {
+  const response = await request.get("/account", { maxRedirects: 0 });
+  expect(response.status()).toBe(307);
+  expect(new URL(response.headers().location, response.url()).pathname).toBe("/login");
+});
+
+test("an admin-created account signs in and signs out", async ({ page, context }) => {
+  const { DEMO_EMAIL, DEMO_PASSWORD } = process.env;
+  if (!DEMO_EMAIL || !DEMO_PASSWORD) throw new Error("Demo credentials are required.");
+
+  await page.goto("/login");
+  await enterCredential(page.getByLabel("Email"), DEMO_EMAIL);
+  await page.getByLabel("Password").fill("invalid-password");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("alert")).toBeVisible();
+  expect((await page.request.get("/api/session")).status()).toBe(401);
+
+  await enterCredential(page.getByLabel("Email"), DEMO_EMAIL);
+  await enterCredential(page.getByLabel("Password"), DEMO_PASSWORD);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByRole("heading", { name: "Signed in" })).toBeVisible();
+  const session = await page.request.get("/api/session");
+  expect(session.status()).toBe(200);
+  expect(session.headers()["cache-control"]).toContain("no-store");
+  expect(await session.json()).toEqual({ authenticated: true });
+
+  const sessionCookies = (await context.cookies()).filter(({ name }) => name.startsWith("sb-"));
+  expect(sessionCookies.length).toBeGreaterThan(0);
+  for (const { httpOnly, secure, sameSite } of sessionCookies) {
+    expect(httpOnly).toBe(true);
+    expect(secure).toBe(true);
+    expect(sameSite).toBe("Lax");
+  }
+
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  expect((await page.request.get("/api/session")).status()).toBe(401);
+});
+
+test("health queries PostgreSQL", async ({ request }) => {
+  const response = await request.get("/api/health");
+  expect(response.status()).toBe(200);
+  expect(response.headers()["cache-control"]).toContain("no-store");
+  expect(await response.json()).toEqual({ status: "ok" });
+});
+
+test("health returns 503 when PostgreSQL is unreachable", async ({ request }) => {
+  test.skip(Boolean(process.env.SMOKE_BASE_URL), "This check needs an isolated application instance.");
+  const response = await request.get("http://127.0.0.1:3101/api/health");
+  expect(response.status()).toBe(503);
+  expect(await response.json()).toEqual({ status: "unavailable" });
+});
