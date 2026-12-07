@@ -11,3 +11,23 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 docs/agents/tools/ledger-lint.py
+
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npx supabase start --exclude realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor >/dev/null
+      - run: node scripts/test-local.mjs
+      - if: always()
+        run: npx supabase stop >/dev/null
