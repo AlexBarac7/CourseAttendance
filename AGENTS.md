@@ -84,6 +84,8 @@ docs/REQUIREMENTS.md.
 ## 2. Checks
 
 ```bash
+npm run lint
+npm run build
 python3 docs/agents/tools/ledger-lint.py
 ```
 
@@ -92,6 +94,8 @@ development and CI. See D-001 through D-003 in [Decisions](docs/agents/DECISIONS
 
 ## 3. Layout
 
+- `app/` contains the Next.js App Router application.
+- `supabase/` contains the local Supabase CLI configuration.
 - `.claude/skills/` and `.claude/agents/` contain the Graffino v1 workflows.
 - `.agents/skills/` exposes the same workflows to Codex.
 - `docs/agents/` contains the knowledge ledger and its checker.

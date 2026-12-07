@@ -4,7 +4,7 @@ This matrix tracks the functional, technical, and delivery requirements for P42.
 
 **TODO** means the requirement lacks implementation or collected evidence. **PARTIAL** means some named evidence exists. **OK** requires the implementation reference, a named passing test and relevant live proof for software behavior. For interviews, pilot participation and instructor acceptance, use dated evidence and mark inapplicable code or test cells as N/A when recording it. A dash means evidence is still to collect. The acceptance checks below describe what to verify. Completed evidence belongs in the last three columns and should identify the revision or pilot date.
 
-The current repository contains the Graffino scaffold and a passing ledger workflow. The [stack and hosting choices](agents/DECISIONS.md) are approved. The course, instructor, pilot dates, policy, and university identity provider remain open. See [open questions](agents/OPEN-QUESTIONS.md).
+The repository contains a minimal Next.js application, a local Supabase configuration, and a passing ledger workflow. The [stack and hosting choices](agents/DECISIONS.md) are approved. The course, instructor, pilot dates, policy, and university identity provider remain open. See [open questions](agents/OPEN-QUESTIONS.md).
 
 ## Functional requirements
 
