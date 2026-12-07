@@ -110,6 +110,17 @@ the application and its checks exist.
 - Document and test check-in integrity, manual changes, offline synchronization
   and fraud signals. A signal is advisory and the instructor makes the decision.
 
+### Using the imported skills
+
+- Use `/scope` when the product scope or the next slice needs definition. Use
+  `/architect` when the approach needs a design decision. Reuse any existing scope
+  and spec in `/plan`. Start directly with `/plan` when the change is clear.
+- If planning exposes a scope or design gap, pause the relevant part and suggest
+  `/scope` or `/architect`, then resume planning once the gap is resolved.
+- Hand off to `/plan` and use `/build` after the owner approves the plan. Apply the
+  ledger gate to decisions in specs. Scope tiers can add verification beyond the
+  project checks. The approval, tests and verification rules above apply at every tier.
+
 ## 5. Release
 
 The default branch is `main`. Work on branches and verify GitHub Actions before
