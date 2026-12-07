@@ -10,10 +10,11 @@
 
 ## Index
 - Q-001 · Which course, instructor and three meetings will be used for the pilot?
-- Q-002 · Which stack, production hosting and university sign-in will the project use?
+- Q-002 · Which stack and production hosting will the project use? · _answered_
 - Q-003 · Which attendance rules, approvals and export format apply to the real course?
 - Q-004 · Which fraud signals and data can the pilot collect?
 - Q-005 · What should student check-in do while the instructor is offline?
+- Q-006 · Which university identity provider can the pilot use?
 
 ---
 
@@ -22,10 +23,11 @@
 - **Blocks:** Instructor agreement, pilot dates, participant numbers and interviews.
 - **Who answers:** Project owner and instructor
 
-## Q-002 · Which stack, production hosting and university sign-in will the project use?
-- **Status:** open
-- **Blocks:** Application skeleton, HTTPS deployment and university accounts.
-- **Who answers:** Project owner and university contact
+## Q-002 · Which stack and production hosting will the project use?
+- **Status:** answered
+- **Answered:** 2026-12-07 by the project owner.
+- **Answer:** One Next.js application with React, TypeScript, and a Node.js API on Vercel. Managed Supabase provides PostgreSQL, Auth, and private Storage. Docker Engine and the Supabase CLI support development, with Docker and real PostgreSQL in GitHub Actions. See D-001, D-002, and D-003 in [Decisions](DECISIONS.md).
+- **Follow-up:** The university sign-in part of the original question moved to Q-006.
 
 ## Q-003 · Which attendance rules, approvals and export format apply to the real course?
 - **Status:** open
@@ -41,3 +43,9 @@
 - **Status:** open
 - **Blocks:** Offline session start, synchronization and conflict handling.
 - **Who answers:** Project owner and instructor
+
+## Q-006 · Which university identity provider can the pilot use?
+- **Status:** open
+- **Blocks:** Configuring and verifying university sign-in for the pilot.
+- **Who answers:** Project owner and university contact.
+- **Context:** Supabase Auth is approved in D-002. The university provider, integration permissions, and approval remain to be confirmed.

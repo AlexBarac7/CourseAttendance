@@ -1,10 +1,10 @@
 # Requirements and Evidence · P42
 
-Sources are the P42 project brief and Lab 2, especially the traceability instructions on pp. 12–14 and the checkpoint and submission criteria on pp. 16–21.
+This matrix tracks the functional, technical, and delivery requirements for P42.
 
 **TODO** means the requirement lacks implementation or collected evidence. **PARTIAL** means some named evidence exists. **OK** requires the implementation reference, a named passing test and relevant live proof for software behavior. For interviews, pilot participation and instructor acceptance, use dated evidence and mark inapplicable code or test cells as N/A when recording it. A dash means evidence is still to collect. The acceptance checks below describe what to verify. Completed evidence belongs in the last three columns and should identify the revision or pilot date.
 
-The current repository contains the Graffino scaffold and a passing ledger workflow. Course, instructor, pilot dates, policy, hosting and the application stack remain open. See [open questions](agents/OPEN-QUESTIONS.md).
+The current repository contains the Graffino scaffold and a passing ledger workflow. The [stack and hosting choices](agents/DECISIONS.md) are approved. The course, instructor, pilot dates, policy, and university identity provider remain open. See [open questions](agents/OPEN-QUESTIONS.md).
 
 ## Functional requirements
 
@@ -37,7 +37,7 @@ The current repository contains the Graffino scaffold and a passing ledger workf
 | X-03 | Keep rotation working with a student phone clock 40 seconds behind and with classroom latency. | TODO | Simulate the clock offset and window boundaries. Include the oral-exam case of 10-second rotation with a scan after 12 seconds. Record the token window, trusted receipt time and delay used in each test, then repeat representative scenarios in the classroom. | — | — | — |
 | X-04 | Document which cheating methods the system cannot reliably detect. | TODO | For each limitation, record the scenario, what the system can observe and why the evidence is insufficient. Use the same explanations in the instructor demo. | — | — | — |
 
-If a signal has zero observed eligible legitimate attempts, its false-positive rate is unavailable. Record sample size and any conditions that limit the estimate. Lab 2 calls for rules to be tested through the actual API and screen, with boundary and concurrency cases exercised against real PostgreSQL where state matters.
+If a signal has zero observed eligible legitimate attempts, its false-positive rate is unavailable. Record sample size and any conditions that limit the estimate. Test the rules through the actual API and screen, and exercise boundary and concurrency cases against real PostgreSQL where state matters.
 
 ## Human input and pilot setup
 
@@ -57,14 +57,14 @@ If a signal has zero observed eligible legitimate attempts, its false-positive r
 | DOD-04 | Produce a report in the format required by the regulations and obtain the instructor's acceptance. | TODO | Link the anonymized sample or demo export to the required format and date the instructor's acceptance. | — | — | — |
 | DOD-05 | Have the interviewed students make controlled attempts during the pilot and document the outcomes in `PILOT.md`. | TODO | Record which scenarios were exercised, which signals appeared and what was missed. Use anonymized results. | — | — | — |
 
-## Lab 2 delivery checks
+## Delivery checks
 
 | ID | Requirement | Status | Acceptance check | Code (file:line) | Test | Evidence |
 |---|---|---|---|---|---|---|
 | L-01 | Publish a stable HTTPS production deployment by 6 December 2026. | TODO | Check login and unauthenticated health with database connectivity. Verify automatic deployment and migrations on merge to `main`, persistent database and upload storage, production cookies and configuration, and any hosted jobs. Record the steps in `docs/DEPLOY.md` and verify with the developer laptop off. | — | — | — |
 | L-02 | Verify the deployed application and evaluator access. | TODO | Run the live smoke script after deploy and on presentation day. Verify database-aware health and login return 200, a protected API route returns 401 without a session, and demo sign-in and the intended flow work for all four roles. Supply approved demo access through the submission channel. | — | — | — |
 | L-03 | Start CI by 6 December 2026 and keep at least ten meaningful tests passing by submission. | PARTIAL | Run all application suites, including migrations, integration against PostgreSQL, browser E2E and dependency audit. Link the passing workflow run on the evaluated revision. The current workflow checks the ledger. | [`.github/workflows/ci.yml:13`](../.github/workflows/ci.yml#L13) | Application suites pending | [Ledger CI on `8868d61`](https://github.com/AlexBarac7/CourseAttendance/actions/runs/47507814907) |
-| L-04 | Collect real human input by 10 December and demo to the instructor by the Lab 2 target of 20 December. | TODO | Check H-01 and H-02, record dated instructor feedback on live, and track follow-up through the pilot and report acceptance. | — | — | — |
+| L-04 | Collect real human input by 10 December and demo to the instructor by the target of 20 December. | TODO | Check H-01 and H-02, record dated instructor feedback on live, and track follow-up through the pilot and report acceptance. | — | — | — |
 | L-05 | Meet the 13 December 2026, 23:59 checkpoint. | TODO | Save evidence for project reservation, matrix, live HTTPS with health and login, automatic deploy, green PostgreSQL CI and ledger, completed human input, initial migrations, three decisions including one citing the interview, approved first twist plan, commits on three days and first AI log entries. | — | — | — |
 | L-06 | Verify security before each merge. | TODO | Check secrets and required production configuration, server-side role and object authorization, cookie flags and CSRF, trusted origins, rate limits, validation and safe errors, parameterized SQL, private document access, CSP and HSTS, dependency audit and concurrent database integrity. If deployed across instances, prove shared rate limits. | — | — | — |
 | L-07 | Verify public and authenticated screens on desktop and phone. | TODO | Exercise keyboard navigation, labels, focus, form errors and loading or empty states. Capture the instructor, student and secretariat flows on live with demo data. | — | — | — |
