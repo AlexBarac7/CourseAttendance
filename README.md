@@ -11,7 +11,8 @@ with synchronization when connectivity returns.
 ## Status
 
 The repository contains the Graffino v1 workflows and a CI check for the ledger.
-The application stack, hosting provider, and pilot rules are open.
+The approved stack is Next.js on Vercel, managed Supabase, and Docker for local
+development and CI. The university identity provider and pilot rules remain open.
 
 - [Context and terminology](CONTEXT.md)
 - [Requirements and evidence](docs/REQUIREMENTS.md)

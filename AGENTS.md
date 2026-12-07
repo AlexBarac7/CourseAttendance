@@ -87,8 +87,8 @@ docs/REQUIREMENTS.md.
 python3 docs/agents/tools/ledger-lint.py
 ```
 
-The application stack and hosting decision are open. Update this section when
-the application and its checks exist.
+The approved stack is Next.js on Vercel with managed Supabase and Docker for
+development and CI. See D-001 through D-003 in [Decisions](docs/agents/DECISIONS.md).
 
 ## 3. Layout
 

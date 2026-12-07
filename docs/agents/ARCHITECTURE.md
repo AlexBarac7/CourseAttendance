@@ -7,7 +7,9 @@
 
 ## Overview
 The repository tracks the P42 brief, the Graffino workflow and the ledger check.
-Application stack, runtime and integrations are open questions.
+The [approved stack](DECISIONS.md) is a Next.js application on Vercel with
+managed Supabase and Docker for development and CI. The application is still to
+be built.
 
 ## Parts
 | Part | Path | Responsibility | Talks to |
@@ -22,7 +24,8 @@ Application stack, runtime and integrations are open questions.
 No application data flow exists yet.
 
 ## State and storage
-No application storage has been selected.
+Supabase PostgreSQL and private Storage are selected for application data and
+files respectively. Their configuration is pending.
 
 ## Configuration
 No application configuration exists.
