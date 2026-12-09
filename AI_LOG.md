@@ -3,6 +3,16 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-09 · Documenting the instructor interview and approving attendance rules
+
+Tool used: Codex.
+
+What I asked for (briefly): Document my in-person discussion and email exchange with the Rețele locale instructor, check the interview against the project PDF, and turn the confirmed lab rules into decision proposals.
+
+What I received: Codex documented the discussion in IE006, the instructor's consent to a pilot, and all ten original email questions with quoted answers. It updated the requirements matrix and drafted proposals grounded in the email. It also recorded open questions about the pilot dates, the effect of justified absences and makeups on the attendance total, and the final report. [Interview](INTERVIEW.md) · [Requirements matrix](docs/REQUIREMENTS.md#human-input-and-pilot-setup) · [Open questions](docs/agents/OPEN-QUESTIONS.md)
+
+What I did with it: I supplied the actual email, added the date, room and duration of the in-person discussion, and asked Codex to include exact quotes alongside the summary. I approved D-004 through D-006 because the instructor answered those cases directly. A valid check-in for an arrival more than ten minutes late counts as presence. The lab allows one absence per semester based on meetings held, and the instructor reviews early departures using the half-lab rule for occasional departures and the full-lab requirement for recurring departures. I asked whether attendance must be submitted alongside grades and am waiting for the reply. The five student interviews remain pending. [Approved decisions](INTERVIEW.md#approved-product-decisions) · [Reporting question](docs/agents/OPEN-QUESTIONS.md#q-003--which-attendance-rules-approvals-and-export-format-apply-to-the-real-course)
+
 ## 2026-12-07 · Deploying and verifying the demo
 
 Tool used: Codex, with the project build workflow, the Supabase and Vercel CLIs, and Playwright.

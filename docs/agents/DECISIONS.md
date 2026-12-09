@@ -10,6 +10,9 @@
 - D-001 · One Next.js application on Vercel
 - D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase
 - D-003 · Docker Engine for development and CI
+- D-004 · Count late arrivals as present at Rețele locale
+- D-005 · Allow one lab absence per semester at Rețele locale
+- D-006 · Record early departures at Rețele locale through instructor review
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
@@ -40,3 +43,30 @@
 - **Rejected:** None recorded.
 - **Evidence:** Project owner approval on 2026-12-07 and project requirements [T-01, T-03, T-04, L-01, L-03](../REQUIREMENTS.md).
 - **Source:** user · confidence high
+
+## D-004 · Count late arrivals as present at Rețele locale
+- **Status:** approved
+- **Date:** 2026-12-09
+- **Confirmed:** 2026-12-09
+- **Rule:** A student who arrives more than ten minutes late to the Rețele locale lab still counts as present. Record a valid check-in for such an arrival as late and include it in the attendance total. Apply the course's validation window to the check-in.
+- **Why:** The instructor confirmed that lateness above ten minutes still counts as presence. The separate marker preserves the arrival information required by F-03.
+- **Evidence:** The instructor's [email answer 9](../../INTERVIEW.md#email-answer-9) and project owner approval on 2026-12-09. Classification at exactly ten minutes and the session closing time remain in [Q-003](OPEN-QUESTIONS.md#q-003--which-attendance-rules-approvals-and-export-format-apply-to-the-real-course).
+- **Source:** user and instructor interview · confidence high
+
+## D-005 · Allow one lab absence per semester at Rețele locale
+- **Status:** approved
+- **Date:** 2026-12-09
+- **Confirmed:** 2026-12-09
+- **Rule:** Allow one absence per semester at Rețele locale. Calculate the minimum attendance from the lab meetings that actually take place. With 14 meetings held, students need 13 presences.
+- **Why:** Holidays and other cancellations can reduce the meeting count. The one-absence allowance remains the basis for the calculation.
+- **Evidence:** The instructor's [email answer 6](../../INTERVIEW.md#email-answer-6) and project owner approval on 2026-12-09. The treatment of justified absences and makeups remains in [Q-003](OPEN-QUESTIONS.md#q-003--which-attendance-rules-approvals-and-export-format-apply-to-the-real-course).
+- **Source:** user and instructor interview · confidence high
+
+## D-006 · Record early departures at Rețele locale through instructor review
+- **Status:** approved
+- **Date:** 2026-12-09
+- **Confirmed:** 2026-12-09
+- **Rule:** When the Rețele locale instructor permits an occasional early departure, count the student as present if they attended at least half the lab. For recurring early departures, the instructor records an absence unless the student attends the entire lab. Record the outcome through the instructor's manual attendance correction.
+- **Why:** The instructor applies different attendance conditions to occasional and recurring early departures. A manual correction lets the instructor apply these conditions to the observed attendance.
+- **Evidence:** The instructor's [email answer 4](../../INTERVIEW.md#email-answer-4) and project owner approval on 2026-12-09. Tracking attended time and deciding what counts as recurring remain in [Q-003](OPEN-QUESTIONS.md#q-003--which-attendance-rules-approvals-and-export-format-apply-to-the-real-course).
+- **Source:** user and instructor interview · confidence high

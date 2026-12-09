@@ -4,7 +4,7 @@ This matrix tracks the functional, technical, and delivery requirements for P42.
 
 **TODO** means the requirement lacks implementation or collected evidence. **PARTIAL** means some named evidence exists. **OK** requires the implementation reference, a named passing test and relevant live proof for software behavior. For interviews, pilot participation and instructor acceptance, use dated evidence and mark inapplicable code or test cells as N/A when recording it. A dash means evidence is still to collect. The acceptance checks below describe what to verify. Completed evidence belongs in the last three columns and should identify the revision or pilot date.
 
-The repository contains a Next.js demo with Supabase Auth and a PostgreSQL health check. The [stack and hosting choices](agents/DECISIONS.md) are approved. The course, instructor, pilot dates, policy, and university identity provider remain open. See [open questions](agents/OPEN-QUESTIONS.md).
+The repository contains a Next.js demo with Supabase Auth and a PostgreSQL health check. The [stack and hosting choices](agents/DECISIONS.md) are approved. The Rețele locale lab instructor agreed to a trial. Pilot dates, participant counts, the complete attendance policy, and the university identity provider remain open. See [open questions](agents/OPEN-QUESTIONS.md).
 
 ## Functional requirements
 
@@ -43,9 +43,9 @@ If a signal has zero observed eligible legitimate attempts, its false-positive r
 
 | ID | Requirement | Status | Acceptance check | Code (file:line) | Test | Live or pilot evidence |
 |---|---|---|---|---|---|---|
-| H-01 | Interview the instructor for a real course or lab and obtain agreement to run the pilot. Cover current attendance practice, minimum attendance, absence excuses and cheating they have observed. | TODO | Record date, channel, role, agreement and actual answers in `INTERVIEW.md`. Link decisions to the relevant answers. | — | — | — |
+| H-01 | Interview the instructor for a real course or lab and obtain agreement to run the pilot. Cover current attendance practice, minimum attendance, absence excuses and cheating they have observed. | OK | Record date, channel, role, agreement and actual answers in `INTERVIEW.md`. Link decisions to the relevant answers. | N/A | N/A | [Instructor interview and consent](../INTERVIEW.md#instructor-interview--rețele-locale), in-person discussion on 8 December 2026 at around 11:00 and email reply on 9 December 2026 at 07:25. |
 | H-02 | Interview five students about how they would bypass attendance checks. | TODO | Record the five interviews in `INTERVIEW.md` and trace the stated methods to X-01 and the controlled attempts in DOD-05. | — | — | — |
-| H-03 | Establish the pilot course and dates, rotation and tolerance, attendance policy, enabled signals and thresholds, and the required report format. | TODO | Use instructor input or the course regulations for policy, student input for scenarios, and pilot observations for thresholds and false-positive estimates. Record unresolved values as open questions and approved choices in the ledger. | — | — | — |
+| H-03 | Establish the pilot course and dates, rotation and tolerance, attendance policy, enabled signals and thresholds, and the required report format. | PARTIAL | Use instructor input or the course regulations for policy, student input for scenarios, and pilot observations for thresholds and false-positive estimates. Record unresolved values as open questions and approved choices in the ledger. | N/A | N/A | [Rețele locale attendance decisions D-004 through D-006](agents/DECISIONS.md#d-004--count-late-arrivals-as-present-at-rețele-locale), approved 9 December 2026 and sourced to the instructor's email. Pilot dates and remaining policy and signal settings are pending. |
 
 ## Definition of Done
 
