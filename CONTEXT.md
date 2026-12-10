@@ -2,8 +2,9 @@
 
 P42 covers attendance for university courses and labs. The pilot requires the
 instructor's agreement, three real class meetings with at least 20 students,
-and interviews with the instructor and five students. The course and pilot
-dates are still open.
+and interviews with the instructor and five students. The Rețele locale pilot
+will use third-year ISM subgroups 31/1 and 31/2. The meeting dates and expected
+participant count remain open. See [Q-001](docs/agents/OPEN-QUESTIONS.md#q-001--which-course-instructor-and-three-meetings-will-be-used-for-the-pilot).
 
 | Term | Meaning in this project |
 |---|---|

@@ -3,6 +3,26 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-10 · Confirming the Excel workflow and planning implementation
+
+Tool used: Codex, with the Graffino `/plan` skill and GitHub CLI.
+
+What I asked for (briefly): Update the project documentation based on my follow-up with the Rețele locale instructor. Then re-read the P42 requirements, organize the next implementation steps, and create GitHub issues after I approved the plan.
+
+What I received: In the previous Codex session, we updated the project context, requirements matrix, and decision and open-question ledgers. The instructor's follow-up clarified how attendance is used to verify exam eligibility. We recorded that evidence and the confirmed Excel workflow, including the roster layout and who receives the semester export. Codex then reviewed the requirements and the existing demo and created five issues with acceptance criteria and dependencies. They cover the first migration and course access, automated deployment, Excel roster import, rotating codes with simulated-time tests, and online QR check-in. The plan starts with synthetic data, followed by an instructor demo and then the real pilot. [Reporting evidence in Q-003](docs/agents/OPEN-QUESTIONS.md#q-003--which-attendance-rules-approvals-and-export-format-apply-to-the-real-course) · [GitHub issues](https://github.com/AlexBarac7/CourseAttendance/issues)
+
+What I did with it: I confirmed third-year ISM subgroups 31/1 and 31/2 for the pilot, the Excel roster layout, and the semester Excel export from the lab instructor to the course instructor. The export template is still open. I asked Codex to clarify what had to be built before using the app with students and approved the issue list. I had completed four of the five student interviews. I chose to finish and document the interviews before starting implementation and merging the documentation PR. [Decision D-007](docs/agents/DECISIONS.md#d-007--import-the-roster-and-export-the-attendance-report-in-excel-at-rețele-locale) · [Requirements matrix](docs/REQUIREMENTS.md#human-input-and-pilot-setup) · [Documentation PR](https://github.com/AlexBarac7/CourseAttendance/pull/4)
+
+## 2026-12-09 · Documenting the instructor interview and approving attendance rules
+
+Tool used: Codex.
+
+What I asked for (briefly): Document my in-person discussion and email exchange with the Rețele locale instructor, check the interview against the project PDF, and turn the confirmed lab rules into decision proposals.
+
+What I received: Codex documented the discussion in IE006, the instructor's consent to a pilot, and all ten original email questions with quoted answers. It updated the requirements matrix and drafted proposals grounded in the email. It also recorded open questions about the pilot dates, the effect of justified absences and makeups on the attendance total, and the final report. [Interview](INTERVIEW.md) · [Requirements matrix](docs/REQUIREMENTS.md#human-input-and-pilot-setup) · [Open questions](docs/agents/OPEN-QUESTIONS.md)
+
+What I did with it: I supplied the actual email, added the date, room and duration of the in-person discussion, and asked Codex to include exact quotes alongside the summary. I approved D-004 through D-006 because the instructor answered those cases directly. A valid check-in for an arrival more than ten minutes late counts as presence. The lab allows one absence per semester based on meetings held, and the instructor reviews early departures using the half-lab rule for occasional departures and the full-lab requirement for recurring departures. I asked whether attendance must be submitted alongside grades and am waiting for the reply. The five student interviews remain pending. [Approved decisions](INTERVIEW.md#approved-product-decisions) · [Reporting question](docs/agents/OPEN-QUESTIONS.md#q-003--which-attendance-rules-approvals-and-export-format-apply-to-the-real-course)
+
 ## 2026-12-07 · Deploying and verifying the demo
 
 Tool used: Codex, with the project build workflow, the Supabase and Vercel CLIs, and Playwright.
