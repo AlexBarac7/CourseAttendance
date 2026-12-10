@@ -13,6 +13,7 @@
 - D-004 · Count late arrivals as present at Rețele locale
 - D-005 · Allow one lab absence per semester at Rețele locale
 - D-006 · Record early departures at Rețele locale through instructor review
+- D-007 · Import the roster and export the attendance report in Excel at Rețele locale
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
@@ -69,4 +70,14 @@
 - **Rule:** When the Rețele locale instructor permits an occasional early departure, count the student as present if they attended at least half the lab. For recurring early departures, the instructor records an absence unless the student attends the entire lab. Record the outcome through the instructor's manual attendance correction.
 - **Why:** The instructor applies different attendance conditions to occasional and recurring early departures. A manual correction lets the instructor apply these conditions to the observed attendance.
 - **Evidence:** The instructor's [email answer 4](../../INTERVIEW.md#email-answer-4) and project owner approval on 2026-12-09. Tracking attended time and deciding what counts as recurring remain in [Q-003](OPEN-QUESTIONS.md#q-003--which-attendance-rules-approvals-and-export-format-apply-to-the-real-course).
+- **Source:** user and instructor interview · confidence high
+
+## D-007 · Import the roster and export the attendance report in Excel at Rețele locale
+- **Status:** approved
+- **Date:** 2026-12-10
+- **Confirmed:** 2026-12-10
+- **Rule:** Let the Rețele locale lab instructor import the student roster from an Excel workbook at the start of the term and export the semester's attendance report as an Excel workbook at the end. The lab instructor gives the exported report to the course instructor.
+- **Why:** The lab instructor starts with an existing Excel roster and needs a report she can pass to the course instructor at the end of the semester.
+- **Rejected:** None recorded.
+- **Evidence:** Project owner confirmation on 2026-12-10. The [instructor interview](../../INTERVIEW.md#current-attendance-and-roster-workflow) describes the source roster. The import and export layouts remain in Q-007 and Q-003 respectively in [Open questions](OPEN-QUESTIONS.md). See [F-01, F-06 and DOD-04](../REQUIREMENTS.md).
 - **Source:** user and instructor interview · confidence high

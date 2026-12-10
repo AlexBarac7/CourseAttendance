@@ -3,6 +3,16 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-10 · Confirming the Excel workflow and planning implementation
+
+Tool used: Codex, with the Graffino `/plan` skill and GitHub CLI.
+
+What I asked for (briefly): Re-read the P42 requirements, organize the next implementation steps, and create GitHub issues after I approved the plan.
+
+What I received: Codex reviewed the requirements matrix and the existing demo, then created five issues with acceptance criteria and dependencies. They cover the first migration and course access, automated deployment, Excel roster import, rotating codes with simulated-time tests, and online QR check-in. The plan starts with synthetic data, followed by an instructor demo and then the real pilot. [GitHub issues](https://github.com/AlexBarac7/CourseAttendance/issues)
+
+What I did with it: I confirmed third-year ISM subgroups 31/1 and 31/2 for the pilot, the Excel roster layout, and the semester Excel export from the lab instructor to the course instructor. The export template is still open. I asked Codex to clarify what had to be built before using the app with students and approved the issue list. I had completed four of the five student interviews. I chose to finish and document the interviews before starting implementation and merging the documentation PR. [Decision D-007](docs/agents/DECISIONS.md#d-007--import-the-roster-and-export-the-attendance-report-in-excel-at-rețele-locale) · [Requirements matrix](docs/REQUIREMENTS.md#human-input-and-pilot-setup) · [Documentation PR](https://github.com/AlexBarac7/CourseAttendance/pull/4)
+
 ## 2026-12-09 · Documenting the instructor interview and approving attendance rules
 
 Tool used: Codex.
