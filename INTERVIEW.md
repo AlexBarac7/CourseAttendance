@@ -136,4 +136,10 @@ PROPOSAL: add-decision
 
 ## Student interviews
 
-Five student interviews remain pending.
+| Student | Interview date | Response |
+|---|---|---|
+| Vulcu David | 9 December 2026 | Suggested scanning the same QR code repeatedly to record attendance more than once, or scanning an expired QR code. |
+| Pop Horia-Daniel | 9 December 2026 | Suggested sending the QR code to a classmate at home to scan with another device, reusing the same code across sessions if the URL stays the same, checking in after class if the session stays open, and checking in with an account that is outside the roster or unregistered. |
+| Dogaru Radu | 10 December 2026 | Suggested that one person could sign in with multiple accounts. |
+| Mihăilă Maria-Alessia | 10 December 2026 | Suggested scanning with a second phone already signed in to a classmate’s account, or trying the same approach in a private browser window. |
+| Tarîta Alexandru-Matei | 10 December 2026 | Suggested asking for the student’s location before scanning and blocking the scan if the location does not match the expected location or the student declines to share it. |
