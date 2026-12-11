@@ -16,7 +16,8 @@ their course roster at `/lista-studenti`. The
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
 | Next.js app | `app/` | Renders the home, sign-in and account pages and serves the health, session, and course scheduling APIs | Browser, Supabase Auth, PostgreSQL |
-| Local Supabase | `supabase/config.jsonc` | Configures local PostgreSQL, Auth, and Storage | Docker Engine |
+| Local development | `supabase/config.jsonc` | Configures PostgreSQL, Auth, and Storage for the CLI and CI workflow | Docker Engine |
+| Compose quickstart | `compose.yaml`, `docker/` | Starts the app, Auth, PostgREST, and PostgreSQL for evaluation | Docker Engine |
 | Working rules | `AGENTS.md`, `CLAUDE.md` | Agent workflow | Knowledge ledger |
 | Knowledge ledger | `docs/agents/` | Decisions, patterns, contracts, and questions | Working rules |
 | CI | `.github/workflows/ci.yml` | Validates the ledger, builds the app and runs browser, scheduling API, and PostgreSQL integration tests with local Supabase | GitHub Actions, Docker Engine |
@@ -63,9 +64,15 @@ during the autumn clock change is interpreted as standard time.
 ## Configuration
 The root npm manifest and lockfile define the Node.js application and the
 Supabase CLI version. The local service configuration lives in `supabase/config.jsonc`.
+The Compose quickstart uses `.env.example` for the exposed app port and
+generates the Auth signing credentials in the local database. PostgreSQL uses
+a private socket volume. The gateway and bootstrap service are available only
+to containers on the Compose network.
 
 ## Build, deploy, runtime
-Next.js builds and runs on Node.js 22. Docker runs the local Supabase services.
+Next.js builds and runs on Node.js 22. Compose waits for Auth, applies the
+repository migrations, and then starts the data API and app. The CLI stack
+remains the integration test target under D-012.
 See the [deployment guide](../DEPLOY.md) for hosted configuration and verification.
 
 ## Boundaries

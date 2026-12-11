@@ -9,7 +9,6 @@
 ## Index
 - D-001 · One Next.js application on Vercel
 - D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase
-- D-003 · Docker Engine for development and CI
 - D-004 · Count late arrivals as present at Rețele locale
 - D-005 · Allow one lab absence per semester at Rețele locale
 - D-006 · Record early departures at Rețele locale through instructor review
@@ -18,6 +17,7 @@
 - D-009 · Schedule weekly meetings and reschedule individual occurrences
 - D-010 · Keep roster students whose accounts are pending
 - D-011 · Repeat an unchanged roster import and reject enrollment conflicts
+- D-012 · Docker Compose quickstart and Supabase CLI for development and CI
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
@@ -37,16 +37,6 @@
 - **Why:** Relational data and database constraints support consistent attendance, audit history, and reports. Managed Auth and private file storage support university sign-in and controlled access to absence documents.
 - **Rejected:** None recorded.
 - **Evidence:** Project owner approval on 2026-12-07 and P42 requirements [F-01, F-03, F-05, F-06, F-08, T-03](../REQUIREMENTS.md). The university identity provider is tracked in [Q-006](OPEN-QUESTIONS.md#q-006--which-university-identity-provider-can-the-pilot-use).
-- **Source:** user · confidence high
-
-## D-003 · Docker Engine for development and CI
-- **Status:** approved
-- **Date:** 2026-12-07
-- **Confirmed:** 2026-12-07
-- **Rule:** Use Docker Engine and the Supabase CLI to run the local Supabase stack. Use GitHub Actions for checks with real PostgreSQL and for the automated production migrations, Vercel deployment, and smoke test. Use Vitest for application tests, Playwright for browser tests, and k6 for the documented check-in load test.
-- **Why:** Real PostgreSQL lets the project verify concurrent writes, access policies, and migrations in a repeatable environment. The test tools cover simulated time, browser flows, and the required request burst.
-- **Rejected:** None recorded.
-- **Evidence:** Project owner approval on 2026-12-07 and project requirements [T-01, T-03, T-04, L-01, L-03](../REQUIREMENTS.md).
 - **Source:** user · confidence high
 
 ## D-004 · Count late arrivals as present at Rețele locale
@@ -120,4 +110,14 @@
 - **Rule:** Reimporting an unchanged roster creates no duplicates. If a row changes the email or subgroup of an existing roster student, report the conflict and reject the entire import before saving.
 - **Why:** An instructor can retry an upload while changes that affect identity or group access remain explicit.
 - **Evidence:** Project owner approval of the [issue #7](https://github.com/AlexBarac7/CourseAttendance/issues/7) implementation plan on 2026-12-11.
+- **Source:** user · confidence high
+
+
+## D-012 · Docker Compose quickstart and Supabase CLI for development and CI
+- **Status:** approved
+- **Date:** 2026-12-11
+- **Confirmed:** 2026-12-11
+- **Rule:** Provide a local Docker Compose quickstart for evaluation that starts Next.js and the local Supabase services used by the app and applies the versioned SQL migrations. Keep the Supabase CLI workflow for developing migrations and for real PostgreSQL in GitHub Actions. Use GitHub Actions for automated production migrations, Vercel deployment, and smoke tests. Use Vitest for application tests, Playwright for browser tests, and k6 for the documented check-in load test.
+- **Why:** Evaluators need a repeatable Docker startup documented with environment examples and architecture. The CLI continues to reproduce the project schema and behavior in CI.
+- **Evidence:** Project owner supplied the Docker Compose and README requirements and approved the replacement of D-003 on 2026-12-11.
 - **Source:** user · confidence high

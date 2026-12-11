@@ -1,0 +1,165 @@
+name: courseattendance-quickstart
+
+services:
+  db:
+    image: public.ecr.aws/supabase/postgres:17.12.0.006
+    # The database is reachable only over the mounted local Unix socket.
+    network_mode: none
+    command:
+      - postgres
+      - -c
+      - config_file=/etc/postgresql/postgresql.conf
+      - -c
+      - hba_file=/compose/pg_hba.conf
+      - -c
+      - listen_addresses=127.0.0.1
+      - -c
+      - log_statement=none
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes:
+      - database:/var/lib/postgresql/data
+      - socket:/var/run/postgresql
+      - ./docker/pg_hba.conf:/compose/pg_hba.conf:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+
+  runtime:
+    image: courseattendance-quickstart-app
+    pull_policy: build
+    build:
+      context: .
+      target: app
+    command: ["node", "docker/runtime.mjs"]
+    environment:
+      DATABASE_URL: postgresql://postgres@%2Fvar%2Frun%2Fpostgresql/postgres
+    volumes:
+      - socket:/var/run/postgresql:ro
+    networks: [backend]
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8081/health').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  auth:
+    image: public.ecr.aws/supabase/gotrue:v2.199.0
+    entrypoint: ["/bin/sh", "/compose/start-auth.sh"]
+    environment:
+      API_EXTERNAL_URL: http://gateway:8000/auth/v1
+      GOTRUE_API_HOST: 0.0.0.0
+      GOTRUE_API_PORT: "9999"
+      GOTRUE_DB_DRIVER: postgres
+      GOTRUE_DB_DATABASE_URL: postgresql://supabase_auth_admin@localhost/postgres?host=%2Fvar%2Frun%2Fpostgresql
+      GOTRUE_SITE_URL: http://127.0.0.1:${APP_PORT:-3000}
+      GOTRUE_DISABLE_SIGNUP: "true"
+      GOTRUE_EXTERNAL_EMAIL_ENABLED: "true"
+      GOTRUE_JWT_ADMIN_ROLES: service_role
+      GOTRUE_JWT_AUD: authenticated
+      GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+      GOTRUE_JWT_EXP: "3600"
+    volumes:
+      - socket:/var/run/postgresql:ro
+      - ./docker/start-auth.sh:/compose/start-auth.sh:ro
+    networks: [backend]
+    depends_on:
+      runtime:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--spider", "http://127.0.0.1:9999/health"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  migrate:
+    image: courseattendance-quickstart-app
+    pull_policy: never
+    command: ["node", "docker/migrate.mjs"]
+    environment:
+      DATABASE_URL: postgresql://postgres@%2Fvar%2Frun%2Fpostgresql/postgres
+    volumes:
+      - socket:/var/run/postgresql:ro
+    network_mode: none
+    depends_on:
+      auth:
+        condition: service_healthy
+
+  rest:
+    build:
+      context: .
+      target: rest
+    environment:
+      PGRST_DB_URI: postgresql://authenticator@localhost/postgres?host=%2Fvar%2Frun%2Fpostgresql
+      PGRST_DB_SCHEMAS: public
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_ADMIN_SERVER_PORT: "3001"
+    volumes:
+      - socket:/var/run/postgresql:ro
+    networks: [backend]
+    depends_on:
+      runtime:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "/bin/busybox", "wget", "-qO", "/dev/null", "http://127.0.0.1:3001/ready"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  gateway:
+    image: public.ecr.aws/supabase/kong:2.8.1
+    environment:
+      KONG_DATABASE: "off"
+      KONG_DECLARATIVE_CONFIG: /compose/kong.yml
+      KONG_PROXY_LISTEN: 0.0.0.0:8000
+      KONG_ADMIN_LISTEN: "off"
+    volumes:
+      - ./docker/kong.yml:/compose/kong.yml:ro
+    networks: [backend]
+    depends_on:
+      auth:
+        condition: service_healthy
+      rest:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    image: courseattendance-quickstart-app
+    pull_policy: never
+    command: ["node", "docker/start-app.mjs"]
+    environment:
+      SUPABASE_URL: http://gateway:8000
+      DATABASE_URL: postgresql://postgres@%2Fvar%2Frun%2Fpostgresql/postgres
+    volumes:
+      - socket:/var/run/postgresql:ro
+    ports:
+      - "127.0.0.1:${APP_PORT:-3000}:3000"
+    networks: [default, backend]
+    depends_on:
+      gateway:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r => { if (!r.ok) process.exitCode = 1 }).catch(() => { process.exitCode = 1 })"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  database:
+  socket:
+
+networks:
+  backend:
+    internal: true

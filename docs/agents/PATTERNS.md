@@ -9,6 +9,7 @@
 - PATTERN-001 · Verify database health with a bounded query · candidate
 - PATTERN-002 · Carry the verified user identity into course database operations · candidate
 - PATTERN-003 · Validate and commit a course import as one operation · candidate
+- PATTERN-004 · Gate application startup on migrations · candidate
 
 ## PATTERN-001 · Verify database health with a bounded query
 - **Status:** candidate
@@ -30,3 +31,10 @@
 - **How:** Authorize the course before reading the upload. Bound file and parser sizes, validate rows on the server, and recheck identity, scope, and persisted conflicts in PostgreSQL before the transaction writes. Report a row number without echoing its contents in errors.
 - **Why:** Partial imports, retries, and concurrent imports can otherwise leave a roster and its access grants out of sync.
 - **Example:** [Import route](../../app/api/courses/[courseId]/roster/route.ts), [migration](../../supabase/migrations/20261211122749_excel_roster_import.sql), and [integration tests](../../tests/scheduling.spec.ts).
+
+## PATTERN-004 · Gate application startup on migrations
+- **Status:** candidate
+- **When:** A local Compose stack starts application services against a persistent database volume.
+- **How:** Wait for the database and authentication readiness checks, then apply the same versioned application migrations used by CI. Start the data API and app only after the migration service succeeds.
+- **Why:** The first reachable application process can use the expected schema, with the migration history making restarts repeatable.
+- **Example:** [Compose quickstart](../../compose.yaml) and [migration runner](../../docker/migrate.mjs).

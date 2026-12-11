@@ -16,7 +16,8 @@ export async function GET() {
           }
         }
         const ca = process.env.DATABASE_CA_CERT;
-        const ssl = ca || !loopbackHosts.has(url.hostname) ? { ca, rejectUnauthorized: true } : false;
+        const localSocket = decodeURIComponent(url.hostname).startsWith("/");
+        const ssl = ca || (!localSocket && !loopbackHosts.has(url.hostname)) ? { ca, rejectUnauthorized: true } : false;
         pool = new Pool({
           connectionString,
           ssl,

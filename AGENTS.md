@@ -90,12 +90,13 @@ python3 docs/agents/tools/ledger-lint.py
 ```
 
 The approved stack is Next.js on Vercel with managed Supabase and Docker for
-development and CI. See D-001 through D-003 in [Decisions](docs/agents/DECISIONS.md).
+development and CI. See D-001, D-002, and D-012 in [Decisions](docs/agents/DECISIONS.md).
 
 ## 3. Layout
 
 - `app/` contains the Next.js App Router application.
 - `supabase/` contains the local Supabase CLI configuration.
+- `compose.yaml` and `docker/` provide the evaluator's local quickstart.
 - `.claude/skills/` and `.claude/agents/` contain the Graffino v1 workflows.
 - `.agents/skills/` exposes the same workflows to Codex.
 - `docs/agents/` contains the knowledge ledger and its checker.
