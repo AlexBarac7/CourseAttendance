@@ -12,7 +12,7 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  // The account page contains no user data. The API verifies its own requests.
+  // The pages use the proxy for sign-in redirects. The API verifies its own requests.
   if (request.method === "POST") return response;
   const result = await client?.auth.getUser();
   if (!result?.data.user || result.error) {
@@ -26,4 +26,4 @@ export async function proxy(request: NextRequest) {
   return response;
 }
 
-export const config = { matcher: "/account" };
+export const config = { matcher: ["/account", "/orar"] };

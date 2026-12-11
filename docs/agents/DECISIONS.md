@@ -14,6 +14,8 @@
 - D-005 · Allow one lab absence per semester at Rețele locale
 - D-006 · Record early departures at Rețele locale through instructor review
 - D-007 · Import the roster and export the attendance report in Excel at Rețele locale
+- D-008 · Limit access to the initial course scheduling workflow
+- D-009 · Schedule weekly meetings and reschedule individual occurrences
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
@@ -81,3 +83,21 @@
 - **Rejected:** None recorded.
 - **Evidence:** Project owner confirmation on 2026-12-10. The [instructor interview](../../INTERVIEW.md#current-attendance-and-roster-workflow) describes the source roster. The import and export layouts remain in Q-007 and Q-003 respectively in [Open questions](OPEN-QUESTIONS.md). See [F-01, F-06 and DOD-04](../REQUIREMENTS.md).
 - **Source:** user and instructor interview · confidence high
+
+## D-008 · Limit access to the initial course scheduling workflow
+- **Status:** approved
+- **Date:** 2026-12-11
+- **Confirmed:** 2026-12-11
+- **Rule:** An Admin sets up courses and groups and assigns instructors. An Instructor can manage meetings in assigned courses. A Student can see meetings for their enrolled groups. Secretariat access is deferred to the absence excuse workflow.
+- **Why:** Course and group membership define which scheduling data each role needs in the first delivery.
+- **Evidence:** Project owner approval of the [issue #5](https://github.com/AlexBarac7/CourseAttendance/issues/5) implementation plan on 2026-12-11.
+- **Source:** user · confidence high
+
+## D-009 · Schedule weekly meetings and reschedule individual occurrences
+- **Status:** approved
+- **Date:** 2026-12-11
+- **Confirmed:** 2026-12-11
+- **Rule:** An assigned instructor can create a weekly meeting series with an end date and reschedule a single occurrence independently of the rest of the series and the group enrollments.
+- **Why:** The first scheduling workflow covers the recurring lab and a change to an individual meeting.
+- **Evidence:** Project owner approval of the [issue #5](https://github.com/AlexBarac7/CourseAttendance/issues/5) implementation plan on 2026-12-11.
+- **Source:** user · confidence high

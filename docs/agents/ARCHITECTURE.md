@@ -7,17 +7,18 @@
 
 ## Overview
 The Next.js App Router application provides the public home page, demo
-authentication and a PostgreSQL health endpoint. The
+authentication, a PostgreSQL health endpoint, course scheduling APIs, and an
+authenticated timetable at `/orar`. The
 [approved stack](DECISIONS.md) uses Vercel and managed Supabase in production.
 
 ## Parts
 | Part | Path | Responsibility | Talks to |
 |---|---|---|---|
-| Next.js app | `app/` | Renders the home, sign-in and account pages and serves the health and session APIs | Browser, Supabase Auth, PostgreSQL |
+| Next.js app | `app/` | Renders the home, sign-in and account pages and serves the health, session, and course scheduling APIs | Browser, Supabase Auth, PostgreSQL |
 | Local Supabase | `supabase/config.jsonc` | Configures local PostgreSQL, Auth, and Storage | Docker Engine |
 | Working rules | `AGENTS.md`, `CLAUDE.md` | Agent workflow | Knowledge ledger |
 | Knowledge ledger | `docs/agents/` | Decisions, patterns, contracts, and questions | Working rules |
-| CI | `.github/workflows/ci.yml` | Validates the ledger, builds the app and runs browser and API smoke tests with local Supabase | GitHub Actions, Docker Engine |
+| CI | `.github/workflows/ci.yml` | Validates the ledger, builds the app and runs browser, scheduling API, and PostgreSQL integration tests with local Supabase | GitHub Actions, Docker Engine |
 | Workflow skills | `.claude/skills/`, `.agents/skills/` | Planning and implementation instructions | Agent definitions |
 | Agent definitions | `.claude/agents/` | Planner and builder roles | Workflow skills |
 
@@ -25,11 +26,30 @@ authentication and a PostgreSQL health endpoint. The
 Next.js sends email and password to Supabase Auth from a Server Action and
 stores the session in HttpOnly cookies. The session endpoint verifies the
 user with Supabase Auth. The public health endpoint runs `select 1` through
-the PostgreSQL connection pool.
+the PostgreSQL connection pool. Course Route Handlers verify the user and
+role, then use the same user-scoped client for database requests so policies
+enforce course and group access at the database boundary. The first Admin
+role is provisioned in `account_roles` by a database operator after creating
+the Supabase Auth account.
+
+The timetable links from the account page and reads courses, groups, and
+meetings through the same authenticated APIs. It displays meeting times in
+Europe/Bucharest.
 
 ## State and storage
 The Supabase CLI configures PostgreSQL, Auth, and Storage for local development.
-The application schema and private document bucket are pending.
+The [initial migration](../../supabase/migrations/20261211110817_course_scheduling.sql)
+defines account roles, courses, groups, instructor assignments, enrollments,
+and meetings. See [D-008](DECISIONS.md#d-008--limit-access-to-the-initial-course-scheduling-workflow)
+for the scheduling permissions. Enrollment writes through the application
+are part of the Excel import work. The private document bucket is pending.
+
+The [meeting Route Handlers](../../app/api/courses/) create weekly occurrences
+in one transaction and update a single occurrence by its ID. Input dates and
+times use the Europe/Bucharest wall clock, with a maximum span of 366 days
+per series. PostgreSQL stores the resulting instants as `timestamptz`.
+An unused time during the spring clock change is rejected. A repeated time
+during the autumn clock change is interpreted as standard time.
 
 ## Configuration
 The root npm manifest and lockfile define the Node.js application and the

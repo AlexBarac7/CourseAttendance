@@ -11,8 +11,8 @@ with synchronization when connectivity returns.
 ## Status
 
 The Next.js app includes a public home page, demo sign-in through Supabase Auth,
-and a PostgreSQL health endpoint. The university identity provider and pilot
-rules remain open.
+a PostgreSQL health endpoint, and role-based course scheduling APIs. The
+university identity provider and pilot rules remain open.
 
 - [Context and terminology](CONTEXT.md)
 - [Requirements and evidence](docs/REQUIREMENTS.md)
@@ -28,6 +28,7 @@ install the pinned dependencies and start Supabase and Next.js.
 ```sh
 npm ci
 npx supabase start --exclude realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+npx supabase migration up
 ```
 
 This starts the local database, Auth, Storage, API gateway, and email test
@@ -52,6 +53,7 @@ node scripts/test-local.mjs
 ```
 
 The browser checks use the running Supabase stack and temporary Next.js
-servers on ports 3100 and 3101. They create and remove a synthetic Auth user.
+servers on ports 3100 and 3101. They create and remove synthetic Auth users
+and course records.
 Linux hosts missing Chromium libraries can use
 `npx playwright install --with-deps chromium`.

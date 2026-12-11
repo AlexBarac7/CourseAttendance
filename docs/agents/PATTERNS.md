@@ -7,6 +7,7 @@
 
 ## Index
 - PATTERN-001 · Verify database health with a bounded query · candidate
+- PATTERN-002 · Carry the verified user identity into course database operations · candidate
 
 ## PATTERN-001 · Verify database health with a bounded query
 - **Status:** candidate
@@ -14,3 +15,10 @@
 - **How:** Run a lightweight query against the configured database with a bounded wait. Prevent caching and return a generic failure status when the query fails.
 - **Why:** The check measures database connectivity on each request and keeps connection details private.
 - **Example:** [Health handler](../../app/api/health/route.ts) and [Playwright checks](../../tests/demo.spec.ts).
+
+## PATTERN-002 · Carry the verified user identity into course database operations
+- **Status:** candidate
+- **When:** A Next.js Route Handler reads or writes data scoped to a course or group.
+- **How:** Verify the Supabase session and authorized scope on the server. Send database requests through the same user-scoped client so PostgreSQL applies row policies. Use an invoker function for an operation that needs an atomic write across several rows.
+- **Why:** Server responses can distinguish authentication and authorization failures, and database policies enforce the same access boundary for direct requests.
+- **Example:** [Scheduling access](../../app/api/courses/access.ts), [migration](../../supabase/migrations/20261211110817_course_scheduling.sql) and [integration tests](../../tests/scheduling.spec.ts).

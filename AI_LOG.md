@@ -3,6 +3,26 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-11 · Verifying the student timetable and preparing issue #5 for merge
+
+Tool used: Codex, with the Graffino `/plan` and `/build` workflows, Playwright, and GitHub CLI.
+
+What I asked for (briefly): Add a timetable I could use in the browser, with buttons to choose a course and group and a list of the corresponding meetings. After testing locally, I asked Codex to record the session, open a pull request, and merge it once the checks were green.
+
+What I received: Codex added a timetable link to the account page and a timetable at `/orar`. It reads courses, groups, and meetings through the authenticated API and shows meeting times in the Europe/Bucharest time zone. During review, Codex reproduced and fixed a crash caused by a stored timestamp outside the browser's date range. All 17 Playwright checks passed locally, including authorization, keyboard selection on a narrow screen, and the timetable's empty and error states. The earlier scheduling commit also passed GitHub Actions. [Timetable tests](tests/scheduling.spec.ts) · [Scheduling CI run](https://github.com/AlexBarac7/CourseAttendance/actions/runs/48775413025)
+
+What I did with it: I approved the timetable plan, tested the local interface, and confirmed the expected behavior. I checked the three acceptance criteria in issue #5 and approved merging the pull request after its checks pass. [Issue #5](https://github.com/AlexBarac7/CourseAttendance/issues/5)
+
+## 2026-12-11 · Implementing and trying the first scheduling workflow
+
+Tool used: Codex, with the Graffino `/plan` and `/build` workflows, Supabase CLI, and Playwright.
+
+What I asked for (briefly): Review the completed interviews and recommend where to start implementing P42. After approving the plan for issue #5, I asked Codex to implement it with tests and start the application locally so I could try it in my browser.
+
+What I received: Codex added the first PostgreSQL migration, role-based access in Next.js and PostgreSQL, and routes for course setup and weekly meetings. Admins can create courses and groups and assign instructors. Instructors can schedule a weekly series and move one occurrence. Students can read meetings for their enrolled groups. Five new integration tests covered role and group boundaries, an individual reschedule, scheduling through a clock change, and conflicting input. All eleven local Playwright checks passed, and the migration applied on a fresh local Supabase database. [Issue #5](https://github.com/AlexBarac7/CourseAttendance/issues/5) · [Scheduling tests](tests/scheduling.spec.ts) · [Requirements matrix](docs/REQUIREMENTS.md)
+
+What I did with it: I approved the role boundaries and weekly scheduling for the first implementation. I signed in with the local demo student, opened the course and meeting API links in my browser, and saw the demo course and its three meetings. I asked for a shorter demo email address and verified that sign-in still worked after it changed. I then asked to commit and push this milestone on the feature branch before starting the visible timetable.
+
 ## 2026-12-10 · Confirming the Excel workflow and planning implementation
 
 Tool used: Codex, with the Graffino `/plan` skill and GitHub CLI.

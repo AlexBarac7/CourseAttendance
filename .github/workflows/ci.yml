@@ -28,6 +28,9 @@ jobs:
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npx supabase start --exclude realtime,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor >/dev/null
-      - run: node scripts/test-local.mjs
+      - name: Apply versioned application migrations
+        run: npx supabase migration up
+      - name: Run Playwright and PostgreSQL integration checks
+        run: node scripts/test-local.mjs
       - if: always()
         run: npx supabase stop >/dev/null
