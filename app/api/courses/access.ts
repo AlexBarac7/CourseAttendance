@@ -56,7 +56,7 @@ export async function visibleGroup(client: AuthClient, courseId: string, groupId
   if (!data) return forbidden();
 }
 
-export async function instructorForGroup(courseId: string, groupId: string) {
+export async function instructorForCourse(courseId: string) {
   const account = await accountForRequest();
   if (account instanceof Response) return account;
   if (account.role !== "instructor") return forbidden();
@@ -66,7 +66,14 @@ export async function instructorForGroup(courseId: string, groupId: string) {
   if (error) return databaseError(error);
   if (!data) return forbidden();
 
-  return (await visibleGroup(account.client, courseId, groupId)) ?? account.client;
+  return account.client;
+}
+
+export async function instructorForGroup(courseId: string, groupId: string) {
+  const client = await instructorForCourse(courseId);
+  if (client instanceof Response) return client;
+
+  return (await visibleGroup(client, courseId, groupId)) ?? client;
 }
 
 export function isId(value: unknown): value is string {

@@ -1,0 +1,57 @@
+.content,
+.form {
+  display: grid;
+  gap: 1rem;
+}
+
+.form {
+  gap: 0.55rem;
+}
+
+.form label {
+  font-weight: 650;
+}
+
+.form select,
+.form input {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0.5rem;
+  border: 1px solid #aebcaf;
+  border-radius: 0.55rem;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+
+.form button {
+  justify-self: start;
+  border: 0;
+  cursor: pointer;
+}
+
+.form button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.issues {
+  padding-inline-start: 1.5rem;
+  color: #962d25;
+}
+
+.students {
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.students li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding-block: 0.65rem;
+  border-top: 1px solid #e4e9e3;
+  overflow-wrap: anywhere;
+}
