@@ -386,6 +386,28 @@ test("assigned instructor imports both groups and the confirmed student gains ac
   }, { enrollStudent: false });
 });
 
+test("changing the destination course clears a selected Excel workbook", async ({ page }) => {
+  await setup(async ({ accounts, db, otherCourse }) => {
+    await db.query("insert into public.course_instructors (course_id, instructor_id) values ($1, $2)",
+      [otherCourse, accounts.instructor.id]);
+    await accounts.instructor.signIn(page);
+    await page.getByRole("link", { name: "Importă lista de studenți" }).click();
+    const course = page.getByLabel("Curs");
+    const uploadInput = page.getByLabel("Fișier Excel");
+    const submit = page.getByRole("button", { name: "Importă" });
+    await course.selectOption({ label: "Demo lab" });
+    await uploadInput.setInputFiles({
+      name: "roster.xlsx", mimeType: xlsxMime,
+      buffer: rosterWorkbook([[1, "00101", "Demo Student", 1, accounts.student.email]]),
+    });
+    await expect(submit).toBeEnabled();
+    await course.selectOption({ label: "Other lab" });
+    await expect(page.getByText("Lista este goală.")).toBeVisible();
+    await expect(uploadInput).toHaveValue("");
+    await expect(submit).toBeDisabled();
+  });
+});
+
 test("reimport is idempotent and an email or subgroup conflict rolls back the full file", async () => {
   await setup(async ({ accounts, db, course, group }) => {
     const api = accounts.instructor.api;
@@ -457,6 +479,11 @@ test("invalid Excel inputs are rejected before saving any roster or enrollment",
     expect((await invalid.json()).issues[0].row).toBe(3);
     expect((await api.post(path, upload(rosterWorkbook([valid], true)))).status()).toBe(400);
     expect((await api.post(path, upload(Buffer.from("invalid workbook")))).status()).toBe(400);
+    const damaged = rosterWorkbook([valid]);
+    // Break the first ZIP member while retaining the archive structure.
+    const memberOffset = 30 + damaged.readUInt16LE(26) + damaged.readUInt16LE(28);
+    damaged[memberOffset] = 0xff;
+    expect((await api.post(path, upload(damaged))).status()).toBe(400);
     expect((await api.post(path, upload(rosterWorkbook([valid, [2, "00101", "Duplicate", 2, "pending@ulbsibiu.ro"]])))).status()).toBe(400);
     expect((await db.query("select count(*)::int as n from public.roster_entries where course_id = $1", [course])).rows[0].n).toBe(0);
     expect((await db.query("select count(*)::int as n from public.enrollments where course_id = $1", [course])).rows[0].n).toBe(0);

@@ -16,8 +16,13 @@ The first hosted demo used the project's Auth endpoint and a PostgreSQL health
 query. The timetable also needs the [course scheduling migration](../supabase/migrations/20261211110817_course_scheduling.sql).
 Apply it to the hosted database before deploying the timetable. Assign the
 synthetic Auth account the `student` role in `account_roles` and enroll it in a
-demo group with scheduled meetings. Production migration and deployment
-automation are tracked in [issue #6](https://github.com/AlexBarac7/CourseAttendance/issues/6).
+demo group with scheduled meetings.
+
+The instructor import also requires the [roster import migration](../supabase/migrations/20261211122749_excel_roster_import.sql).
+Apply it before publishing the import page. To try the import on the hosted
+demo, create a confirmed synthetic Auth account with the `instructor` role and
+assign it to a demo course with groups 31/1 and 31/2. Production migration and
+deployment automation are tracked in [issue #6](https://github.com/AlexBarac7/CourseAttendance/issues/6).
 
 ## Configure Vercel
 

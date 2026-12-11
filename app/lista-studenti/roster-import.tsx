@@ -43,6 +43,7 @@ export function RosterImport() {
 
   async function loadRoster(courseId: string) {
     setCourse(courseId);
+    setFile(null);
     setRoster(undefined);
     setIssues([]);
     if (!courseId) return;
@@ -96,8 +97,8 @@ export function RosterImport() {
             {courses?.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
           </select>
           <label htmlFor="roster-file">Fișier Excel</label>
-          <input id="roster-file" type="file" accept=".xlsx" onChange={(event) => setFile(event.target.files?.[0] ?? null)}
-            disabled={working} />
+          <input key={course} id="roster-file" type="file" accept=".xlsx"
+            onChange={(event) => setFile(event.target.files?.[0] ?? null)} disabled={!roster || working} />
           <button type="submit" className={base.entry} disabled={!roster || !file || working}>
             Importă
           </button>

@@ -1,4 +1,4 @@
-import { readXlsx, XlsxError, type CellValue } from "datareader-excel";
+import { readXlsx, type CellValue } from "datareader-excel";
 import { MAX_ROSTER_ROWS, type RosterEntry, type RosterIssue } from "@/app/roster/format";
 
 type Result = { entries: RosterEntry[] } | { issues: RosterIssue[] };
@@ -27,8 +27,7 @@ export async function readRoster(bytes: Uint8Array): Promise<Result> {
   let sheets;
   try {
     ({ sheets } = await readXlsx(bytes, { maxCells: 12_000, maxInflatedBytes: 4 * 1024 * 1024 }));
-  } catch (error) {
-    if (!(error instanceof XlsxError)) throw error;
+  } catch {
     return { issues: [{ message: "Fișierul Excel este invalid, protejat sau prea mare." }] };
   }
   if (sheets.length !== 1) {
