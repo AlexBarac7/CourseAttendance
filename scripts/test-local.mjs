@@ -22,6 +22,7 @@ try {
       SUPABASE_URL: local.API_URL,
       SUPABASE_PUBLISHABLE_KEY: local.PUBLISHABLE_KEY ?? local.ANON_KEY,
       DATABASE_URL: local.DB_URL,
+      LOCAL_TEST_SUPABASE_ADMIN_KEY: local.SECRET_KEY ?? local.SERVICE_ROLE_KEY,
       DEMO_EMAIL: email,
       DEMO_PASSWORD: password,
     },
