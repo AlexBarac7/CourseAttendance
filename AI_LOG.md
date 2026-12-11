@@ -3,6 +3,16 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-11 · Adding and verifying the Docker Compose quickstart
+
+Tool used: Codex, with Docker Compose, Supabase CLI, and GitHub Actions.
+
+What I asked for (briefly): Update the README so an evaluator can start the app locally in five minutes with Docker Compose. Include an environment variable example, an architecture diagram, and the status of the application features.
+
+What I received: Codex added `compose.yaml`, a Dockerfile, and `.env.example`. The command `docker compose up -d --wait` starts Next.js and the local Supabase services and applies the versioned SQL migrations. The README explains how to check the app's health and try the Excel import and timetable with synthetic data. Codex verified startup on a fresh volume, sign-in for both demo roles, roster import, the student timetable, and data persistence after a restart. GitHub Actions continues to use the Supabase CLI. After the merge, the first CI run on `main` timed out in the browser sign-in test. All 23 tests passed in a local run, and the rerun on the same merge commit passed. [README quickstart](README.md#start-locally-with-docker-compose) · [Decision D-012](docs/agents/DECISIONS.md#d-012--docker-compose-quickstart-and-supabase-cli-for-development-and-ci) · [PR #11](https://github.com/AlexBarac7/CourseAttendance/pull/11) · [CI rerun](https://github.com/AlexBarac7/CourseAttendance/actions/runs/48806390199/attempts/2)
+
+What I did with it: I approved the Compose setup, asked how it differed from the existing local workflow, and authorized integrating it into the Excel import branch before merging both changes into `main` through a pull request.
+
 ## 2026-12-11 · Implementing and testing the Excel roster import
 
 Tool used: Codex, with the Graffino `/plan` and `/build` workflows, Supabase CLI, and Playwright.
