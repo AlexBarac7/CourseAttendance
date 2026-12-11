@@ -8,7 +8,8 @@
 ## Overview
 The Next.js App Router application provides the public home page, demo
 authentication, a PostgreSQL health endpoint, course scheduling APIs, and an
-authenticated timetable at `/orar`. The
+authenticated timetable at `/orar`. Assigned instructors can import and view
+their course roster at `/lista-studenti`. The
 [approved stack](DECISIONS.md) uses Vercel and managed Supabase in production.
 
 ## Parts
@@ -41,8 +42,16 @@ The Supabase CLI configures PostgreSQL, Auth, and Storage for local development.
 The [initial migration](../../supabase/migrations/20261211110817_course_scheduling.sql)
 defines account roles, courses, groups, instructor assignments, enrollments,
 and meetings. See [D-008](DECISIONS.md#d-008--limit-access-to-the-initial-course-scheduling-workflow)
-for the scheduling permissions. Enrollment writes through the application
-are part of the Excel import work. The private document bucket is pending.
+for the scheduling permissions.
+
+The [roster migration](../../supabase/migrations/20261211122749_excel_roster_import.sql)
+stores imported students and their group independently of account setup. The
+server reads an ISM third-year workbook in memory and sends the validated rows
+to PostgreSQL. PostgreSQL verifies the instructor's assignment and saves the
+roster and any new account enrollments in one transaction. Reimporting can
+associate an account that has since been confirmed. Email or group conflicts
+leave the existing roster and enrollments intact. See [D-010 and D-011](DECISIONS.md#d-010--keep-roster-students-whose-accounts-are-pending).
+The private document bucket is pending.
 
 The [meeting Route Handlers](../../app/api/courses/) create weekly occurrences
 in one transaction and update a single occurrence by its ID. Input dates and

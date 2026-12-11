@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import { expect, request, test, type APIRequestContext, type Page } from "@playwright/test";
 import { Pool } from "pg";
+import { rosterWorkbook } from "./fixtures/roster-workbook";
 
 const series = { firstDate: "2027-03-22", lastDate: "2027-04-05", startTime: "10:00" };
 const move = { date: "2027-03-31", startTime: "11:00" };
@@ -18,8 +19,10 @@ function requiredEnv(name: string) {
 }
 
 async function setup(verify: (fixture: {
+  authAdmin: ReturnType<typeof createClient>["auth"]["admin"];
   accounts: Record<Role, {
     id: string;
+    email: string;
     api: APIRequestContext;
     data: ReturnType<typeof createServerClient>;
     signIn: (page: Page) => Promise<void>;
@@ -30,7 +33,7 @@ async function setup(verify: (fixture: {
   group: string;
   siblingGroup: string;
   otherGroup: string;
-}) => Promise<void>) {
+}) => Promise<void>, { enrollStudent = true } = {}) {
   const url = requiredEnv("SUPABASE_URL");
   const key = requiredEnv("SUPABASE_PUBLISHABLE_KEY");
   const authAdmin = createClient(url, requiredEnv("LOCAL_TEST_SUPABASE_ADMIN_KEY"));
@@ -45,7 +48,7 @@ async function setup(verify: (fixture: {
   const accounts = {} as Parameters<typeof verify>[0]["accounts"];
   try {
     for (const role of roles) {
-      const email = `scheduling-${randomUUID()}@example.com`;
+      const email = `scheduling-${randomUUID()}@${role === "student" ? "ulbsibiu.ro" : "example.com"}`;
       const password = randomBytes(32).toString("base64url");
       const { data: created, error } = await authAdmin.auth.admin.createUser({ email, password, email_confirm: true });
       if (error || !created.user) throw new Error("Could not provision a scheduling test user.");
@@ -68,7 +71,7 @@ async function setup(verify: (fixture: {
       });
       contexts.push(api);
       accounts[role] = {
-        id, api, data,
+        id, email, api, data,
         signIn: async (page) => {
           await page.goto("/login");
           await page.getByLabel("Email").evaluate((input, value) => {
@@ -92,11 +95,13 @@ async function setup(verify: (fixture: {
       await db.query("insert into public.account_roles (user_id, role) values ($1, $2)", [accounts[role].id, role]);
     }
     await db.query("insert into public.course_instructors (course_id, instructor_id) values ($1, $2)", [course, accounts.instructor.id]);
-    await db.query(
-      "insert into public.enrollments (course_id, group_id, student_id) values ($1, $2, $3)",
-      [course, group, accounts.student.id],
-    );
-    await verify({ accounts, db, course, otherCourse, group, siblingGroup, otherGroup });
+    if (enrollStudent) {
+      await db.query(
+        "insert into public.enrollments (course_id, group_id, student_id) values ($1, $2, $3)",
+        [course, group, accounts.student.id],
+      );
+    }
+    await verify({ authAdmin: authAdmin.auth.admin, accounts, db, course, otherCourse, group, siblingGroup, otherGroup });
   } finally {
     try {
       await db.query("delete from public.courses where id = any($1::uuid[])", [[course, otherCourse]]);
@@ -341,5 +346,142 @@ test("invalid or conflicting schedules leave existing occurrences intact", async
     const conflict = await api.patch(`${path}/${id}`, { data: { date: "2027-03-29", startTime: "10:00" } });
     expect(conflict.status()).toBe(409);
     expect((await db.query("select count(*)::int as count from public.meetings where group_id = $1", [group])).rows[0].count).toBe(3);
+  });
+});
+
+const xlsxMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const importPath = (course: string) => `/api/courses/${course}/roster`;
+const upload = (buffer: Buffer) => ({ data: buffer, headers: { "content-type": xlsxMime } });
+
+test("assigned instructor imports both groups and the confirmed student gains access to the timetable", async ({ page }) => {
+  await setup(async ({ accounts, db, course, group, siblingGroup }) => {
+    const pendingEmail = `pending-${randomUUID()}@ulbsibiu.ro`;
+    const buffer = rosterWorkbook([
+      [1, "00101", "Demo O’Neil", 1, accounts.student.email.toUpperCase()],
+      [2, "00102", "Demo <b>Student</b>", 2, pendingEmail],
+    ]);
+    const instructor = accounts.instructor.api;
+    expect((await instructor.post(meetings(course, group), { data: series })).status()).toBe(201);
+    expect((await accounts.student.api.get(meetings(course, group))).status()).toBe(403);
+
+    await accounts.instructor.signIn(page);
+    await page.getByRole("link", { name: "Importă lista de studenți" }).click();
+    await page.getByLabel("Curs").selectOption({ label: "Demo lab" });
+    await page.getByLabel("Fișier Excel").setInputFiles({ name: "roster.xlsx", mimeType: xlsxMime, buffer });
+    await page.getByRole("button", { name: "Importă" }).click();
+    await expect(page.getByText("2 în listă · 1 cu cont asociat · 1 în așteptare")).toBeVisible();
+    await expect(page.getByText("Demo <b>Student</b>", { exact: true })).toBeVisible();
+    await expect(page.getByText("Demo O’Neil", { exact: true })).toBeVisible();
+
+    const saved = await db.query(
+      "select matriculation_number, group_id, student_id from public.roster_entries where course_id = $1 order by matriculation_number",
+      [course],
+    );
+    expect(saved.rows).toEqual([
+      { matriculation_number: "00101", group_id: group, student_id: accounts.student.id },
+      { matriculation_number: "00102", group_id: siblingGroup, student_id: null },
+    ]);
+    expect((await accounts.student.api.get(meetings(course, group))).status()).toBe(200);
+    expect((await accounts.student.api.get(meetings(course, siblingGroup))).status()).toBe(403);
+  }, { enrollStudent: false });
+});
+
+test("reimport is idempotent and an email or subgroup conflict rolls back the full file", async () => {
+  await setup(async ({ accounts, db, course, group }) => {
+    const api = accounts.instructor.api;
+    const path = importPath(course);
+    const email = accounts.student.email;
+    const valid = rosterWorkbook([[1, "00101", "Demo Student", 1, email]]);
+    const first = await api.post(path, upload(valid));
+    expect(first.status()).toBe(200);
+    const initial = await first.json();
+    const retries = await Promise.all([api.post(path, upload(valid)), api.post(path, upload(valid))]);
+    for (const retry of retries) {
+      expect(retry.status()).toBe(200);
+      expect(await retry.json()).toEqual(initial);
+    }
+
+    for (const changed of [[1, "00101", "Demo Student", 2, email], [1, "00101", "Demo Student", 1, "other@ulbsibiu.ro"]]) {
+      const file = rosterWorkbook([[2, "00102", "Other Student", 2, "other-demo@ulbsibiu.ro"], changed]);
+      const conflict = await api.post(path, upload(file));
+      expect(conflict.status()).toBe(409);
+      expect((await conflict.json()).issues[0].row).toBe(3);
+    }
+    const persisted = await db.query("select group_id, email from public.roster_entries where course_id = $1", [course]);
+    expect(persisted.rows).toEqual([{ group_id: group, email }]);
+    expect((await db.query("select count(*)::int as n from public.enrollments where course_id = $1", [course])).rows[0].n).toBe(1);
+  }, { enrollStudent: false });
+});
+
+test("reimport links a pending student only after their account email is confirmed", async () => {
+  await setup(async ({ authAdmin, accounts, db, course, siblingGroup }) => {
+    const email = `pending-${randomUUID()}@ulbsibiu.ro`;
+    const { data, error } = await authAdmin.createUser({
+      email, password: randomBytes(32).toString("base64url"), email_confirm: false,
+    });
+    if (error || !data.user) throw new Error("Could not provision the unconfirmed test user.");
+    const student = data.user.id;
+    try {
+      await db.query("insert into public.account_roles (user_id, role) values ($1, 'student')", [student]);
+      const request = upload(rosterWorkbook([[1, "00101", "Demo Student", 2, email]]));
+      const path = importPath(course);
+      const api = accounts.instructor.api;
+      const pending = await api.post(path, request);
+      expect(pending.status()).toBe(200);
+      expect((await pending.json()).entries[0].linked).toBe(false);
+      expect((await db.query("select student_id from public.enrollments where course_id = $1", [course])).rows).toEqual([]);
+
+      const { error: confirmationError } = await authAdmin.updateUserById(student, { email_confirm: true });
+      if (confirmationError) throw new Error("Could not confirm the test account.");
+      const confirmed = await api.post(path, request);
+      expect(confirmed.status()).toBe(200);
+      expect((await confirmed.json()).entries[0].linked).toBe(true);
+      expect((await db.query("select student_id from public.enrollments where course_id = $1 and group_id = $2",
+        [course, siblingGroup])).rows).toEqual([{ student_id: student }]);
+    } finally {
+      const { error: cleanupError } = await authAdmin.deleteUser(student);
+      if (cleanupError) throw new Error("Could not remove the test account.");
+    }
+    const { rows } = await db.query("select student_id from public.roster_entries where course_id = $1", [course]);
+    expect(rows).toEqual([{ student_id: null }]);
+  }, { enrollStudent: false });
+});
+
+test("invalid Excel inputs are rejected before saving any roster or enrollment", async () => {
+  await setup(async ({ accounts, db, course }) => {
+    const api = accounts.instructor.api;
+    const valid = [1, "00101", "Demo Student", 1, accounts.student.email];
+    const path = importPath(course);
+    const invalid = await api.post(path, upload(rosterWorkbook([valid, [2, "00102", "Other Student", 3, "pending@ulbsibiu.ro"]])));
+    expect(invalid.status()).toBe(400);
+    expect((await invalid.json()).issues[0].row).toBe(3);
+    expect((await api.post(path, upload(rosterWorkbook([valid], true)))).status()).toBe(400);
+    expect((await api.post(path, upload(Buffer.from("invalid workbook")))).status()).toBe(400);
+    expect((await api.post(path, upload(rosterWorkbook([valid, [2, "00101", "Duplicate", 2, "pending@ulbsibiu.ro"]])))).status()).toBe(400);
+    expect((await db.query("select count(*)::int as n from public.roster_entries where course_id = $1", [course])).rows[0].n).toBe(0);
+    expect((await db.query("select count(*)::int as n from public.enrollments where course_id = $1", [course])).rows[0].n).toBe(0);
+  }, { enrollStudent: false });
+});
+
+test("only an instructor assigned to the course can import or read its roster", async ({ request }) => {
+  await setup(async ({ accounts, db, course, otherCourse }) => {
+    const buffer = rosterWorkbook([[1, "00101", "Demo Student", 1, accounts.student.email]]);
+    expect((await request.post(importPath(course), upload(buffer))).status()).toBe(401);
+    expect((await accounts.instructor.api.post(importPath(otherCourse), upload(buffer))).status()).toBe(403);
+    expect((await accounts.instructor.api.post(importPath(course), {
+      ...upload(buffer), headers: { "content-type": xlsxMime, origin: "https://example.test" },
+    })).status()).toBe(403);
+    for (const role of ["student", "admin", "secretariat"] as const) {
+      expect((await accounts[role].api.post(importPath(course), upload(buffer))).status()).toBe(403);
+      expect((await accounts[role].api.get(importPath(course))).status()).toBe(403);
+    }
+    expect((await accounts.instructor.api.get(importPath(otherCourse))).status()).toBe(403);
+    const direct = await accounts.instructor.data.rpc("import_course_roster", { target_course: otherCourse, entries: [] });
+    expect(direct.error?.code).toBe("42501");
+    expect((await accounts.instructor.api.post(importPath(course), upload(buffer))).status()).toBe(200);
+    const hidden = await accounts.student.data.from("roster_entries").select("matriculation_number");
+    expect(hidden.error).toBeNull();
+    expect(hidden.data).toEqual([]);
+    expect((await db.query("select count(*)::int as n from public.roster_entries where course_id = $1", [otherCourse])).rows[0].n).toBe(0);
   });
 });

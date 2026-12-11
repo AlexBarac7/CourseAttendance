@@ -3,6 +3,16 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-11 · Implementing and testing the Excel roster import
+
+Tool used: Codex, with the Graffino `/plan` and `/build` workflows, Supabase CLI, and Playwright.
+
+What I asked for (briefly): Plan the next implementation step after the student timetable and explain why it comes before QR check-in. After approving the Excel import plan for issue #7, I asked how to test the workflow locally.
+
+What I received: Codex added a page where an instructor assigned to a course can upload the confirmed third-year ISM Excel layout. The application maps rows to groups 31/1 and 31/2 and saves the roster in one transaction. Students without a confirmed matching account remain pending. Reimporting the same file creates no duplicates, and email or group conflicts prevent the entire write. All 22 Playwright tests passed locally, including browser upload, concurrent reimports, account confirmation, and course access. Codex also prepared a local demo with synthetic accounts and a sample workbook. [Issue #7](https://github.com/AlexBarac7/CourseAttendance/issues/7) · [Roster decisions](docs/agents/DECISIONS.md#d-010--keep-roster-students-whose-accounts-are-pending) · [Integration tests](tests/scheduling.spec.ts)
+
+What I did with it: I approved keeping unmatched students on the roster and rejecting conflicting reimports. I prepared the local demo, tried the workflow, and confirmed that I could sign in with the student account generated for the imported roster.
+
 ## 2026-12-11 · Verifying the student timetable and preparing issue #5 for merge
 
 Tool used: Codex, with the Graffino `/plan` and `/build` workflows, Playwright, and GitHub CLI.

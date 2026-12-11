@@ -16,6 +16,8 @@
 - D-007 · Import the roster and export the attendance report in Excel at Rețele locale
 - D-008 · Limit access to the initial course scheduling workflow
 - D-009 · Schedule weekly meetings and reschedule individual occurrences
+- D-010 · Keep roster students whose accounts are pending
+- D-011 · Repeat an unchanged roster import and reject enrollment conflicts
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
@@ -100,4 +102,22 @@
 - **Rule:** An assigned instructor can create a weekly meeting series with an end date and reschedule a single occurrence independently of the rest of the series and the group enrollments.
 - **Why:** The first scheduling workflow covers the recurring lab and a change to an individual meeting.
 - **Evidence:** Project owner approval of the [issue #5](https://github.com/AlexBarac7/CourseAttendance/issues/5) implementation plan on 2026-12-11.
+- **Source:** user · confidence high
+
+## D-010 · Keep roster students whose accounts are pending
+- **Status:** approved
+- **Date:** 2026-12-11
+- **Confirmed:** 2026-12-11
+- **Rule:** The instructor can import the ISM roster before students have accounts. Keep unmatched students on the course roster. For the demo, associate an existing Student account when its confirmed email uniquely matches the roster entry. Only the associated student account receives access to the group's timetable.
+- **Why:** The instructor can prepare the group roster independently of account setup. Group access still requires a verified identity.
+- **Evidence:** Project owner approval of the [issue #7](https://github.com/AlexBarac7/CourseAttendance/issues/7) implementation plan on 2026-12-11. University sign-in remains in [Q-006](OPEN-QUESTIONS.md#q-006--which-university-identity-provider-can-the-pilot-use).
+- **Source:** user · confidence high
+
+## D-011 · Repeat an unchanged roster import and reject enrollment conflicts
+- **Status:** approved
+- **Date:** 2026-12-11
+- **Confirmed:** 2026-12-11
+- **Rule:** Reimporting an unchanged roster creates no duplicates. If a row changes the email or subgroup of an existing roster student, report the conflict and reject the entire import before saving.
+- **Why:** An instructor can retry an upload while changes that affect identity or group access remain explicit.
+- **Evidence:** Project owner approval of the [issue #7](https://github.com/AlexBarac7/CourseAttendance/issues/7) implementation plan on 2026-12-11.
 - **Source:** user · confidence high

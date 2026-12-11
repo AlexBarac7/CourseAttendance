@@ -8,6 +8,7 @@
 ## Index
 - PATTERN-001 · Verify database health with a bounded query · candidate
 - PATTERN-002 · Carry the verified user identity into course database operations · candidate
+- PATTERN-003 · Validate and commit a course import as one operation · candidate
 
 ## PATTERN-001 · Verify database health with a bounded query
 - **Status:** candidate
@@ -22,3 +23,10 @@
 - **How:** Verify the Supabase session and authorized scope on the server. Send database requests through the same user-scoped client so PostgreSQL applies row policies. Use an invoker function for an operation that needs an atomic write across several rows.
 - **Why:** Server responses can distinguish authentication and authorization failures, and database policies enforce the same access boundary for direct requests.
 - **Example:** [Scheduling access](../../app/api/courses/access.ts), [migration](../../supabase/migrations/20261211110817_course_scheduling.sql) and [integration tests](../../tests/scheduling.spec.ts).
+
+## PATTERN-003 · Validate and commit a course import as one operation
+- **Status:** candidate
+- **When:** An assigned instructor imports a file that adds records for a course.
+- **How:** Authorize the course before reading the upload. Bound file and parser sizes, validate rows on the server, and recheck identity, scope, and persisted conflicts in PostgreSQL before the transaction writes. Report a row number without echoing its contents in errors.
+- **Why:** Partial imports, retries, and concurrent imports can otherwise leave a roster and its access grants out of sync.
+- **Example:** [Import route](../../app/api/courses/[courseId]/roster/route.ts), [migration](../../supabase/migrations/20261211122749_excel_roster_import.sql), and [integration tests](../../tests/scheduling.spec.ts).
