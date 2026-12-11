@@ -3,6 +3,16 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-11 · Verifying the student timetable and preparing issue #5 for merge
+
+Tool used: Codex, with the Graffino `/plan` and `/build` workflows, Playwright, and GitHub CLI.
+
+What I asked for (briefly): Add a timetable I could use in the browser, with buttons to choose a course and group and a list of the corresponding meetings. After testing locally, I asked Codex to record the session, open a pull request, and merge it once the checks were green.
+
+What I received: Codex added a timetable link to the account page and a timetable at `/orar`. It reads courses, groups, and meetings through the authenticated API and shows meeting times in the Europe/Bucharest time zone. During review, Codex reproduced and fixed a crash caused by a stored timestamp outside the browser's date range. All 17 Playwright checks passed locally, including authorization, keyboard selection on a narrow screen, and the timetable's empty and error states. The earlier scheduling commit also passed GitHub Actions. [Timetable tests](tests/scheduling.spec.ts) · [Scheduling CI run](https://github.com/AlexBarac7/CourseAttendance/actions/runs/48775413025)
+
+What I did with it: I approved the timetable plan, tested the local interface, and confirmed the expected behavior. I checked the three acceptance criteria in issue #5 and approved merging the pull request after its checks pass. [Issue #5](https://github.com/AlexBarac7/CourseAttendance/issues/5)
+
 ## 2026-12-11 · Implementing and trying the first scheduling workflow
 
 Tool used: Codex, with the Graffino `/plan` and `/build` workflows, Supabase CLI, and Playwright.

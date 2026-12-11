@@ -7,7 +7,8 @@
 
 ## Overview
 The Next.js App Router application provides the public home page, demo
-authentication, a PostgreSQL health endpoint, and course scheduling APIs. The
+authentication, a PostgreSQL health endpoint, course scheduling APIs, and an
+authenticated timetable at `/orar`. The
 [approved stack](DECISIONS.md) uses Vercel and managed Supabase in production.
 
 ## Parts
@@ -30,6 +31,10 @@ role, then use the same user-scoped client for database requests so policies
 enforce course and group access at the database boundary. The first Admin
 role is provisioned in `account_roles` by a database operator after creating
 the Supabase Auth account.
+
+The timetable links from the account page and reads courses, groups, and
+meetings through the same authenticated APIs. It displays meeting times in
+Europe/Bucharest.
 
 ## State and storage
 The Supabase CLI configures PostgreSQL, Auth, and Storage for local development.

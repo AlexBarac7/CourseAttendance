@@ -1,0 +1,126 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import styles from "./schedule.module.css";
+
+type Option = { id: string; name: string };
+type Meeting = { id: string; starts_at: string };
+type LoadResult<T> = { url: string; items: T[] } | { url: string; status: number };
+
+function useScheduleData<T>(url: string | null, field: "courses" | "groups" | "meetings") {
+  const [result, setResult] = useState<LoadResult<T>>();
+
+  useEffect(() => {
+    if (!url) return;
+    const controller = new AbortController();
+    async function load(path: string) {
+      try {
+        const response = await fetch(path, { signal: controller.signal });
+        const result: LoadResult<T> = response.ok
+          ? { url: path, items: (await response.json())[field] }
+          : { url: path, status: response.status };
+        if (!controller.signal.aborted) setResult(result);
+      } catch {
+        if (!controller.signal.aborted) setResult({ url: path, status: 0 });
+      }
+    }
+
+    void load(url);
+    return () => controller.abort();
+  }, [url, field]);
+
+  return result?.url === url ? result : undefined;
+}
+
+function LoadMessage({ status }: { status?: number }) {
+  if (status === undefined) return <p role="status">Se încarcă…</p>;
+  if (status === 401) {
+    return <p role="alert">Sesiunea a expirat. <Link href="/login">Autentifică-te din nou</Link>.</p>;
+  }
+  if (status === 403) return <p role="alert">Contul tău nu are acces la aceste date.</p>;
+  return <p role="alert">Datele nu sunt disponibile momentan. Reîncarcă pagina și încearcă din nou.</p>;
+}
+
+function Picker({ options, selected, onSelect }: {
+  options: Option[];
+  selected: string;
+  onSelect: (id: string) => void;
+}) {
+  return (
+    <div className={styles.options}>
+      {options.map(({ id, name }) => (
+        <button key={id} type="button" aria-pressed={selected === id} onClick={() => onSelect(id)}>
+          {name}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const localDateTime = new Intl.DateTimeFormat("ro-RO", {
+  dateStyle: "long",
+  timeStyle: "short",
+  timeZone: "Europe/Bucharest",
+});
+
+export function Schedule() {
+  const [course, setCourse] = useState("");
+  const [group, setGroup] = useState("");
+  const groupsUrl = course ? `/api/courses/${course}/groups` : null;
+  const courses = useScheduleData<Option>("/api/courses", "courses");
+  const groups = useScheduleData<Option>(groupsUrl, "groups");
+  const meetings = useScheduleData<Meeting>(groupsUrl && group ? `${groupsUrl}/${group}/meetings` : null, "meetings");
+
+  function selectCourse(id: string) {
+    if (course === id) return;
+    setCourse(id);
+    setGroup("");
+  }
+
+  return (
+    <>
+      <div className={styles.pickers}>
+        <section className={styles.card} aria-labelledby="course-heading">
+          <h2 id="course-heading">Curs</h2>
+          {courses && "items" in courses ? (
+            courses.items.length > 0
+              ? <Picker options={courses.items} selected={course} onSelect={selectCourse} />
+              : <p role="status">Nu ai cursuri disponibile.</p>
+          ) : <LoadMessage status={courses?.status} />}
+        </section>
+        {course && (
+          <section className={styles.card} aria-labelledby="group-heading">
+            <h2 id="group-heading">Grupă</h2>
+            {groups && "items" in groups ? (
+              groups.items.length > 0
+                ? <Picker options={groups.items} selected={group} onSelect={setGroup} />
+                : <p role="status">Nu ai grupe disponibile pentru acest curs.</p>
+            ) : <LoadMessage status={groups?.status} />}
+          </section>
+        )}
+      </div>
+      {group && (
+        <section className={styles.card} aria-labelledby="meetings-heading">
+          <h2 id="meetings-heading">Întâlniri</h2>
+          {meetings && "items" in meetings ? (
+            meetings.items.length > 0 ? (
+              <ul className={styles.meetings}>
+                {meetings.items.map(({ id, starts_at }) => {
+                  const start = new Date(starts_at);
+                  return (
+                    <li key={id}>
+                      {Number.isFinite(start.getTime())
+                        ? <time dateTime={starts_at}>{localDateTime.format(start)}</time>
+                        : "Data întâlnirii nu este disponibilă."}
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : <p role="status">Nu sunt întâlniri programate pentru această grupă.</p>
+          ) : <LoadMessage status={meetings?.status} />}
+        </section>
+      )}
+    </>
+  );
+}

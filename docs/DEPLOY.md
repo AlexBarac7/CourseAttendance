@@ -12,8 +12,12 @@ Auth Users, create a synthetic email and password account and confirm it as
 an administrator. Keep the demo credentials in the owner's password manager
 or the approved submission channel.
 
-The app uses the project's Auth endpoint and a bounded PostgreSQL query.
-This slice has no application schema migration.
+The first hosted demo used the project's Auth endpoint and a PostgreSQL health
+query. The timetable also needs the [course scheduling migration](../supabase/migrations/20261211110817_course_scheduling.sql).
+Apply it to the hosted database before deploying the timetable. Assign the
+synthetic Auth account the `student` role in `account_roles` and enroll it in a
+demo group with scheduled meetings. Production migration and deployment
+automation are tracked in [issue #6](https://github.com/AlexBarac7/CourseAttendance/issues/6).
 
 ## Configure Vercel
 
