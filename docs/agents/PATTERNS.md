@@ -11,6 +11,7 @@
 - PATTERN-003 · Validate and commit a course import as one operation · candidate
 - PATTERN-004 · Gate application startup on migrations · candidate
 - PATTERN-005 · Coordinate concurrent attendance writes and closure · candidate
+- PATTERN-006 · Keep navigation separate from access enforcement · candidate
 
 ## PATTERN-001 · Verify database health with a bounded query
 - **Status:** candidate
@@ -46,3 +47,10 @@
 - **How:** Lock the session for shared reading during validation and for exclusive access on closure. Serialize retries for the same student and session with a transaction advisory lock, return the existing result and enforce uniqueness in PostgreSQL.
 - **Why:** Different students can check in concurrently while retries and closure have a consistent order.
 - **Example:** [Attendance transactions](../../app/attendance/server.ts) and [concurrency tests](../../tests/attendance.spec.ts).
+
+## PATTERN-006 · Keep navigation separate from access enforcement
+- **Status:** candidate
+- **When:** Multiple authenticated pages share role-specific navigation.
+- **How:** Read the role on the server for presentation, pass it to the shared shell and keep authorization in the existing server handlers and database policies. Mount the shell only on pages that need it.
+- **Why:** The projection can omit navigation entirely while protected requests retain their checks.
+- **Example:** [Timetable](../../app/orar/page.tsx) and [shared shell](../../app/components/layout/app-shell.tsx).

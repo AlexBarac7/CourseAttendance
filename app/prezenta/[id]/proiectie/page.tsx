@@ -52,19 +52,17 @@ export default function Projection({ params }: PageProps<"/prezenta/[id]/proiect
     };
   }, [id]);
   return (
-    <main className={styles.page} lang="ro">
-      <div className={styles.project}>
-        {frame ? (
-          <>
-            <Image unoptimized width={640} height={640} src={frame.src} alt="Cod QR" />
-            <output>{frame.code}</output>
-            <p>Actualizare în {frame.seconds} s</p>
-          </>
-        ) : (
-          <p>{message}</p>
-        )}
-        <Link href={"/prezenta/" + id}>Înapoi la sesiune</Link>
-      </div>
+    <main className={styles.project} lang="ro">
+      {frame ? (
+        <>
+          <Image unoptimized width={640} height={640} src={frame.src} alt="Cod QR" />
+          <output>{frame.code}</output>
+          <p>Actualizare în {frame.seconds} s</p>
+        </>
+      ) : (
+        <p>{message}</p>
+      )}
+      <Link href={"/prezenta/" + id}>Înapoi la sesiune</Link>
     </main>
   );
 }

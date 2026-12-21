@@ -1,3 +1,6 @@
+import { Play } from "lucide-react";
+import { Button } from "../components/ui/button";
+import ui from "../components/ui/ui.module.css";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -40,7 +43,7 @@ export function AttendanceActions({
     <>
       {current ? (
         <p>
-          <Link className={styles.action} href={"/prezenta/" + current.id}>
+          <Link className={ui.primary} href={"/prezenta/" + current.id}>
             Vezi sesiunea activă
           </Link>
         </p>
@@ -49,9 +52,10 @@ export function AttendanceActions({
           <label>
             Durata (minute) <input name="minutes" type="number" defaultValue={30} min={1} required />
           </label>
-          <button className={styles.action} disabled={busy}>
+          <Button disabled={busy}>
+            <Play size={16} />
             Pornește prezența
-          </button>
+          </Button>
         </form>
       )}
       {error && <p role="alert">Sesiunea nu a putut fi pornită. Încearcă din nou.</p>}
