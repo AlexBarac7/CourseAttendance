@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1700 940" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#292178" stop-opacity=".12"/>
+      <stop offset=".36" stop-color="#582bc2" stop-opacity=".36"/>
+      <stop offset=".53" stop-color="#9655ff" stop-opacity=".78"/>
+      <stop offset=".65" stop-color="#386bff" stop-opacity=".3"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#448dff" stop-opacity=".2"/>
+      <stop offset=".45" stop-color="#768dff"/>
+      <stop offset=".7" stop-color="#df9aff"/>
+      <stop offset="1" stop-color="#6d42ff" stop-opacity=".25"/>
+    </linearGradient>
+    <linearGradient id="veil" x1="0" y1="0" x2=".6" y2="1">
+      <stop stop-color="#7439eb" stop-opacity="0"/>
+      <stop offset=".68" stop-color="#8056ff" stop-opacity=".38"/>
+      <stop offset="1" stop-color="#3582ff" stop-opacity=".08"/>
+    </linearGradient>
+    <pattern id="dots" width="25" height="25" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="10" r="2.1" fill="#7782ff"/>
+    </pattern>
+  </defs>
+  <g stroke="url(#edge)" stroke-width="1.7">
+    <path d="M-20 240 C136 145 401 185 625 -25 L-20 -25Z" fill="url(#glass)" opacity=".72"/>
+    <path d="M-20 329 C115 292 252 157 333 -25 H-20Z" fill="url(#glass)"/>
+    <path d="M-20 221 C145 191 206 57 153 -25 H-20Z" fill="url(#veil)" opacity=".58"/>
+    <g transform="translate(1700 940) rotate(180)">
+      <path d="M-20 377 C336 353 493 185 630 -25 H-20Z" fill="url(#veil)" opacity=".65"/>
+      <path d="M-20 508 C220 460 284 193 411 -25 H-20Z" fill="url(#glass)" opacity=".68"/>
+      <path d="M-20 177 C236 140 536 229 770 -25 H-20Z" fill="url(#veil)" opacity=".55"/>
+    </g>
+  </g>
+  <g fill="none" stroke="#6472ff" stroke-width="1.7" opacity=".24">
+    <circle cx="1370" cy="223" r="59"/>
+    <circle cx="149" cy="450" r="31"/>
+  </g>
+  <rect x="1518" y="46" width="152" height="82" fill="url(#dots)" opacity=".8"/>
+  <rect x="27" y="726" width="118" height="78" fill="url(#dots)" opacity=".56"/>
+</svg>

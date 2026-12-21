@@ -1,5 +1,8 @@
 .shell { display: grid; grid-template-columns: 248px minmax(0,1fr); min-height: 100dvh; }
-.shell aside, .sidebar { background: var(--sidebar); color: var(--surface); }
+.shell aside, .sidebar {
+  background: linear-gradient(165deg, var(--sidebar), color-mix(in srgb, var(--sidebar) 80%, var(--primary)));
+  color: var(--surface);
+}
 .sidebar {
   position: sticky; top: 0; height: 100dvh; overflow-y: auto;
   display: flex; flex-direction: column; gap: 32px;
@@ -9,7 +12,8 @@
 .brand svg, .brand > span::first-letter { color: var(--accent); }
 .brand[data-stacked=true] { flex-direction: column; gap: 12px; font-size: clamp(2.75rem, 8vw, 3.5rem); line-height: 1.15; }
 .sidebar .brand { margin-left: 14px; }
-.sidebar nav { display: grid; gap: 6px; margin-top: auto; }
+.sidebar nav { display: flex; flex-direction: column; flex: 1; gap: 6px; }
+.sidebar nav > a:last-child { margin-top: auto; }
 .sidebar a {
   display: flex; padding: 13px 14px; align-items: center; gap: 12px; color: var(--border);
   font-size: .95rem; font-weight: 500; text-decoration: none; border-radius: var(--radius);
@@ -24,8 +28,15 @@
 .header strong { font-size: 1.1rem; letter-spacing: -.04em; }
 .role { display: flex; gap: 8px; align-items: center; font-size: .9rem; font-weight: 500; }
 .role svg { color: var(--primary); }
+.workspace {
+  display: flex; flex-direction: column; min-height: 100dvh;
+  background:
+    radial-gradient(ellipse 115% 100% at top right, rgb(from var(--accent) r g b / .28) 45%, rgb(from var(--accent) r g b / .16) 45% 72%, transparent 72%) top right / min(720px, 85%) 280px no-repeat,
+    radial-gradient(ellipse 85% 100% at 24% 110%, rgb(from var(--accent) r g b / .28) 48%, rgb(from var(--accent) r g b / .18) 48% 78%, transparent 78%) bottom left / min(760px, 90%) 300px no-repeat,
+    radial-gradient(ellipse at top right, color-mix(in srgb, var(--accent) 35%, var(--accent-background)), transparent 75%), var(--background);
+}
 .content {
-  max-width: 1160px; margin-inline: auto; padding: 40px clamp(20px,4vw,64px);
+  width: 100%; max-width: 1160px; margin-inline: auto; padding: 40px clamp(20px,4vw,64px);
   display: grid; grid-template-columns: minmax(0,1fr); gap: 24px; overflow-wrap: anywhere;
 }
 .content > a { justify-self: start; }
@@ -39,7 +50,7 @@
   .mobile .sidebar .brand { margin-left: 0; }
   .header { min-height: 64px; padding-inline: 16px; }
   .content { padding: 24px 16px; gap: 16px; }
-  .shell[data-student=true] .content { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+  .shell[data-student=true] .workspace { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
   .bottom {
     display: flex; position: fixed; z-index: 1; bottom: 0; inset-inline: 0; background: var(--surface);
     border-top: var(--hairline); padding-bottom: env(safe-area-inset-bottom);
@@ -55,4 +66,19 @@
   }
   .shell[data-student=true] .content :focus { scroll-margin-bottom: 104px; }
   .bottom a:focus-visible { outline-offset: -4px; }
+}
+
+.footer {
+  margin-top: auto; display: flex; justify-content: space-between; align-items: center;
+  padding: 18px clamp(20px,4vw,64px); border-top: 1px solid var(--footer-border, var(--border));
+  font-size: .8125rem; color: var(--footer-text, var(--text-primary));
+}
+.footer > div { display: flex; align-items: center; gap: 8px; }
+.footer .brand { gap: 6px; font-size: .875rem; color: var(--footer-label, var(--sidebar)); }
+.footer .brand svg { width: 18px; height: 18px; }
+.footer .brand svg, .footer .brand > span::first-letter { color: var(--footer-accent, var(--primary)); }
+.footer .brand::after { content: "·"; margin-left: 2px; font-weight: 400; }
+@media (max-width: 800px) {
+  .footer, .footer > div { flex-direction: column; gap: 4px; }
+  .footer .brand::after { content: none; }
 }

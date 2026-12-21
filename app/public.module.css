@@ -1,29 +1,129 @@
 .deep {
-  min-height: 100dvh; display: grid; place-items: center; padding: 24px;
-  background: var(--sidebar); color: var(--surface);
+  --night: #0e1435;
+  --mist: #cdd5f6;
+  --glass: linear-gradient(120deg, #7778ff20, #47528c14 50%, #574bdf24);
+  --glass-edge: 1px solid #939fff47;
+  --footer-accent: var(--accent);
+  --footer-label: var(--surface);
+  --footer-text: var(--accent-background);
+  --footer-border: rgb(from var(--accent) r g b / .25);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  color: var(--surface);
+  background:
+    url("./public-waves.svg") center / 100% 100% no-repeat,
+    radial-gradient(ellipse 13% 24% at 12% 2%, #8359ffb5, transparent 79%),
+    radial-gradient(ellipse 32% 57% at 13% 3%, #652bc59c, transparent 82%),
+    radial-gradient(ellipse 24% 40% at 7% 66%, #235ce095, transparent 81%),
+    radial-gradient(ellipse 22% 37% at 81% 23%, #324ee999, transparent 78%),
+    radial-gradient(ellipse 15% 23% at 95% 61%, #754dff96, transparent 83%),
+    radial-gradient(ellipse 29% 56% at 87% 49%, #602bce99, transparent 84%),
+    linear-gradient(115deg, var(--night), #141b48 63%, #101539);
 }
-.deep a { color: var(--accent); }
+.deep main {
+  flex: 1; display: grid; align-content: center; justify-items: center;
+  width: 100%; padding: clamp(32px, 5vh, 68px) 5vw;
+}
 .deep :focus-visible { outline-color: var(--accent); }
-.deep section { width: min(100%, 360px); display: grid; gap: 24px; }
-.deep h1 { margin-top: 16px; }
-.deep form { display: grid; gap: 20px; }
-.deep input { color: var(--surface); background: var(--text-primary); }
-.deep form button { margin-top: 8px; }
-.deep a[href="/login"] { color: var(--surface); }
-.deep a[href="/"] { justify-self: center; }
+.deep header { text-align: center; }
+.deep header p {
+  margin-top: 12px; color: var(--accent); font-weight: 550; text-transform: uppercase;
+  letter-spacing: .22em; font-size: clamp(.8rem, 1.15vw, 1.2rem);
+}
+.deep header > span, .home .welcome h1 > span { letter-spacing: -.045em; text-shadow: 0 2px 8px #0003; }
+.deep header svg { height: 1.08em; width: 1.08em; }
+.deep footer { padding-block: 20px; }
+
+.home { gap: clamp(28px, 5vh, 52px); text-align: center; }
+.welcome { display: grid; gap: clamp(14px, 2vh, 22px); justify-items: center; }
+.home .welcome h1 > span {
+  font-size: clamp(3rem, min(5vw, 8.5vh), 5rem); gap: 0; line-height: 1.02;
+}
+.welcome h1 svg { margin-block: -.08em; }
+.welcome h2 {
+  font-size: clamp(1.75rem, min(2.85vw, 5vh), 3rem);
+  margin-top: clamp(8px, 1.6vh, 20px); text-wrap: balance;
+}
+.welcome > p { color: var(--mist); text-wrap: balance; font-size: clamp(1rem, 1.22vw, 1.3rem); }
+.welcome > p:first-of-type { font-size: clamp(1.2rem, 1.65vw, 1.8rem); }
+.welcome > p + p::before {
+  content: ""; display: block; width: 88px; height: 3px; border-radius: 2px;
+  margin: 0 auto clamp(16px, 2vh, 24px); background: var(--accent);
+}
+.welcome a, .formPanel button {
+  background: linear-gradient(110deg, var(--primary), #5141ec);
+  border: 1px solid #9189ff44; border-radius: 12px; gap: 12px;
+  box-shadow: 0 6px 24px #100f502e;
+}
+.welcome a {
+  margin-top: 8px; width: min(100%, 280px); min-height: 56px;
+  font-size: clamp(1.1rem, 1.25vw, 1.3rem);
+}
+
+.features { margin: 0; padding: 0; display: grid; list-style: none; }
+.features li > span {
+  display: grid; place-items: center; width: clamp(52px, 4vw, 66px); aspect-ratio: 1;
+  background: linear-gradient(140deg, #603de13b, #4245cb47);
+  backdrop-filter: blur(12px); border: 1px solid #9487ff2b; border-radius: 25%; color: var(--accent);
+}
+.features svg { width: 66%; height: 66%; }
+.features p { margin-top: 8px; line-height: 1.43; color: var(--mist); text-wrap: balance; }
+.home .features {
+  width: min(100%, 1170px); grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(16px, 1.4vw, 24px);
+}
+.home .features li, .formPanel {
+  background: var(--glass); border: var(--glass-edge); border-radius: 20px;
+  backdrop-filter: blur(16px);
+}
+.home .features li { display: grid; align-content: start; justify-items: center; gap: 12px; padding: 16px 20px 24px; }
+.home .features h2 { font-size: clamp(1.1rem, 1.33vw, 1.4rem); }
+.home .features p { font-size: clamp(.95rem, 1.06vw, 1.1rem); max-width: 32ch; }
+
+.login { grid-template-columns: minmax(0, 1fr); }
+.formPanel {
+  width: min(100%, clamp(420px, 29vw, 480px)); padding: clamp(28px, 2.45vw, 42px); gap: 22px;
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  background-color: #11183491; border-color: #8c94ff70; box-shadow: 0 16px 48px #070d281a;
+}
+.formPanel header > span { font-size: 2.1rem; }
+.formPanel header p { margin-top: 4px; font-size: .8125rem; }
+.formPanel h1 { font-size: 1.875rem; text-align: center; margin-top: 8px; }
+.formPanel form { display: grid; gap: 18px; }
+.formPanel button { min-height: 48px; margin-top: 6px; font-size: 1rem; }
+.formPanel a { justify-self: center; color: var(--accent-background); }
+.input { position: relative; }
+.input svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--accent); pointer-events: none; }
+.input input {
+  background: #e0e7ff0d; color: var(--surface); padding-left: 44px; border-color: #929dcc;
+}
+.input input::placeholder { color: #b6bfdc; opacity: 1; }
+.input input:focus { border-color: var(--accent); }
 .account { display: grid; gap: 16px; justify-items: start; }
 .account form { margin-top: 12px; }
 
-.deep .welcome { width: min(100%, 560px); text-align: center; gap: 20px; justify-items: center; }
-.welcome h1 { margin: 0; }
-.welcome header p {
-  margin: 10px 0 24px; color: var(--accent); font-size: .875rem;
-  text-transform: uppercase; letter-spacing: .05em;
+@media (min-width: 801px) and (max-height: 780px) {
+  .deep main { padding-block: 20px; }
+  .home { gap: 24px; }
+  .welcome { gap: 12px; }
+  .home .features li { padding-block: 14px; }
 }
-.welcome h2 { font-size: clamp(1.2rem, 4vw, 1.5rem); }
-.welcome > p { color: var(--border); text-wrap: balance; }
-.welcome > p:first-of-type { font-size: 1.125rem; color: var(--accent-background); }
-.welcome > p + p::before {
-  content: ""; display: block; width: 48px; height: 2px; margin: 0 auto 20px; background: var(--accent);
+@media (max-width: 800px) {
+  .deep { background-size: 155% 100%, auto, auto, auto, auto, auto, auto, auto; }
+  .deep main { grid-template-columns: minmax(0, 1fr); gap: 32px; padding: 32px 16px; }
+  .deep .login { padding-block: 20px; }
+  .home .welcome h1 > span { font-size: clamp(2.5rem, 10vw, 3.5rem); }
+  .welcome h2 { font-size: clamp(1.5rem, 5vw, 2rem); }
+  .welcome a { min-height: 50px; }
+  .formPanel { width: min(100%, 440px); padding: 28px clamp(16px, 5vw, 32px); }
+  .formPanel header > span { font-size: 1.8rem; }
+  .formPanel h1 { font-size: 1.6rem; margin-top: 0; }
+  .home .features {
+    width: min(100%, 440px); grid-area: auto; justify-self: center; grid-template-columns: 1fr; gap: 16px;
+  }
+  .home .features li { display: flex; align-items: center; gap: 14px; text-align: left; padding: 16px; }
+  .features li > span { width: 44px; flex-shrink: 0; }
+  .features p { text-wrap: pretty; margin-top: 5px; }
+  .home .features h2 { font-size: 1rem; }
+  .home .features p { font-size: .9rem; }
 }
-.welcome a { min-width: 180px; margin-top: 8px; }
