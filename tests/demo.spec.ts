@@ -14,7 +14,9 @@ test("the public page links to the login form", async ({ page }) => {
   await expect(page.getByText("Prezența la curs, reinventată.")).toBeVisible();
   await page.getByRole("link", { name: "Sign in" }).click();
   await expect(page.getByLabel("Email")).toBeVisible();
-  await expect(page.getByLabel("Password")).toBeVisible();
+  await expect(page.getByLabel("Parolă")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Autentificare" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Acasă" })).toHaveAttribute("href", "/");
 });
 
 test("the protected API rejects requests without a session", async ({ request }) => {
@@ -35,16 +37,16 @@ test("an admin-created account signs in and signs out", async ({ page, context }
 
   await page.goto("/login");
   await enterCredential(page.getByLabel("Email"), DEMO_EMAIL);
-  await page.getByLabel("Password").fill("invalid-password");
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.getByLabel("Parolă").fill("invalid-password");
+  await page.getByRole("button", { name: "Autentificare" }).click();
   await expect(page.getByRole("alert")).toBeVisible();
   // Finish the failed sign-in redirect before entering the second set of credentials.
   await page.waitForURL(/\/login\?error=credentials$/);
   expect((await page.request.get("/api/session")).status()).toBe(401);
 
   await enterCredential(page.getByLabel("Email"), DEMO_EMAIL);
-  await enterCredential(page.getByLabel("Password"), DEMO_PASSWORD);
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await enterCredential(page.getByLabel("Parolă"), DEMO_PASSWORD);
+  await page.getByRole("button", { name: "Autentificare" }).click();
   await expect(page.getByRole("heading", { name: "Signed in" })).toBeVisible();
   const session = await page.request.get("/api/session");
   expect(session.status()).toBe(200);
@@ -76,4 +78,26 @@ test("health returns 503 when PostgreSQL is unreachable", async ({ request }) =>
   const response = await request.get("http://127.0.0.1:3101/api/health");
   expect(response.status()).toBe(503);
   expect(await response.json()).toEqual({ status: "unavailable" });
+});
+
+test("the public footer follows the page content on desktop and mobile", async ({ page }) => {
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 720 });
+    for (const path of ["/", "/login"]) {
+      await page.goto(path);
+      const footer = page.getByRole("contentinfo");
+      await expect(footer).toContainText("Portal Universitar");
+      await expect(footer).toContainText(`© ${new Date().getFullYear()} ePrezent`);
+      await expect(footer).toBeInViewport({ ratio: 1 });
+      expect(await footer.evaluate(el => el.getBoundingClientRect().bottom)).toBeCloseTo(720, 0);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    }
+  }
+});
+
+test("the login page explains sign-in errors in Romanian", async ({ page }) => {
+  await page.goto("/login?error=credentials");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Verifică adresa de e-mail și parola.");
+  await page.goto("/login?error=unavailable");
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText("Autentificarea este indisponibilă momentan. Încearcă din nou în câteva minute.");
 });

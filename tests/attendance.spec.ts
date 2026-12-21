@@ -117,6 +117,7 @@ test("teacher projects code and student confirms attendance on mobile", async ({
     await page.getByText("Proiectează QR").click();
     await expect(page.getByRole("img", { name: "Cod QR" })).toBeVisible();
     await expect(page.getByRole("navigation")).toHaveCount(0);
+    await expect(page.getByRole("contentinfo")).toHaveCount(0);
     await expect(page.getByText(/Actualizare în/)).toBeInViewport();
     const mobile = await browser.newPage({ viewport: { width: 375, height: 720 } });
     try {
@@ -335,6 +336,11 @@ test("student discovers a new session without selecting a course and sees closur
     await expect(panel.getByText("Demo lab · 31/1")).toBeVisible({ timeout: 8000 });
     await expect(panel.getByRole("link")).toHaveAttribute("href", "/scaneaza?session=" + id);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+    const footer = page.getByRole("contentinfo");
+    await expect(footer).toBeVisible();
+    const navTop = await page.getByRole("navigation").evaluate(el => el.getBoundingClientRect().top);
+    expect(await footer.evaluate(el => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(navTop);
     await f.teacher.post("/api/attendance/" + id + "/close", { data: {} });
     await expect(page.getByText("Nu ai sesiuni active.")).toBeVisible({ timeout: 8000 });
   });

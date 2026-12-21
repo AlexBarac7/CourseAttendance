@@ -24,8 +24,9 @@
 .header strong { font-size: 1.1rem; letter-spacing: -.04em; }
 .role { display: flex; gap: 8px; align-items: center; font-size: .9rem; font-weight: 500; }
 .role svg { color: var(--primary); }
+.workspace { display: flex; flex-direction: column; min-height: 100dvh; }
 .content {
-  max-width: 1160px; margin-inline: auto; padding: 40px clamp(20px,4vw,64px);
+  width: 100%; max-width: 1160px; margin-inline: auto; padding: 40px clamp(20px,4vw,64px);
   display: grid; grid-template-columns: minmax(0,1fr); gap: 24px; overflow-wrap: anywhere;
 }
 .content > a { justify-self: start; }
@@ -39,7 +40,7 @@
   .mobile .sidebar .brand { margin-left: 0; }
   .header { min-height: 64px; padding-inline: 16px; }
   .content { padding: 24px 16px; gap: 16px; }
-  .shell[data-student=true] .content { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+  .shell[data-student=true] .workspace { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
   .bottom {
     display: flex; position: fixed; z-index: 1; bottom: 0; inset-inline: 0; background: var(--surface);
     border-top: var(--hairline); padding-bottom: env(safe-area-inset-bottom);
@@ -55,4 +56,19 @@
   }
   .shell[data-student=true] .content :focus { scroll-margin-bottom: 104px; }
   .bottom a:focus-visible { outline-offset: -4px; }
+}
+
+.footer {
+  margin-top: auto; display: flex; justify-content: space-between; align-items: center;
+  padding: 18px clamp(20px,4vw,64px); border-top: 1px solid var(--footer-border, var(--border));
+  font-size: .8125rem; color: var(--footer-text, var(--text-primary));
+}
+.footer > div { display: flex; align-items: center; gap: 8px; }
+.footer .brand { gap: 6px; font-size: .875rem; color: var(--footer-label, var(--sidebar)); }
+.footer .brand svg { width: 18px; height: 18px; }
+.footer .brand svg, .footer .brand > span::first-letter { color: var(--footer-accent, var(--primary)); }
+.footer .brand::after { content: "·"; margin-left: 2px; font-weight: 400; }
+@media (max-width: 800px) {
+  .footer, .footer > div { flex-direction: column; gap: 4px; }
+  .footer .brand::after { content: none; }
 }

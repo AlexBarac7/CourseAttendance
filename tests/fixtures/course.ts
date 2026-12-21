@@ -73,10 +73,10 @@ export async function setup(verify: (fixture: {
           await page.getByLabel("Email").evaluate((input, value) => {
             (input as HTMLInputElement).value = value;
           }, email);
-          await page.getByLabel("Password").evaluate((input, value) => {
+          await page.getByLabel("Parolă").evaluate((input, value) => {
             (input as HTMLInputElement).value = value;
           }, password);
-          await page.getByRole("button", { name: "Sign in" }).click();
+          await page.getByRole("button", { name: "Autentificare" }).click();
           await expect(page).toHaveURL(/\/account$/);
         },
       };

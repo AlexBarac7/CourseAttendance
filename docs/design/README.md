@@ -10,7 +10,10 @@ These mockups use isolated browser fixtures. The projection uses a non-session Q
 | [Roster](roster.png) | Course and workbook inputs above the account status table | Import a workbook |
 | [Session](session.png) | Attendance count, late arrivals and individual status labels | Project a QR code |
 | [Student](student.png) | Active sessions first, history by subject, bottom navigation | Choose a session |
+| [Student footer](student-footer.png) | End of the timetable above the fixed mobile navigation | Return to a workspace via the bottom bar |
 | [Scanner](scanner.png) | One column, camera above manual entry | Scan or enter six digits |
 | [Projection](projection.png) | White QR area, tabular digits, countdown, no global navigation | Read the code |
+
+The shared [footer](../../app/components/layout/footer.tsx) follows page content on public and authenticated screens. The projection omits it.
 
 Use the palette and type scale in [globals.css](../../app/globals.css). Use the light indigo surface for selection and the darker indigo for actions. Labels and icons distinguish states without relying on color. On small screens the instructor menu becomes a modal drawer. The student scan shortcut targets the active sessions section so the student chooses the correct meeting.
