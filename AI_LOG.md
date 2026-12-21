@@ -3,6 +3,26 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-21 · Home and sign-in redesign · [afff973](https://github.com/AlexBarac7/CourseAttendance/commit/afff9736b54898ca7c3f775cfea56c144fbf61bc)
+
+Tool used: Codex with Playwright, Chromium and Vitest.
+
+What I asked for (briefly): Use my reference images to give both public pages a richer indigo background. Explain attendance, rotating QR codes and course history. Keep the existing email and password sign-in flow.
+
+What I received: Codex added a shared layout with indigo gradients and translucent SVG shapes. The home page now shows three informational cards and an “Autentificare” link. The sign-in page centers the form and keeps the existing authentication logic. Codex updated the [desktop and mobile mockups](docs/design/README.md) and checked six viewport widths from 320 to 1672 pixels. The production build, lint, ledger checks, 19 Vitest tests and four targeted Playwright tests passed on the final layout.
+
+What I did with it: After reviewing the phone layout, I asked Codex to keep the cards on the home page only. I then requested the commit, push and [pull request #14](https://github.com/AlexBarac7/CourseAttendance/pull/14).
+
+## 2026-12-21 · Responsive footer and Romanian sign-in · [0ed72fd](https://github.com/AlexBarac7/CourseAttendance/commit/0ed72fd35779ffbb6634324613f4a78b4e1119e8)
+
+Tool used: Codex with Playwright, Vitest, local Supabase and PostgreSQL.
+
+What I asked for (briefly): Add a minimalist footer to ePrezent and translate the sign-in page into Romanian.
+
+What I received: Codex added the ePrezent logo, “Portal Universitar” and the current year to a shared footer. It follows the page content, clears the [student navigation on phones](docs/design/student-footer.png) and stays off the QR projection. Codex translated the sign-in heading, button, password label, home link and error messages. A browser test caught a small overlap with the mobile navigation. Codex adjusted the spacing and kept the test strict. The production build, lint, ledger checks, 19 Vitest tests and 45 Playwright tests passed locally.
+
+What I did with it: I approved the minimalist footer, specified the Romanian labels and asked Codex to commit both changes on `feat/minimal-footer`.
+
 ## 2026-12-21 · Academic Modern redesign with Midnight Indigo
 
 Tool used: Codex with Playwright, Vitest, local Supabase and PostgreSQL.
