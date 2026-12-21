@@ -12,7 +12,7 @@ test("the public page links to the login form", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "ePrezent", exact: true })).toBeVisible();
   await expect(page.getByText("Portal Universitar", { exact: true })).toBeVisible();
   await expect(page.getByText("Prezența la curs, reinventată.")).toBeVisible();
-  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.getByRole("link", { name: "Autentificare" }).click();
   await expect(page.getByLabel("Email")).toBeVisible();
   await expect(page.getByLabel("Parolă")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Autentificare" })).toBeVisible();
@@ -88,6 +88,7 @@ test("the public footer follows the page content on desktop and mobile", async (
       const footer = page.getByRole("contentinfo");
       await expect(footer).toContainText("Portal Universitar");
       await expect(footer).toContainText(`© ${new Date().getFullYear()} ePrezent`);
+      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
       await expect(footer).toBeInViewport({ ratio: 1 });
       expect(await footer.evaluate(el => el.getBoundingClientRect().bottom)).toBeCloseTo(720, 0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
@@ -100,4 +101,26 @@ test("the login page explains sign-in errors in Romanian", async ({ page }) => {
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("Verifică adresa de e-mail și parola.");
   await page.goto("/login?error=unavailable");
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("Autentificarea este indisponibilă momentan. Încearcă din nou în câteva minute.");
+});
+
+test("only the home page shows attendance highlights and the login form stays centered", async ({ page }) => {
+  for (const width of [1280, 320]) {
+    await page.setViewportSize({ width, height: 720 });
+    for (const path of ["/", "/login"]) {
+      await page.goto(path);
+      for (const name of ["Prezență clară", "Validare securizată", "Evidență"]) {
+        const heading = page.getByRole("heading", { name, exact: true });
+        if (path === "/") await expect(heading).toBeVisible();
+        else await expect(heading).toHaveCount(0);
+      }
+      const action = page.getByRole(path === "/" ? "link" : "button", { name: "Autentificare" });
+      await expect(action).toBeInViewport({ ratio: 1 });
+      if (path === "/login") {
+        await expect(page.locator("form")).toHaveCount(1);
+        await expect(page.getByLabel("Parolă")).toHaveAttribute("type", "password");
+        const form = await page.locator("form").boundingBox();
+        expect(form!.x + form!.width / 2).toBeCloseTo(width / 2, 0);
+      }
+    }
+  }
 });

@@ -4,8 +4,8 @@ These mockups use isolated browser fixtures. The projection uses a non-session Q
 
 | Screen | Layout | Primary action |
 | --- | --- | --- |
-| [Welcome](home.png) | Centered ePrezent wordmark and university portal introduction | Go to sign-in |
-| [Midnight Deep](login.png) | Centered form, persistent labels and a single primary button | Sign in |
+| [Welcome](home.png) · [Mobile](home-mobile.png) | Centered wordmark and three attendance highlights over indigo waves | Go to sign-in |
+| [Sign-in](login.png) · [Mobile](login-mobile.png) | Translucent form with persistent labels and a single sign-in method | Sign in |
 | [Instructor](instructor.png) | Bottom-aligned navigation in the navy sidebar, course and group selection, chronological rows | Start attendance |
 | [Roster](roster.png) | Course and workbook inputs above the account status table | Import a workbook |
 | [Session](session.png) | Attendance count, late arrivals and individual status labels | Project a QR code |
@@ -13,6 +13,8 @@ These mockups use isolated browser fixtures. The projection uses a non-session Q
 | [Student footer](student-footer.png) | End of the timetable above the fixed mobile navigation | Return to a workspace via the bottom bar |
 | [Scanner](scanner.png) | One column, camera above manual entry | Scan or enter six digits |
 | [Projection](projection.png) | White QR area, tabular digits, countdown, no global navigation | Read the code |
+
+The [public pages](../../app/components/layout/public-page.tsx) share a decorative background and footer. Only the [home page](../../app/page.tsx) shows attendance highlights. The sign-in form stays centered at all screen sizes.
 
 The shared [footer](../../app/components/layout/footer.tsx) follows page content on public and authenticated screens. The projection omits it.
 
