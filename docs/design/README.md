@@ -1,0 +1,16 @@
+# ePrezent · Portal Universitar
+
+These mockups use isolated browser fixtures. The projection uses a non-session QR placeholder. No account credentials, real attendance records or live codes belong here.
+
+| Screen | Layout | Primary action |
+| --- | --- | --- |
+| [Welcome](home.png) | Centered ePrezent wordmark and university portal introduction | Go to sign-in |
+| [Midnight Deep](login.png) | Centered form, persistent labels and a single primary button | Sign in |
+| [Instructor](instructor.png) | Bottom-aligned navigation in the navy sidebar, course and group selection, chronological rows | Start attendance |
+| [Roster](roster.png) | Course and workbook inputs above the account status table | Import a workbook |
+| [Session](session.png) | Attendance count, late arrivals and individual status labels | Project a QR code |
+| [Student](student.png) | Active sessions first, history by subject, bottom navigation | Choose a session |
+| [Scanner](scanner.png) | One column, camera above manual entry | Scan or enter six digits |
+| [Projection](projection.png) | White QR area, tabular digits, countdown, no global navigation | Read the code |
+
+Use the palette and type scale in [globals.css](../../app/globals.css). Use the light indigo surface for selection and the darker indigo for actions. Labels and icons distinguish states without relying on color. On small screens the instructor menu becomes a modal drawer. The student scan shortcut targets the active sessions section so the student chooses the correct meeting.

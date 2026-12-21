@@ -45,6 +45,10 @@ The timetable reads limited session metadata through Supabase RLS. The instructo
 panel and separate projection live under `/prezenta`. The student scanner at
 `/scaneaza` decodes QR images locally. See [timing and concurrency](../ATTENDANCE.md).
 
+## Interface
+
+The [root layout](../../app/layout.tsx) loads Geist and global tokens. Authenticated workspaces render [AppShell](../../app/components/layout/app-shell.tsx) using the account role for navigation. The projection is a sibling of the instructor panel and has no workspace navigation. The student scan shortcut targets the active session list in the timetable. See [D-014](DECISIONS.md) and the [interface mockups](../design/README.md).
+
 ## State and storage
 The Supabase CLI configures PostgreSQL, Auth, and Storage for local development.
 The [initial migration](../../supabase/migrations/20261211110817_course_scheduling.sql)

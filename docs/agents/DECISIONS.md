@@ -19,11 +19,12 @@
 - D-011 · Repeat an unchanged roster import and reject enrollment conflicts
 - D-012 · Docker Compose quickstart and Supabase CLI for development and CI
 - D-013 · Online attendance sessions and rotating codes
+- D-014 · Academic Modern interface with Midnight Indigo
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
 - **Date:** 2026-12-07
-- **Confirmed:** 2026-12-07
+- **Confirmed:** 2026-12-21
 - **Rule:** Use one Next.js App Router application with TypeScript, React for the installable PWA, and Node.js Route Handlers for the application API. Deploy it on Vercel. Use a service worker, IndexedDB, and Web Crypto for the instructor's offline session flow.
 - **Why:** One application keeps the interface and API together on the same HTTPS origin. The instructor can display rotating codes through a connection outage and synchronize the session when connectivity returns.
 - **Rejected:** None recorded.
@@ -33,7 +34,7 @@
 ## D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase
 - **Status:** approved
 - **Date:** 2026-12-07
-- **Confirmed:** 2026-12-07
+- **Confirmed:** 2026-12-21
 - **Rule:** Use Supabase for managed PostgreSQL, Auth, and private Storage. Version database changes as SQL migrations. Manage authentication sessions through the Next.js server and enforce role and course access on the server and through PostgreSQL policies. Enforce one check-in per student per session in PostgreSQL.
 - **Why:** Relational data and database constraints support consistent attendance, audit history, and reports. Managed Auth and private file storage support university sign-in and controlled access to absence documents.
 - **Rejected:** None recorded.
@@ -43,7 +44,7 @@
 ## D-004 · Count late arrivals as present at Rețele locale
 - **Status:** approved
 - **Date:** 2026-12-09
-- **Confirmed:** 2026-12-09
+- **Confirmed:** 2026-12-21
 - **Rule:** A student who arrives more than ten minutes late to the Rețele locale lab still counts as present. Record a valid check-in for such an arrival as late and include it in the attendance total. Apply the course's validation window to the check-in.
 - **Why:** The instructor confirmed that lateness above ten minutes still counts as presence. The separate marker preserves the arrival information required by F-03.
 - **Evidence:** The instructor's [email answer 9](../../INTERVIEW.md#email-answer-9) and project owner approval on 2026-12-09. Classification at exactly ten minutes and the session closing time remain in [Q-003](OPEN-QUESTIONS.md#q-003--which-attendance-rules-approvals-and-export-format-apply-to-the-real-course).
@@ -70,7 +71,7 @@
 ## D-007 · Import the roster and export the attendance report in Excel at Rețele locale
 - **Status:** approved
 - **Date:** 2026-12-10
-- **Confirmed:** 2026-12-10
+- **Confirmed:** 2026-12-21
 - **Rule:** Let the Rețele locale lab instructor import the student roster from an Excel workbook at the start of the term and export the semester's attendance report as an Excel workbook at the end. The lab instructor gives the exported report to the course instructor.
 - **Why:** The lab instructor starts with an existing Excel roster and needs a report she can pass to the course instructor at the end of the semester.
 - **Rejected:** None recorded.
@@ -80,7 +81,7 @@
 ## D-008 · Limit access to the initial course scheduling workflow
 - **Status:** approved
 - **Date:** 2026-12-11
-- **Confirmed:** 2026-12-11
+- **Confirmed:** 2026-12-21
 - **Rule:** An Admin sets up courses and groups and assigns instructors. An Instructor can manage meetings in assigned courses. A Student can see meetings for their enrolled groups. Secretariat access is deferred to the absence excuse workflow.
 - **Why:** Course and group membership define which scheduling data each role needs in the first delivery.
 - **Evidence:** Project owner approval of the [issue #5](https://github.com/AlexBarac7/CourseAttendance/issues/5) implementation plan on 2026-12-11.
@@ -89,7 +90,7 @@
 ## D-009 · Schedule weekly meetings and reschedule individual occurrences
 - **Status:** approved
 - **Date:** 2026-12-11
-- **Confirmed:** 2026-12-11
+- **Confirmed:** 2026-12-21
 - **Rule:** An assigned instructor can create a weekly meeting series with an end date and reschedule a single occurrence independently of the rest of the series and the group enrollments.
 - **Why:** The first scheduling workflow covers the recurring lab and a change to an individual meeting.
 - **Evidence:** Project owner approval of the [issue #5](https://github.com/AlexBarac7/CourseAttendance/issues/5) implementation plan on 2026-12-11.
@@ -98,7 +99,7 @@
 ## D-010 · Keep roster students whose accounts are pending
 - **Status:** approved
 - **Date:** 2026-12-11
-- **Confirmed:** 2026-12-11
+- **Confirmed:** 2026-12-21
 - **Rule:** The instructor can import the ISM roster before students have accounts. Keep unmatched students on the course roster. For the demo, associate an existing Student account when its confirmed email uniquely matches the roster entry. Only the associated student account receives access to the group's timetable.
 - **Why:** The instructor can prepare the group roster independently of account setup. Group access still requires a verified identity.
 - **Evidence:** Project owner approval of the [issue #7](https://github.com/AlexBarac7/CourseAttendance/issues/7) implementation plan on 2026-12-11. University sign-in remains in [Q-006](OPEN-QUESTIONS.md#q-006--which-university-identity-provider-can-the-pilot-use).
@@ -107,7 +108,7 @@
 ## D-011 · Repeat an unchanged roster import and reject enrollment conflicts
 - **Status:** approved
 - **Date:** 2026-12-11
-- **Confirmed:** 2026-12-11
+- **Confirmed:** 2026-12-21
 - **Rule:** Reimporting an unchanged roster creates no duplicates. If a row changes the email or subgroup of an existing roster student, report the conflict and reject the entire import before saving.
 - **Why:** An instructor can retry an upload while changes that affect identity or group access remain explicit.
 - **Evidence:** Project owner approval of the [issue #7](https://github.com/AlexBarac7/CourseAttendance/issues/7) implementation plan on 2026-12-11.
@@ -117,7 +118,7 @@
 ## D-012 · Docker Compose quickstart and Supabase CLI for development and CI
 - **Status:** approved
 - **Date:** 2026-12-11
-- **Confirmed:** 2026-12-11
+- **Confirmed:** 2026-12-21
 - **Rule:** Provide a local Docker Compose quickstart for evaluation that starts Next.js and the local Supabase services used by the app and applies the versioned SQL migrations. Keep the Supabase CLI workflow for developing migrations and for real PostgreSQL in GitHub Actions. Use GitHub Actions for automated production migrations, Vercel deployment, and smoke tests. Use Vitest for application tests, Playwright for browser tests, and k6 for the documented check-in load test.
 - **Why:** Evaluators need a repeatable Docker startup documented with environment examples and architecture. The CLI continues to reproduce the project schema and behavior in CI.
 - **Evidence:** Project owner supplied the Docker Compose and README requirements and approved the replacement of D-003 on 2026-12-11.
@@ -130,4 +131,13 @@
 - **Rule:** An assigned instructor opens one active online session per meeting and chooses its duration in minutes, defaulting to 30. Close manually or on expiry from opening. The instructor sees the full roster, status and time. A separate projection shows a QR and six digit manual code without names. Rotate every ten seconds using HMAC SHA256 with a per session secret. Accept the previous, current and next windows against server time. Only an enrolled student can register, once per session. Exactly ten minutes from the scheduled start counts as on time. Later valid arrivals count as present with a late marker.
 - **Why:** The instructor controls the attendance interval independently of the timetable. The scheduled start keeps the lateness rule stable when attendance starts late.
 - **Evidence:** Project owner approval of the online attendance plan and D-013 on 2026-12-21. See [F-02, F-03, T-01 and T-03](../REQUIREMENTS.md).
+- **Source:** user · confidence high
+
+## D-014 · Academic Modern interface with Midnight Indigo
+- **Status:** approved
+- **Date:** 2026-12-21
+- **Confirmed:** 2026-12-21
+- **Rule:** Use the Midnight Indigo [design tokens](../../app/globals.css), Geist, Lucide, reusable components and role-specific responsive navigation. Use a dark sign-in screen, a navy instructor sidebar with a light workspace, mobile bottom navigation for students and a dedicated projection without global navigation. The student scan shortcut opens active sessions for explicit selection.
+- **Why:** Consistent controls and clear hierarchy keep attendance actions accessible across classroom and phone screens.
+- **Evidence:** Project owner approval of the [Academic Modern design](../design/README.md) and implementation plan on 2026-12-21.
 - **Source:** user · confidence high

@@ -1,0 +1,58 @@
+.shell { display: grid; grid-template-columns: 248px minmax(0,1fr); min-height: 100dvh; }
+.shell aside, .sidebar { background: var(--sidebar); color: var(--surface); }
+.sidebar {
+  position: sticky; top: 0; height: 100dvh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 32px;
+  padding: 20px 16px max(16px, env(safe-area-inset-bottom));
+}
+.brand { display: inline-flex; gap: 10px; align-items: center; font-size: 1.4rem; letter-spacing: -.05em; font-weight: 750; }
+.brand svg, .brand > span::first-letter { color: var(--accent); }
+.brand[data-stacked=true] { flex-direction: column; gap: 12px; font-size: clamp(2.75rem, 8vw, 3.5rem); line-height: 1.15; }
+.sidebar .brand { margin-left: 14px; }
+.sidebar nav { display: grid; gap: 6px; margin-top: auto; }
+.sidebar a {
+  display: flex; padding: 13px 14px; align-items: center; gap: 12px; color: var(--border);
+  font-size: .95rem; font-weight: 500; text-decoration: none; border-radius: var(--radius);
+}
+.sidebar a:hover { background: rgb(from var(--accent) r g b / .12); }
+.sidebar a[aria-current] { color: var(--surface); background: var(--primary); }
+.sidebar a:focus-visible { outline-color: var(--accent); }
+.header {
+  display: flex; align-items: center; justify-content: space-between; min-height: 76px;
+  padding-inline: clamp(20px,4vw,64px); background: var(--surface); border-bottom: var(--hairline);
+}
+.header strong { font-size: 1.1rem; letter-spacing: -.04em; }
+.role { display: flex; gap: 8px; align-items: center; font-size: .9rem; font-weight: 500; }
+.role svg { color: var(--primary); }
+.content {
+  max-width: 1160px; margin-inline: auto; padding: 40px clamp(20px,4vw,64px);
+  display: grid; grid-template-columns: minmax(0,1fr); gap: 24px; overflow-wrap: anywhere;
+}
+.content > a { justify-self: start; }
+.mobile, .bottom { display: none; }
+@media (max-width: 800px) {
+  .shell { display: block; }
+  .shell aside, .header > strong { display: none; }
+  .mobile { display: flex; align-items: center; gap: 8px; }
+  .mobile > .brand { color: var(--sidebar); font-size: 1.2rem; gap: 6px; }
+  .mobile > .brand svg, .mobile > .brand > span::first-letter { color: var(--primary); }
+  .mobile .sidebar .brand { margin-left: 0; }
+  .header { min-height: 64px; padding-inline: 16px; }
+  .content { padding: 24px 16px; gap: 16px; }
+  .shell[data-student=true] .content { padding-bottom: calc(112px + env(safe-area-inset-bottom)); }
+  .bottom {
+    display: flex; position: fixed; z-index: 1; bottom: 0; inset-inline: 0; background: var(--surface);
+    border-top: var(--hairline); padding-bottom: env(safe-area-inset-bottom);
+  }
+  .bottom a {
+    flex: 1; display: grid; justify-items: center; align-content: center; gap: 4px;
+    min-height: 74px; font-size: .8125rem; font-weight: 550; text-decoration: none; color: var(--text-secondary);
+  }
+  .bottom a[aria-current], .bottom a:hover { color: var(--primary-hover); }
+  .bottom a:nth-child(2) svg {
+    background: var(--primary); color: var(--surface); width: 48px; height: 40px;
+    padding: 7px; border-radius: var(--radius); margin-top: -4px;
+  }
+  .shell[data-student=true] .content :focus { scroll-margin-bottom: 104px; }
+  .bottom a:focus-visible { outline-offset: -4px; }
+}

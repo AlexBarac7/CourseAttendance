@@ -2,7 +2,11 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { MAX_WORKBOOK_BYTES, XLSX_TYPE, type RosterIssue, type RosterList } from "../roster/format";
-import base from "../orar/schedule.module.css";
+import { FileSpreadsheet, Upload, UsersRound } from "lucide-react";
+import { Button } from "../components/ui/button";
+import { FormField } from "../components/ui/form-field";
+import { Table } from "../components/ui/table";
+import ui from "../components/ui/ui.module.css";
 import styles from "./roster.module.css";
 
 type Course = { id: string; name: string };
@@ -87,26 +91,28 @@ export function RosterImport() {
   const linked = roster?.entries.filter((entry) => entry.linked).length ?? 0;
   return (
     <div className={styles.content}>
-      <section className={base.card} aria-labelledby="import-heading">
-        <h2 id="import-heading">Import Excel</h2>
+      <section className={ui.panel} aria-labelledby="import-heading">
+        <h2 id="import-heading"><FileSpreadsheet size={20} />Import Excel</h2>
         <form className={styles.form} onSubmit={submit}>
-          <label htmlFor="roster-course">Curs</label>
-          <select id="roster-course" value={course} onChange={(event) => void loadRoster(event.target.value)}
-            disabled={!courses?.length || working}>
-            <option value="">{courses ? "Alege cursul" : "Se încarcă…"}</option>
-            {courses?.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-          </select>
-          <label htmlFor="roster-file">Fișier Excel</label>
-          <input key={course} id="roster-file" type="file" accept=".xlsx"
-            onChange={(event) => setFile(event.target.files?.[0] ?? null)} disabled={!roster || working} />
-          <button type="submit" className={base.entry} disabled={!roster || !file || working}>
-            Importă
-          </button>
+          <FormField id="roster-course" label="Curs">
+            <select id="roster-course" value={course} onChange={(event) => void loadRoster(event.target.value)}
+              disabled={!courses?.length || working}>
+              <option value="">{courses ? "Alege cursul" : "Se încarcă…"}</option>
+              {courses?.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </FormField>
+          <FormField id="roster-file" label="Fișier Excel">
+            <input key={course} id="roster-file" type="file" accept=".xlsx"
+              onChange={(event) => setFile(event.target.files?.[0] ?? null)} disabled={!roster || working} />
+          </FormField>
+          <Button type="submit" disabled={!roster || !file || working}>
+            <Upload size={18} /> Importă
+          </Button>
         </form>
         {courses?.length === 0 && <p role="status">Nu ai cursuri disponibile.</p>}
         {working && <p role="status">Se procesează…</p>}
         {issues.length > 0 && (
-          <ul role="alert" className={styles.issues}>
+          <ul role="alert">
             {issues.map(({ row, message }, index) => (
               <li key={row ?? index}>{row ? `Rândul ${row}: ` : ""}{message}</li>
             ))}
@@ -114,21 +120,22 @@ export function RosterImport() {
         )}
       </section>
       {roster && (
-        <section className={base.card} aria-labelledby="roster-heading">
-          <h2 id="roster-heading">Studenți</h2>
+        <section className={ui.panel} aria-labelledby="roster-heading">
+          <h2 id="roster-heading"><UsersRound size={20} />Studenți</h2>
           {roster.entries.length === 0 ? <p role="status">Lista este goală.</p> : (
             <>
               <p role="status">
                 {roster.entries.length} în listă · {linked} cu cont asociat · {roster.entries.length - linked} în așteptare
               </p>
-              <ul className={styles.students}>
+              <Table label="Studenți" columns={["Student", "Grupă", "Cont"]}>
                 {roster.entries.map(({ matriculationNumber, fullName, group, linked }) => (
-                  <li key={matriculationNumber}>
-                    <strong>{fullName}</strong>
-                    <span>{group} · {linked ? "Cont asociat" : "În așteptare"}</span>
-                  </li>
+                  <tr key={matriculationNumber}>
+                    <td>{fullName}</td>
+                    <td>{group}</td>
+                    <td>{linked ? "Cont asociat" : "În așteptare"}</td>
+                  </tr>
                 ))}
-              </ul>
+              </Table>
             </>
           )}
         </section>

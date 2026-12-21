@@ -26,6 +26,9 @@ test("the student opens the timetable and sees their group in local time", async
     await accounts.student.signIn(page);
     await page.getByRole("link", { name: "Vezi orarul" }).click();
     await expect(page).toHaveURL(/\/orar$/);
+    await expect(page).toHaveTitle("Orar | ePrezent");
+    await expect(page.getByRole("banner")).toContainText("Portal Universitar");
+    await expect(page.getByRole("complementary")).toContainText("ePrezent");
     await expect(page.getByRole("heading", { name: "Orar" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Demo lab" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Other lab" })).toHaveCount(0);
@@ -262,6 +265,9 @@ test("assigned instructor imports both groups and the confirmed student gains ac
     await expect(page.getByText("Demo <b>Student</b>", { exact: true })).toBeVisible();
     await expect(page.getByText("Demo O’Neil", { exact: true })).toBeVisible();
 
+    await page.setViewportSize({ width: 360, height: 740 });
+    await expect(page.getByRole("table", { name: "Studenți" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     const saved = await db.query(
       "select matriculation_number, group_id, student_id from public.roster_entries where course_id = $1 order by matriculation_number",
       [course],
@@ -399,5 +405,22 @@ test("only an instructor assigned to the course can import or read its roster", 
     expect(hidden.error).toBeNull();
     expect(hidden.data).toEqual([]);
     expect((await db.query("select count(*)::int as n from public.roster_entries where course_id = $1", [otherCourse])).rows[0].n).toBe(0);
+  });
+});
+
+test("mobile instructor menu opens, returns focus on Escape and links to the roster", async ({ page }) => {
+  await setup(async ({ accounts }) => {
+    await page.setViewportSize({ width: 360, height: 740 });
+    await accounts.instructor.signIn(page);
+    const menu = page.getByRole("button", { name: "Meniu" });
+    await menu.click({ timeout: 5000 });
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(menu).toBeFocused();
+    await menu.click();
+    await dialog.getByRole("link", { name: "Lista studenților" }).click();
+    await expect(page).toHaveURL(/\/lista-studenti$/);
+    await expect(dialog).toBeHidden();
   });
 });

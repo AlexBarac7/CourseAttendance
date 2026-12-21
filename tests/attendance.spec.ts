@@ -116,6 +116,8 @@ test("teacher projects code and student confirms attendance on mobile", async ({
     await page.getByText("Pornește prezența").click();
     await page.getByText("Proiectează QR").click();
     await expect(page.getByRole("img", { name: "Cod QR" })).toBeVisible();
+    await expect(page.getByRole("navigation")).toHaveCount(0);
+    await expect(page.getByText(/Actualizare în/)).toBeInViewport();
     const mobile = await browser.newPage({ viewport: { width: 375, height: 720 } });
     try {
       await c.accounts.student.signIn(mobile);
@@ -322,6 +324,11 @@ test("student discovers a new session without selecting a course and sees closur
     await page.setViewportSize({ width: 375, height: 720 });
     await c.accounts.student.signIn(page);
     await page.goto("/orar");
+    const scan = page.getByRole("navigation").getByRole("link", { name: "Scanare" });
+    await expect(scan).toBeInViewport();
+    await expect(page.getByRole("link", { name: "Lista studenților" })).toHaveCount(0);
+    await scan.click();
+    await expect(page).toHaveURL(/\/orar#sesiuni-active$/);
     await expect(page.getByText("Nu ai sesiuni active.")).toBeVisible();
     const { id } = await (await f.open()).json();
     const panel = page.getByRole("region", { name: "Sesiuni active" });

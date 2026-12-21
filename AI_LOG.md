@@ -3,6 +3,16 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-21 · Academic Modern redesign with Midnight Indigo
+
+Tool used: Codex with Playwright, Vitest, local Supabase and PostgreSQL.
+
+What I asked for (briefly): Make the existing screens easier to navigate on desktop and mobile, use the Midnight Indigo palette and document the design with mockups. Preserve all workflows and keep sample data out of the application.
+
+What I received: Codex introduced shared design tokens, Geist typography, Lucide icons and reusable controls. Instructors have a sidebar and a mobile menu. Students can reach active sessions from the bottom navigation and choose one before scanning. The sign-in and QR projection screens use dark backgrounds. Authentication, permissions and rotating code validation stayed unchanged. Codex saved [seven mockups](docs/design/README.md) using isolated test data. Lint, the production build, ledger checks, 19 Vitest tests and 43 Playwright tests passed locally. Physical device and hosted checks for this redesign remain pending.
+
+What I did with it: I approved the plan and D-014. I liked the graduation cap icon and asked for Romanian title ideas to replace “P42” beside it.
+
 ## 2026-12-21 · Student timetable and attendance history by subject
 
 Tool used: Codex with Vitest, Playwright, local Supabase, PostgreSQL and k6.

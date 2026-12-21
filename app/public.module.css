@@ -1,0 +1,29 @@
+.deep {
+  min-height: 100dvh; display: grid; place-items: center; padding: 24px;
+  background: var(--sidebar); color: var(--surface);
+}
+.deep a { color: var(--accent); }
+.deep :focus-visible { outline-color: var(--accent); }
+.deep section { width: min(100%, 360px); display: grid; gap: 24px; }
+.deep h1 { margin-top: 16px; }
+.deep form { display: grid; gap: 20px; }
+.deep input { color: var(--surface); background: var(--text-primary); }
+.deep form button { margin-top: 8px; }
+.deep a[href="/login"] { color: var(--surface); }
+.deep a[href="/"] { justify-self: center; }
+.account { display: grid; gap: 16px; justify-items: start; }
+.account form { margin-top: 12px; }
+
+.deep .welcome { width: min(100%, 560px); text-align: center; gap: 20px; justify-items: center; }
+.welcome h1 { margin: 0; }
+.welcome header p {
+  margin: 10px 0 24px; color: var(--accent); font-size: .875rem;
+  text-transform: uppercase; letter-spacing: .05em;
+}
+.welcome h2 { font-size: clamp(1.2rem, 4vw, 1.5rem); }
+.welcome > p { color: var(--border); text-wrap: balance; }
+.welcome > p:first-of-type { font-size: 1.125rem; color: var(--accent-background); }
+.welcome > p + p::before {
+  content: ""; display: block; width: 48px; height: 2px; margin: 0 auto 20px; background: var(--accent);
+}
+.welcome a { min-width: 180px; margin-top: 8px; }

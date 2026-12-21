@@ -1,3 +1,6 @@
+import { History, ScanQrCode } from "lucide-react";
+import { AttendanceStatus } from "../components/ui/attendance-status";
+import ui from "../components/ui/ui.module.css";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import styles from "./schedule.module.css";
@@ -52,18 +55,18 @@ const clock = new Intl.DateTimeFormat("ro-RO", { timeStyle: "short", timeZone: "
 
 function Confirmation({ session }: { session: Session }) {
   return (
-    <strong className={styles.confirmed}>
+    <AttendanceStatus status={session.status}>
       {session.status === "late" ? "Prezent cu întârziere" : "Prezent"}
       {session.checked_in_at && " · " + clock.format(new Date(session.checked_in_at))}
-    </strong>
+    </AttendanceStatus>
   );
 }
 
 export function ActiveSessions({ sessions }: { sessions: Session[] | null | undefined }) {
   const active = sessions?.filter((session) => session.active);
   return (
-    <section className={styles.live} aria-labelledby="live-heading" aria-live="polite">
-      <h2 id="live-heading">Sesiuni active</h2>
+    <section id="sesiuni-active" className={ui.panel} aria-labelledby="live-heading" aria-live="polite">
+      <h2 id="live-heading"><ScanQrCode size={20} />Sesiuni active</h2>
       {!active ? (
         <p>
           {sessions === null
@@ -84,7 +87,7 @@ export function ActiveSessions({ sessions }: { sessions: Session[] | null | unde
             {session.status ? (
               <Confirmation session={session} />
             ) : (
-              <Link className={styles.entry} href={"/scaneaza?session=" + session.id}>
+              <Link className={ui.primary} href={"/scaneaza?session=" + session.id}>
                 Înregistrează prezența
               </Link>
             )}
@@ -101,7 +104,7 @@ export function MeetingAttendance({ sessions }: { sessions: Session[] }) {
       {session.status ? (
         <Confirmation session={session} />
       ) : (
-        <Link className={styles.back} href={"/scaneaza?session=" + session.id}>
+        <Link href={"/scaneaza?session=" + session.id}>
           Sesiune activă · Deschide
         </Link>
       )}
@@ -133,8 +136,8 @@ export function AttendanceHistory({
   }
   const meetings = [...attended.values()].sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at));
   return (
-    <section className={styles.card} aria-labelledby="history-heading">
-      <h2 id="history-heading">Istoricul prezențelor</h2>
+    <section className={ui.panel} aria-labelledby="history-heading">
+      <h2 id="history-heading"><History size={20} />Istoricul prezențelor</h2>
       {courses.map((course) => {
         const entries = meetings.filter((s) => s.course_id === course.id);
         return (

@@ -1,5 +1,8 @@
 "use client";
 import { useEffect, useRef, useState, Suspense } from "react";
+import { ScanQrCode } from "lucide-react";
+import { Button } from "../components/ui/button";
+import ui from "../components/ui/ui.module.css";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import styles from "../attendance/attendance.module.css";
@@ -114,17 +117,16 @@ function Scanner() {
       {!done && (
         <>
           {scanning && <video muted playsInline ref={video} />}
-          <button
+          <Button
             type="button"
             disabled={pending}
-            className={styles.action}
             onClick={() => {
               setMessage("");
               setScanning(!scanning);
             }}
           >
-            {scanning ? "Oprește camera" : "Scanează QR"}
-          </button>
+            <ScanQrCode size={20} /> {scanning ? "Oprește camera" : "Scanează QR"}
+          </Button>
           {!scanning && (
             <form
               onSubmit={(event) => {
@@ -144,9 +146,9 @@ function Scanner() {
                   autoComplete="off"
                 />
               </label>
-              <button className={styles.action} disabled={pending}>
+              <Button variant="secondary" disabled={pending}>
                 Confirmă
-              </button>
+              </Button>
             </form>
           )}
         </>
@@ -156,12 +158,10 @@ function Scanner() {
 }
 export default function Page() {
   return (
-    <main className={styles.page} lang="ro">
-      <div className={styles.panel}>
-        <Suspense>
-          <Scanner />
-        </Suspense>
-      </div>
-    </main>
+    <section className={`${ui.panel} ${styles.scanner}`}>
+      <Suspense>
+        <Scanner />
+      </Suspense>
+    </section>
   );
 }

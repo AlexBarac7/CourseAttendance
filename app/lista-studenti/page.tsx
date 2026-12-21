@@ -1,18 +1,16 @@
-import Link from "next/link";
 import type { Metadata } from "next";
+import { AppShell } from "../components/layout/app-shell";
+import { navigationRole } from "../components/layout/role";
 import { RosterImport } from "./roster-import";
-import styles from "../orar/schedule.module.css";
 
-export const metadata: Metadata = { title: "Lista studenților | CourseAttendance" };
+export const metadata: Metadata = { title: "Lista studenților | ePrezent" };
 
-export default function RosterPage() {
+export default async function RosterPage() {
+  const role = await navigationRole();
   return (
-    <main className={styles.page} lang="ro">
-      <div className={styles.container}>
-        <Link href="/account" className={styles.back}>← Înapoi la cont</Link>
-        <h1>Lista studenților</h1>
-        <RosterImport />
-      </div>
-    </main>
+    <AppShell current="roster" role={role}>
+      <h1>Lista studenților</h1>
+      <RosterImport />
+    </AppShell>
   );
 }

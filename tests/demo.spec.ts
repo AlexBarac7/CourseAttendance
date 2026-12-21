@@ -9,7 +9,9 @@ async function enterCredential(field: Locator, value: string) {
 
 test("the public page links to the login form", async ({ page }) => {
   expect((await page.goto("/"))?.status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "Hello, world!" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "ePrezent", exact: true })).toBeVisible();
+  await expect(page.getByText("Portal Universitar", { exact: true })).toBeVisible();
+  await expect(page.getByText("Prezența la curs, reinventată.")).toBeVisible();
   await page.getByRole("link", { name: "Sign in" }).click();
   await expect(page.getByLabel("Email")).toBeVisible();
   await expect(page.getByLabel("Password")).toBeVisible();

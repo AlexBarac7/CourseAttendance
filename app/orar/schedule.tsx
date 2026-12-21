@@ -1,5 +1,7 @@
 "use client";
 
+import { BookOpen, CalendarDays, UsersRound } from "lucide-react";
+import ui from "../components/ui/ui.module.css";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AttendanceActions, type Session } from "./attendance-actions";
@@ -88,9 +90,9 @@ export function Schedule({ student }: { student: boolean }) {
       {student && sessions && courses && "items" in courses && courses.items.length > 0 && (
         <AttendanceHistory courses={courses.items} sessions={sessions} />
       )}
-      <div className={styles.pickers}>
-        <section className={styles.card} aria-labelledby="course-heading">
-          <h2 id="course-heading">Curs</h2>
+      <div className={`${ui.panel} ${styles.pickers}`}>
+        <section aria-labelledby="course-heading">
+          <h2 id="course-heading"><BookOpen size={20} />Curs</h2>
           {courses && "items" in courses ? (
             courses.items.length > 0
               ? <Picker options={courses.items} selected={course} onSelect={selectCourse} />
@@ -98,8 +100,8 @@ export function Schedule({ student }: { student: boolean }) {
           ) : <LoadMessage status={courses?.status} />}
         </section>
         {course && (
-          <section className={styles.card} aria-labelledby="group-heading">
-            <h2 id="group-heading">Grupă</h2>
+          <section aria-labelledby="group-heading">
+            <h2 id="group-heading"><UsersRound size={20} />Grupă</h2>
             {groups && "items" in groups ? (
               groups.items.length > 0
                 ? <Picker options={groups.items} selected={group} onSelect={setGroup} />
@@ -109,8 +111,8 @@ export function Schedule({ student }: { student: boolean }) {
         )}
       </div>
       {group && (
-        <section className={styles.card} aria-labelledby="meetings-heading">
-          <h2 id="meetings-heading">Întâlniri</h2>
+        <section className={ui.panel} aria-labelledby="meetings-heading">
+          <h2 id="meetings-heading"><CalendarDays size={20} />Întâlniri</h2>
           {meetings && "items" in meetings ? (
             meetings.items.length > 0 ? (
               <ul className={styles.meetings}>
