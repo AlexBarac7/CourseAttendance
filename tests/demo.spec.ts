@@ -36,6 +36,8 @@ test("an admin-created account signs in and signs out", async ({ page, context }
   await page.getByLabel("Password").fill("invalid-password");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("alert")).toBeVisible();
+  // Finish the failed sign-in redirect before entering the second set of credentials.
+  await page.waitForURL(/\/login\?error=credentials$/);
   expect((await page.request.get("/api/session")).status()).toBe(401);
 
   await enterCredential(page.getByLabel("Email"), DEMO_EMAIL);

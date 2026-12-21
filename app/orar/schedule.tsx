@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AttendanceActions, type Session } from "./attendance-actions";
 import styles from "./schedule.module.css";
 
 type Option = { id: string; name: string };
 type Meeting = { id: string; starts_at: string };
-type LoadResult<T> = { url: string; items: T[] } | { url: string; status: number };
+type LoadResult<T> = { url: string; items: T[]; role?: string; sessions?: Session[] } | { url: string; status: number };
 
 function useScheduleData<T>(url: string | null, field: "courses" | "groups" | "meetings") {
   const [result, setResult] = useState<LoadResult<T>>();
@@ -17,8 +18,9 @@ function useScheduleData<T>(url: string | null, field: "courses" | "groups" | "m
     async function load(path: string) {
       try {
         const response = await fetch(path, { signal: controller.signal });
+        const data = response.ok ? await response.json() : null;
         const result: LoadResult<T> = response.ok
-          ? { url: path, items: (await response.json())[field] }
+          ? { url: path, items: data[field], role: data.role, sessions: data.sessions }
           : { url: path, status: response.status };
         if (!controller.signal.aborted) setResult(result);
       } catch {
@@ -113,6 +115,8 @@ export function Schedule() {
                       {Number.isFinite(start.getTime())
                         ? <time dateTime={starts_at}>{localDateTime.format(start)}</time>
                         : "Data întâlnirii nu este disponibilă."}
+                      <AttendanceActions meeting={id} role={meetings.role}
+                        sessions={meetings.sessions?.filter(session => session.meeting === id) ?? []} />
                     </li>
                   );
                 })}

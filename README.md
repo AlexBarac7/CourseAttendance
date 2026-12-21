@@ -17,6 +17,9 @@ student check-in, and fraud signals that the instructor reviews.
   associates confirmed demo accounts and keeps students without a matching
   account on the roster. [Issue #7](https://github.com/AlexBarac7/CourseAttendance/issues/7)
 
+- Start an online session from the timetable, project a rotating QR and check in
+  using the camera or six digit code. See the [walkthrough and load test](docs/ATTENDANCE.md).
+
 A [hosted demo](https://courseattendance.vercel.app/) is also available.
 
 ## Start locally with Docker Compose
@@ -46,7 +49,7 @@ and retains data across restarts.
 | `APP_PORT` | Host port for the Compose app. The example uses `3000`. |
 | `SUPABASE_URL` | Base API URL used by Next.js. Compose sets its internal gateway URL. |
 | `SUPABASE_PUBLISHABLE_KEY` | Public key used by the server's Supabase client. Compose generates its local equivalent. |
-| `DATABASE_URL` | Server connection used by the PostgreSQL health check. Compose uses a local Unix socket. |
+| `DATABASE_URL` | Server connection used by the PostgreSQL health check and attendance transactions. Compose uses a local Unix socket. |
 | `DATABASE_CA_CERT` | Optional PEM certificate for verified TLS when connecting to the hosted database. |
 
 [.env.example](.env.example) contains the Compose port and variable references.
@@ -96,7 +99,7 @@ flowchart LR
     Gateway --> Rest["PostgREST"]
     Auth --> DB[("PostgreSQL")]
     Rest --> DB
-    App -->|Health check| DB
+    App -->|Health and attendance| DB
     Migrations["Versioned SQL migrations"] --> DB
 ```
 
@@ -119,6 +122,7 @@ Keep that stack running and use a separate terminal at the repository root.
 
 ```bash
 npm run lint
+npm test
 npm run build
 python3 docs/agents/tools/ledger-lint.py
 npx playwright install chromium
@@ -133,8 +137,7 @@ system libraries, use `npx playwright install --with-deps chromium`.
 ## Upcoming work
 
 - [Automated hosted migrations and smoke checks](https://github.com/AlexBarac7/CourseAttendance/issues/6)
-- [Rotating attendance codes](https://github.com/AlexBarac7/CourseAttendance/issues/8)
-  and [online QR check-in](https://github.com/AlexBarac7/CourseAttendance/issues/9)
+- Real phone and classroom verification of the online attendance flow.
 - University sign-in, instructor fraud review, absence excuses, attendance
   reports, and offline synchronization. The [requirements matrix](docs/REQUIREMENTS.md)
   tracks the implementation and evidence for each.

@@ -1,0 +1,87 @@
+# Online attendance
+
+## Try a session
+
+After the [Compose roster import](../README.md), open two separate browser profiles.
+Use the demo instructor in one and the linked demo student in the other.
+
+1. In the instructor profile, open **Vezi orarul**, choose the course and group and find the meeting.
+   Keep the default 30 minutes or type another positive whole number. Select **Pornește prezența**.
+   Repeating the request returns the active session without resetting its deadline.
+2. Keep the roster on the instructor device. Open **Proiectează QR** in a separate tab or
+   window and share only that tab. The projection contains the QR, the six digit code and
+   the countdown. Stop sharing before returning to the roster.
+3. In the student profile, select the same group in **Vezi orarul** after the session starts.
+   Reselect the group or reload if the timetable was already open. Choose **Înregistrează prezența**.
+   Select **Scanează QR** and allow camera access, or type the six digits including any leading
+   zeros and select **Confirmă**. Camera access needs HTTPS or a trusted local browser context.
+   The scanner decodes frames locally. It does not send images to the server.
+4. The instructor panel refreshes every four seconds while active. Students without linked
+   accounts remain on the roster. A missing check-in is shown as unregistered.
+   The count includes late students. Times use Europe/Bucharest.
+5. Select **Închide sesiunea** or let the deadline pass. Reopen the meeting in the timetable
+   to consult the results. A new session after closure has its own secret and records.
+
+## Integrity and timing
+
+The [server](../app/attendance/server.ts) verifies the authenticated identity. The instructor
+must be assigned to the course, and a student must have an enrollment for the meeting's group.
+The API accepts the student's code only. It derives identity, scheduled start and receipt
+time independently of device input. A check-in at exactly ten minutes after the scheduled
+start is on time. Later valid check-ins count as present with a late marker.
+
+The [generator](../app/attendance/code.ts) uses HMAC SHA256 with a random 32 byte session
+secret and the big endian eight byte counter floor(Unix milliseconds / 10000).
+Dynamic truncation produces a six digit decimal code. The projected QR encodes the session
+identifier and the same code. The API accepts the previous, current and next counters.
+It never stores the rotating codes. A valid code can still be forwarded to another enrolled
+student. A short code can also coincide across windows. Neither a scan nor a code establishes
+physical presence.
+
+The database clock after locking determines the validation instant. With relative times in
+seconds, a code shown at 20 and received at 32 is one window old and valid. A code
+shown at 29 and received at 41 is two windows old and rejected despite the same 12 second
+delay. The phone clock has no role in this comparison. The browser test sets it 40 seconds
+behind during a simulated camera scan.
+
+The [migration](../supabase/migrations/20261221090000_attendance.sql) denies direct browser
+writes. RLS permits a limited view of session metadata for scheduling. The server uses
+the private database connection for transactions and explicitly checks course membership
+in SQL. A shared session lock coordinates check-ins with manual closure. A transaction lock
+serializes duplicate requests per student and session. The primary key also enforces
+uniqueness. A retry returns the saved result even after closure. Expiry is enforced on
+access without a scheduled job. The next opening records the expired session's closing time.
+
+The online implementation allows five well formed attempts per student and session in
+a minute starting with the first attempt. Further attempts return HTTP 429 until reset.
+A successful check-in clears the counter. This operational guard stores a count and
+window start, separate from any future fraud review. Failed counters and session secrets
+currently remain until their session is deleted. Review retention before a real pilot.
+
+## Local verification
+
+Follow the [README checks](../README.md#run-the-checks). With k6 on PATH, run the load
+case alongside the local suite using the same synthetic fixtures.
+
+```bash
+RUN_ATTENDANCE_LOAD=1 node scripts/test-local.mjs
+```
+
+[Vitest](../tests/attendance-code.test.ts) covers simulated time and the late boundary.
+[Playwright](../tests/attendance.spec.ts) exercises the API, PostgreSQL, manual entry and a
+simulated camera fed by the projected image. The [k6 scenario](../tests/load/attendance.js)
+sends 20 requests per second for ten seconds to the local production build. It repeats
+one enrolled student's request and verifies exactly one saved row in PostgreSQL.
+This measures concurrent retries. Throughput for 200 distinct accounts remains untested.
+
+Real phone scanning, classroom latency, university identity, installation, offline
+operation and pilot evidence remain outstanding.
+
+### Local load evidence, 21 December 2026
+
+On the uncommitted attendance changes based on `2b2b948`, k6 v1.4.2 sent 200
+requests in ten seconds to Next.js with local Supabase and PostgreSQL. One
+request returned 201, 199 returned 200 and none failed. Mean latency was
+12.87 ms, median 12.47 ms, p95 16.68 ms and maximum 23.71 ms.
+The integration test verified exactly one persisted record. The complete run
+passed all 38 Playwright cases including the load case. These figures describe local retries only.

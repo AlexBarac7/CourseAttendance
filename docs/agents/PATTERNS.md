@@ -10,6 +10,7 @@
 - PATTERN-002 · Carry the verified user identity into course database operations · candidate
 - PATTERN-003 · Validate and commit a course import as one operation · candidate
 - PATTERN-004 · Gate application startup on migrations · candidate
+- PATTERN-005 · Coordinate concurrent attendance writes and closure · candidate
 
 ## PATTERN-001 · Verify database health with a bounded query
 - **Status:** candidate
@@ -38,3 +39,10 @@
 - **How:** Wait for the database and authentication readiness checks, then apply the same versioned application migrations used by CI. Start the data API and app only after the migration service succeeds.
 - **Why:** The first reachable application process can use the expected schema, with the migration history making restarts repeatable.
 - **Example:** [Compose quickstart](../../compose.yaml) and [migration runner](../../docker/migrate.mjs).
+
+## PATTERN-005 · Coordinate concurrent attendance writes and closure
+- **Status:** candidate
+- **When:** Multiple requests can record the same student's presence while the instructor closes the session.
+- **How:** Lock the session for shared reading during validation and for exclusive access on closure. Serialize retries for the same student and session with a transaction advisory lock, return the existing result and enforce uniqueness in PostgreSQL.
+- **Why:** Different students can check in concurrently while retries and closure have a consistent order.
+- **Example:** [Attendance transactions](../../app/attendance/server.ts) and [concurrency tests](../../tests/attendance.spec.ts).

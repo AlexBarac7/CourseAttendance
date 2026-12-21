@@ -1,0 +1,171 @@
+import { randomBytes } from "node:crypto";
+import type { PoolClient } from "pg";
+import { accountForRequest, forbidden, isId, json, readBody } from "../api/courses/access";
+import { serverPool } from "../api/database";
+import { arrival, codeAt, rotation, validCode } from "./code";
+
+let pool: ReturnType<typeof serverPool> | undefined;
+const closed = () => json({ error: "Session closed" }, 410);
+const invalid = () => json({ error: "Invalid input" }, 400);
+type Action = "open" | "details" | "code" | "roster" | "close" | "check-in";
+type Body = Record<string, unknown>;
+
+export function handler(action: Action) {
+  return async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
+    const account = await accountForRequest();
+    if (account instanceof Response) return account;
+    if (account.role !== (action === "check-in" ? "student" : "instructor")) return forbidden();
+    const id = (await params).id.toLowerCase();
+    if (!isId(id)) return invalid();
+    const body = request.method === "POST" ? await readBody(request) : {};
+    if (body instanceof Response) return body;
+
+    let db: PoolClient | undefined;
+    try {
+      if (!process.env.DATABASE_URL) throw new Error("Missing database configuration");
+      pool ??= serverPool(process.env.DATABASE_URL, 5);
+      db = await pool.connect();
+      await db.query("begin");
+      const result =
+        action === "open"
+          ? await open(db, id, account.id, body)
+          : action === "check-in"
+            ? await checkIn(db, id, account.id, body)
+            : await manage(db, id, account.id, action);
+      await db.query("commit");
+      return result;
+    } catch {
+      // Discard the connection on error, rolling back any unfinished transaction.
+      db?.release(true);
+      db = undefined;
+      return json({ error: "Attendance unavailable" }, 503);
+    } finally {
+      db?.release();
+    }
+  };
+}
+
+async function open(db: PoolClient, meeting: string, user: string, body: Body) {
+  const minutes = body.minutes ?? 30;
+  if (typeof minutes !== "number" || !Number.isSafeInteger(minutes) || minutes < 1 || minutes > 2147483647)
+    return invalid();
+  const allowed = await db.query(
+    `select m.id from meetings m join course_instructors i using(course_id)
+    where m.id=$1 and i.instructor_id=$2 for update of m`,
+    [meeting, user],
+  );
+  if (!allowed.rowCount) return forbidden();
+  await db.query(
+    `update attendance_sessions set closed_at=expires_at
+    where meeting_id=$1 and closed_at is null and expires_at<=clock_timestamp()`,
+    [meeting],
+  );
+  const current = await db.query(
+    "select id from attendance_sessions where meeting_id=$1 and closed_at is null",
+    [meeting],
+  );
+  if (current.rowCount) return json(current.rows[0]);
+  const inserted = await db.query(
+    `insert into attendance_sessions(meeting_id,opened_by,opened_at,expires_at,secret)
+    values ($1,$2,statement_timestamp(),statement_timestamp()+make_interval(mins=>$3),$4) returning id`,
+    [meeting, user, minutes, randomBytes(32)],
+  );
+  return json(inserted.rows[0], 201);
+}
+
+async function manage(db: PoolClient, id: string, user: string, action: Action) {
+  const {
+    rows: [s],
+  } = await db.query(
+    `select s.id,s.opened_at,s.expires_at,s.closed_at,
+    m.group_id,m.course_id,c.name as course,g.name as "group",m.starts_at
+    from attendance_sessions s join meetings m on m.id=s.meeting_id
+    join course_instructors i on i.course_id=m.course_id
+    join courses c on c.id=m.course_id join course_groups g on g.id=m.group_id
+    where s.id=$1 and i.instructor_id=$2 ${action === "close" ? "for update of s" : ""}`,
+    [id, user],
+  );
+  if (!s) return forbidden();
+  const {
+    rows: [{ now }],
+  } = await db.query("select clock_timestamp() as now");
+  const active = !s.closed_at && now < s.expires_at;
+  if (action === "close") {
+    await db.query(
+      "update attendance_sessions set closed_at=least(clock_timestamp(),expires_at) where id=$1 and closed_at is null",
+      [id],
+    );
+    return json({ active: false });
+  }
+  if (action === "code") {
+    if (!active) return closed();
+    const {
+      rows: [{ secret }],
+    } = await db.query("select secret from attendance_sessions where id=$1", [id]);
+    const time = now.getTime();
+    return json({
+      code: codeAt(secret, time),
+      remaining: Math.min(rotation - (time % rotation), s.expires_at - time),
+    });
+  }
+  if (action === "roster") {
+    const { rows } = await db.query(
+      `with people as (
+      select student_id, full_name from roster_entries where course_id=$2 and group_id=$3
+      union all
+      select e.student_id, null from enrollments e where e.course_id=$2 and e.group_id=$3
+      and not exists(select 1 from roster_entries r where r.course_id=$2 and r.group_id=$3 and r.student_id=e.student_id)
+    )
+    select coalesce(p.full_name,'Student ' || left(p.student_id::text,8)) as name,
+      r.checked_in_at,r.status from people p left join attendance_records r
+      on r.session_id=$1 and r.student_id=p.student_id order by name`,
+      [id, s.course_id, s.group_id],
+    );
+    return json({ rows, active });
+  }
+  return json({ ...s, active });
+}
+
+async function checkIn(db: PoolClient, id: string, user: string, body: Body) {
+  if (typeof body.code !== "string" || !/^\d{6}$/.test(body.code)) return invalid();
+  // A shared lock permits independent students while excluding manual closure.
+  const {
+    rows: [s],
+  } = await db.query(
+    `select s.secret,s.closed_at,s.expires_at,m.starts_at
+    from attendance_sessions s join meetings m on m.id=s.meeting_id
+    join enrollments e using(course_id,group_id)
+    where s.id=$1 and e.student_id=$2 for share of s,e,m`,
+    [id, user],
+  );
+  if (!s) return forbidden();
+  await db.query("select pg_advisory_xact_lock(hashtext($1),hashtext($2))", [id, user]);
+  const prior = await db.query(
+    "select status,checked_in_at from attendance_records where session_id=$1 and student_id=$2",
+    [id, user],
+  );
+  if (prior.rowCount) return json(prior.rows[0]);
+  const {
+    rows: [{ now }],
+  } = await db.query("select clock_timestamp() as now");
+  if (s.closed_at || now >= s.expires_at) return closed();
+  const {
+    rows: [limit],
+  } = await db.query(
+    `insert into private.attendance_limits as l values($1,$2,$3,1)
+    on conflict(session_id,student_id) do update set
+    attempts=case when l.window_start <= $3::timestamptz-interval '60 seconds' then 1 else l.attempts+1 end,
+    window_start=case when l.window_start <= $3::timestamptz-interval '60 seconds' then $3 else l.window_start end
+    returning attempts`,
+    [id, user, now],
+  );
+  if (limit.attempts > 5) return json({ error: "Too many attempts" }, 429);
+  if (!validCode(s.secret, body.code, now.getTime())) return invalid();
+  const status = arrival(s.starts_at.getTime(), now.getTime());
+  await db.query(
+    "insert into attendance_records(session_id,student_id,checked_in_at,status) values($1,$2,$3,$4)",
+    [id, user, now, status],
+  );
+  await db.query("delete from private.attendance_limits where session_id=$1 and student_id=$2", [id, user]);
+  return json({ status, checked_in_at: now }, 201);
+}

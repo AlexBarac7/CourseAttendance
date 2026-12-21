@@ -18,6 +18,7 @@
 - D-010 · Keep roster students whose accounts are pending
 - D-011 · Repeat an unchanged roster import and reject enrollment conflicts
 - D-012 · Docker Compose quickstart and Supabase CLI for development and CI
+- D-013 · Online attendance sessions and rotating codes
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
@@ -120,4 +121,13 @@
 - **Rule:** Provide a local Docker Compose quickstart for evaluation that starts Next.js and the local Supabase services used by the app and applies the versioned SQL migrations. Keep the Supabase CLI workflow for developing migrations and for real PostgreSQL in GitHub Actions. Use GitHub Actions for automated production migrations, Vercel deployment, and smoke tests. Use Vitest for application tests, Playwright for browser tests, and k6 for the documented check-in load test.
 - **Why:** Evaluators need a repeatable Docker startup documented with environment examples and architecture. The CLI continues to reproduce the project schema and behavior in CI.
 - **Evidence:** Project owner supplied the Docker Compose and README requirements and approved the replacement of D-003 on 2026-12-11.
+- **Source:** user · confidence high
+
+## D-013 · Online attendance sessions and rotating codes
+- **Status:** approved
+- **Date:** 2026-12-21
+- **Confirmed:** 2026-12-21
+- **Rule:** An assigned instructor opens one active online session per meeting and chooses its duration in minutes, defaulting to 30. Close manually or on expiry from opening. The instructor sees the full roster, status and time. A separate projection shows a QR and six digit manual code without names. Rotate every ten seconds using HMAC SHA256 with a per session secret. Accept the previous, current and next windows against server time. Only an enrolled student can register, once per session. Exactly ten minutes from the scheduled start counts as on time. Later valid arrivals count as present with a late marker.
+- **Why:** The instructor controls the attendance interval independently of the timetable. The scheduled start keeps the lateness rule stable when attendance starts late.
+- **Evidence:** Project owner approval of the online attendance plan and D-013 on 2026-12-21. See [F-02, F-03, T-01 and T-03](../REQUIREMENTS.md).
 - **Source:** user · confidence high
