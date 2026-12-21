@@ -160,3 +160,41 @@
   color: #16482a;
   border-radius: .6rem;
 }
+
+.card + .pickers {
+  margin-top: 1rem;
+}
+
+.history {
+  border-top: 1px solid #e4e9e3;
+}
+
+.history summary {
+  padding: .8rem 0;
+  cursor: pointer;
+  font-weight: 600;
+  color: #214e36;
+  overflow-wrap: anywhere;
+}
+
+.history summary strong {
+  display: inline-block;
+  margin-left: .65rem;
+  padding: .2rem .65rem;
+  border-radius: 1rem;
+  font-size: .9rem;
+  background: #e6f1e4;
+}
+
+.history li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+  overflow-wrap: anywhere;
+}
+
+.history p {
+  padding-bottom: .8rem;
+}

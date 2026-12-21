@@ -5,6 +5,8 @@ import styles from "./schedule.module.css";
 type Session = {
   id: string;
   meeting: string;
+  course_id: string;
+  starts_at: string;
   course: string;
   subgroup: string;
   active: boolean;
@@ -105,4 +107,61 @@ export function MeetingAttendance({ sessions }: { sessions: Session[] }) {
       )}
     </p>
   ));
+}
+
+const meetingDate = new Intl.DateTimeFormat("ro-RO", {
+  dateStyle: "long",
+  timeStyle: "short",
+  timeZone: "Europe/Bucharest",
+});
+
+export function AttendanceHistory({
+  courses,
+  sessions,
+}: {
+  courses: { id: string; name: string }[];
+  sessions: Session[];
+}) {
+  // A meeting can be reopened. Keep its earliest successful check-in.
+  const attended = new Map<string, Session>();
+  for (const session of sessions) {
+    if (!session.checked_in_at) continue;
+    const previous = attended.get(session.meeting)?.checked_in_at;
+    if (!previous || Date.parse(session.checked_in_at) < Date.parse(previous)) {
+      attended.set(session.meeting, session);
+    }
+  }
+  const meetings = [...attended.values()].sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at));
+  return (
+    <section className={styles.card} aria-labelledby="history-heading">
+      <h2 id="history-heading">Istoricul prezențelor</h2>
+      {courses.map((course) => {
+        const entries = meetings.filter((s) => s.course_id === course.id);
+        return (
+          <details className={styles.history} key={course.id}>
+            <summary>
+              {course.name}
+              <strong>
+                {entries.length} {entries.length === 1 ? "prezență" : "prezențe"}
+              </strong>
+            </summary>
+            {entries.length === 0 ? (
+              <p>Nu ai încă prezențe înregistrate la această materie.</p>
+            ) : (
+              <ul className={styles.meetings}>
+                {entries.map((session) => (
+                  <li key={session.meeting}>
+                    <div>
+                      {meetingDate.format(new Date(session.starts_at))} · Grupa {session.subgroup}
+                    </div>
+                    <Confirmation session={session} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </details>
+        );
+      })}
+    </section>
+  );
 }

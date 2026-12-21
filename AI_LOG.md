@@ -3,6 +3,16 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-21 · Student timetable and attendance history by subject
+
+Tool used: Codex with Vitest, Playwright, local Supabase, PostgreSQL and k6.
+
+What I asked for (briefly): Make active sessions easier to find and let students see how many meetings they attended for each subject.
+
+What I received: The timetable now shows active sessions across enrolled groups and refreshes every four seconds while visible. Students can expand each subject to see meeting dates, groups, check-in times and late arrivals. The total includes late arrivals and counts each meeting once, even when the instructor reopens attendance. The [history tests](tests/attendance.spec.ts) cover multiple subjects, zero attendance, repeated sessions and saved results after closure. The local run passed 19 Vitest and 43 Playwright cases, including the k6 load test.
+
+What I did with it: I reviewed the student interface locally, liked the result and approved committing and pushing the changes to the feature branch.
+
 ## 2026-12-21 · Online attendance and rotating QR codes
 
 Tool used: Codex with Vitest, Playwright, local Supabase, PostgreSQL and k6.

@@ -26,6 +26,16 @@ Use the demo instructor in one and the linked demo student in the other.
 5. Select **Închide sesiunea** or let the deadline pass. Reopen the meeting in the timetable
    to consult the results. A new session after closure has its own secret and records.
 
+## Student attendance history
+
+In **Vezi orarul**, open a subject under **Istoricul prezențelor**. Each enrolled
+subject shows its total, including zero. Expand it to see the scheduled date and
+time, group, attendance status and check-in time, newest meeting first. A late
+arrival counts as one presence. If several sessions recorded attendance for the
+same meeting, the history shows the first successful check-in and counts the
+meeting once. The list uses the same student data and refresh cycle as active
+sessions. It does not infer absences or exam eligibility.
+
 ## Integrity and timing
 
 The [server](../app/attendance/server.ts) verifies the authenticated identity. The instructor

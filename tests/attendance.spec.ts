@@ -373,3 +373,56 @@ test("student overview excludes unrelated groups and rejects other roles", async
     { enrollStudent: false },
   );
 });
+
+test("history groups attendance by subject and counts a reopened meeting once", async ({ page }) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    expect((await f.submit()).status()).toBe(201);
+    await f.teacher.post(f.path + "/close", { data: {} });
+    const { id } = await (await f.open()).json();
+    const path = "/api/attendance/" + id;
+    const { code } = await (await f.teacher.get(path + "/code")).json();
+    expect((await f.student.post(path + "/check-in", { data: { code } })).status()).toBe(201);
+
+    const other = await active(c);
+    await c.db.query(
+      "update meetings set starts_at=now() where id=(select meeting_id from attendance_sessions where id=$1)",
+      [other.id],
+    );
+    expect((await other.submit()).status()).toBe(201);
+    await c.db.query("insert into enrollments(course_id,group_id,student_id) values ($1,$2,$3)", [
+      c.otherCourse,
+      c.otherGroup,
+      c.accounts.student.id,
+    ]);
+    await page.setViewportSize({ width: 375, height: 720 });
+    await c.accounts.student.signIn(page);
+    await page.goto("/orar");
+    const history = page.getByRole("region", { name: "Istoricul prezențelor" });
+    const lab = history.locator("details").filter({ hasText: "Demo lab" });
+    await expect(lab.locator("summary")).toContainText("2 prezențe");
+    await expect(history.locator("summary").filter({ hasText: "Other lab" })).toContainText("0 prezențe");
+    await lab.locator("summary").click();
+    await expect(lab.getByRole("listitem")).toHaveCount(2);
+    await expect(lab.getByRole("listitem").first()).toContainText("Prezent ·");
+    await expect(lab.getByRole("listitem").last()).toContainText("Prezent cu întârziere");
+    await expect(lab.getByRole("listitem").last()).toContainText("31/1");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+});
+
+test("history updates after check-in and keeps the entry after closure", async ({ page }) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await c.accounts.student.signIn(page);
+    await page.goto("/orar");
+    const history = page.getByRole("region", { name: "Istoricul prezențelor" });
+    await expect(history.locator("summary")).toContainText("0 prezențe");
+    expect((await f.submit()).status()).toBe(201);
+    await expect(history.locator("summary")).toContainText("1 prezență", { timeout: 8000 });
+    await f.teacher.post(f.path + "/close", { data: {} });
+    await page.reload();
+    await history.locator("summary").click({ timeout: 5000 });
+    await expect(history.getByRole("listitem")).toContainText("Prezent cu întârziere");
+  });
+});

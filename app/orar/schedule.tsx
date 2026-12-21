@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AttendanceActions, type Session } from "./attendance-actions";
-import { ActiveSessions, MeetingAttendance, useStudentSessions } from "./student-sessions";
+import { ActiveSessions, AttendanceHistory, MeetingAttendance, useStudentSessions } from "./student-sessions";
 import styles from "./schedule.module.css";
 
 type Option = { id: string; name: string };
@@ -85,6 +85,9 @@ export function Schedule({ student }: { student: boolean }) {
   return (
     <>
       {student && <ActiveSessions sessions={sessions} />}
+      {student && sessions && courses && "items" in courses && courses.items.length > 0 && (
+        <AttendanceHistory courses={courses.items} sessions={sessions} />
+      )}
       <div className={styles.pickers}>
         <section className={styles.card} aria-labelledby="course-heading">
           <h2 id="course-heading">Curs</h2>

@@ -178,7 +178,7 @@ export async function studentSessions() {
     if (!process.env.DATABASE_URL) throw new Error("Missing database configuration");
     pool ??= serverPool(process.env.DATABASE_URL, 5);
     const { rows } = await pool.query(
-      `select s.id, m.id as meeting, c.name as course, g.name as subgroup,
+      `select s.id, m.id as meeting, m.starts_at, c.id as course_id, c.name as course, g.name as subgroup,
               s.expires_at, s.closed_at is null and s.expires_at > now() as active,
               r.status, r.checked_in_at
        from enrollments e
