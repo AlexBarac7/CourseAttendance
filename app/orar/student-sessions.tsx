@@ -1,0 +1,167 @@
+import Link from "next/link";
+import { useEffect, useState } from "react";
+import styles from "./schedule.module.css";
+
+type Session = {
+  id: string;
+  meeting: string;
+  course_id: string;
+  starts_at: string;
+  course: string;
+  subgroup: string;
+  active: boolean;
+  expires_at: string;
+  checked_in_at: string | null;
+  status: "present" | "late" | null;
+};
+
+export function useStudentSessions(enabled: boolean) {
+  const [sessions, setSessions] = useState<Session[] | null>();
+  useEffect(() => {
+    if (!enabled) return;
+    let timer: ReturnType<typeof setTimeout>;
+    let controller: AbortController | undefined;
+    async function refresh() {
+      clearTimeout(timer);
+      controller?.abort();
+      if (document.hidden) return;
+      controller = new AbortController();
+      const { signal } = controller;
+      try {
+        const response = await fetch("/api/attendance/mine", { signal, cache: "no-store" });
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (!signal.aborted) setSessions(data.sessions);
+      } catch {
+        if (!signal.aborted) setSessions(null);
+      }
+      if (!signal.aborted) timer = setTimeout(refresh, 4000);
+    }
+    void refresh();
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      clearTimeout(timer);
+      controller?.abort();
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [enabled]);
+  return sessions;
+}
+
+const clock = new Intl.DateTimeFormat("ro-RO", { timeStyle: "short", timeZone: "Europe/Bucharest" });
+
+function Confirmation({ session }: { session: Session }) {
+  return (
+    <strong className={styles.confirmed}>
+      {session.status === "late" ? "Prezent cu întârziere" : "Prezent"}
+      {session.checked_in_at && " · " + clock.format(new Date(session.checked_in_at))}
+    </strong>
+  );
+}
+
+export function ActiveSessions({ sessions }: { sessions: Session[] | null | undefined }) {
+  const active = sessions?.filter((session) => session.active);
+  return (
+    <section className={styles.live} aria-labelledby="live-heading" aria-live="polite">
+      <h2 id="live-heading">Sesiuni active</h2>
+      {!active ? (
+        <p>
+          {sessions === null
+            ? "Sesiunile nu sunt disponibile. Se reîncearcă automat."
+            : "Se verifică sesiunile…"}
+        </p>
+      ) : active.length === 0 ? (
+        <p>Nu ai sesiuni active.</p>
+      ) : (
+        active.map((session) => (
+          <div className={styles.session} key={session.id}>
+            <div>
+              <strong>
+                {session.course} · {session.subgroup}
+              </strong>
+              <p>Deschisă până la {clock.format(new Date(session.expires_at))}</p>
+            </div>
+            {session.status ? (
+              <Confirmation session={session} />
+            ) : (
+              <Link className={styles.entry} href={"/scaneaza?session=" + session.id}>
+                Înregistrează prezența
+              </Link>
+            )}
+          </div>
+        ))
+      )}
+    </section>
+  );
+}
+
+export function MeetingAttendance({ sessions }: { sessions: Session[] }) {
+  return sessions.map((session) => (
+    <p key={session.id}>
+      {session.status ? (
+        <Confirmation session={session} />
+      ) : (
+        <Link className={styles.back} href={"/scaneaza?session=" + session.id}>
+          Sesiune activă · Deschide
+        </Link>
+      )}
+    </p>
+  ));
+}
+
+const meetingDate = new Intl.DateTimeFormat("ro-RO", {
+  dateStyle: "long",
+  timeStyle: "short",
+  timeZone: "Europe/Bucharest",
+});
+
+export function AttendanceHistory({
+  courses,
+  sessions,
+}: {
+  courses: { id: string; name: string }[];
+  sessions: Session[];
+}) {
+  // A meeting can be reopened. Keep its earliest successful check-in.
+  const attended = new Map<string, Session>();
+  for (const session of sessions) {
+    if (!session.checked_in_at) continue;
+    const previous = attended.get(session.meeting)?.checked_in_at;
+    if (!previous || Date.parse(session.checked_in_at) < Date.parse(previous)) {
+      attended.set(session.meeting, session);
+    }
+  }
+  const meetings = [...attended.values()].sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at));
+  return (
+    <section className={styles.card} aria-labelledby="history-heading">
+      <h2 id="history-heading">Istoricul prezențelor</h2>
+      {courses.map((course) => {
+        const entries = meetings.filter((s) => s.course_id === course.id);
+        return (
+          <details className={styles.history} key={course.id}>
+            <summary>
+              {course.name}
+              <strong>
+                {entries.length} {entries.length === 1 ? "prezență" : "prezențe"}
+              </strong>
+            </summary>
+            {entries.length === 0 ? (
+              <p>Nu ai încă prezențe înregistrate la această materie.</p>
+            ) : (
+              <ul className={styles.meetings}>
+                {entries.map((session) => (
+                  <li key={session.meeting}>
+                    <div>
+                      {meetingDate.format(new Date(session.starts_at))} · Grupa {session.subgroup}
+                    </div>
+                    <Confirmation session={session} />
+                  </li>
+                ))}
+              </ul>
+            )}
+          </details>
+        );
+      })}
+    </section>
+  );
+}

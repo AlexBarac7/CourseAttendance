@@ -82,7 +82,9 @@ export function isId(value: unknown): value is string {
 
 export async function readBody(request: Request) {
   const origin = request.headers.get("origin");
-  if (origin && origin !== new URL(request.url).origin) return forbidden();
+  const url = new URL(request.url);
+  const host = request.headers.get("host") ?? url.host;
+  if (origin && origin !== `${url.protocol}//${host}`) return forbidden();
   const contentType = request.headers.get("content-type")?.split(";")[0].trim().toLowerCase();
   if (contentType !== "application/json") return json({ error: "Expected application/json" }, 415);
 

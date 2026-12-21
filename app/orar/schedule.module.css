@@ -118,3 +118,83 @@
   padding-block: 0.65rem;
   border-top: 1px solid #e4e9e3;
 }
+
+.live {
+  border-radius: .9rem;
+  padding: clamp(1rem, 4vw, 1.5rem);
+  margin-bottom: 1rem;
+  background: #e6f1e4;
+  border: 1px solid #bdd5bf;
+  overflow-wrap: anywhere;
+}
+
+.live h2 {
+  margin: 0;
+  color: #214e36;
+  font-size: 1.125rem;
+}
+
+.live p {
+  margin: .25rem 0 0;
+  color: #415848;
+}
+
+.session {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem;
+  margin-top: .9rem;
+}
+
+.session + .session {
+  border-top: 1px solid #bdd5bf;
+  padding-top: .9rem;
+}
+
+.confirmed {
+  display: inline-block;
+  padding: .35rem .7rem;
+  background: #d3ead5;
+  color: #16482a;
+  border-radius: .6rem;
+}
+
+.card + .pickers {
+  margin-top: 1rem;
+}
+
+.history {
+  border-top: 1px solid #e4e9e3;
+}
+
+.history summary {
+  padding: .8rem 0;
+  cursor: pointer;
+  font-weight: 600;
+  color: #214e36;
+  overflow-wrap: anywhere;
+}
+
+.history summary strong {
+  display: inline-block;
+  margin-left: .65rem;
+  padding: .2rem .65rem;
+  border-radius: 1rem;
+  font-size: .9rem;
+  background: #e6f1e4;
+}
+
+.history li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .5rem;
+  overflow-wrap: anywhere;
+}
+
+.history p {
+  padding-bottom: .8rem;
+}

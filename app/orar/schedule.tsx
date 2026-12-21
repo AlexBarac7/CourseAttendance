@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { AttendanceActions, type Session } from "./attendance-actions";
+import { ActiveSessions, AttendanceHistory, MeetingAttendance, useStudentSessions } from "./student-sessions";
 import styles from "./schedule.module.css";
 
 type Option = { id: string; name: string };
 type Meeting = { id: string; starts_at: string };
-type LoadResult<T> = { url: string; items: T[] } | { url: string; status: number };
+type LoadResult<T> = { url: string; items: T[]; role?: string; sessions?: Session[] } | { url: string; status: number };
 
 function useScheduleData<T>(url: string | null, field: "courses" | "groups" | "meetings") {
   const [result, setResult] = useState<LoadResult<T>>();
@@ -17,8 +19,9 @@ function useScheduleData<T>(url: string | null, field: "courses" | "groups" | "m
     async function load(path: string) {
       try {
         const response = await fetch(path, { signal: controller.signal });
+        const data = response.ok ? await response.json() : null;
         const result: LoadResult<T> = response.ok
-          ? { url: path, items: (await response.json())[field] }
+          ? { url: path, items: data[field], role: data.role, sessions: data.sessions }
           : { url: path, status: response.status };
         if (!controller.signal.aborted) setResult(result);
       } catch {
@@ -64,7 +67,8 @@ const localDateTime = new Intl.DateTimeFormat("ro-RO", {
   timeZone: "Europe/Bucharest",
 });
 
-export function Schedule() {
+export function Schedule({ student }: { student: boolean }) {
+  const sessions = useStudentSessions(student);
   const [course, setCourse] = useState("");
   const [group, setGroup] = useState("");
   const groupsUrl = course ? `/api/courses/${course}/groups` : null;
@@ -80,6 +84,10 @@ export function Schedule() {
 
   return (
     <>
+      {student && <ActiveSessions sessions={sessions} />}
+      {student && sessions && courses && "items" in courses && courses.items.length > 0 && (
+        <AttendanceHistory courses={courses.items} sessions={sessions} />
+      )}
       <div className={styles.pickers}>
         <section className={styles.card} aria-labelledby="course-heading">
           <h2 id="course-heading">Curs</h2>
@@ -113,6 +121,9 @@ export function Schedule() {
                       {Number.isFinite(start.getTime())
                         ? <time dateTime={starts_at}>{localDateTime.format(start)}</time>
                         : "Data întâlnirii nu este disponibilă."}
+                      {student ? <MeetingAttendance sessions={sessions?.filter(s => s.meeting === id) ?? []} /> :
+                      <AttendanceActions meeting={id} role={meetings.role}
+                        sessions={meetings.sessions?.filter(session => session.meeting === id) ?? []} />}
                     </li>
                   );
                 })}

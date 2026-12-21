@@ -38,6 +38,13 @@ The timetable links from the account page and reads courses, groups, and
 meetings through the same authenticated APIs. It displays meeting times in
 Europe/Bucharest.
 
+The [online attendance API](../../app/attendance/server.ts) authenticates through
+Supabase and uses a server PostgreSQL connection for transactions. Each query
+that authorizes an operation checks the assigned instructor or enrolled student.
+The timetable reads limited session metadata through Supabase RLS. The instructor
+panel and separate projection live under `/prezenta`. The student scanner at
+`/scaneaza` decodes QR images locally. See [timing and concurrency](../ATTENDANCE.md).
+
 ## State and storage
 The Supabase CLI configures PostgreSQL, Auth, and Storage for local development.
 The [initial migration](../../supabase/migrations/20261211110817_course_scheduling.sql)

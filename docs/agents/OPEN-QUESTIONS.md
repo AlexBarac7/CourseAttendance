@@ -34,11 +34,11 @@
 
 ## Q-003 · Which attendance rules, approvals and export format apply to the real course?
 - **Status:** investigating
-- **Blocks:** Late classification, excused absences, exam eligibility and report acceptance.
+- **Blocks:** Excused absences, exam eligibility and report acceptance.
 - **Who answers:** Instructor for lab practice. Course coordinator or secretariat for official reporting.
 - **Confirmed policy:** [D-004 through D-006](DECISIONS.md#d-004--count-late-arrivals-as-present-at-rețele-locale) record late attendance, the one-absence allowance and early departures at Rețele locale.
 - **Context:** The instructor described accepting a justified absence once and asking the student to submit a lab exercise through Classroom. She offered feedback and answered questions. When feasible, she prefers a makeup lab with her other subgroup. Both subgroups meet on the same day. See [email answer 5](../../INTERVIEW.md#email-questions-and-answers).
-- **Remaining policy questions:** Confirm how an accepted excuse with a submitted exercise or a completed makeup lab is recorded and how it affects the one-absence allowance. Confirm how a check-in at exactly ten minutes is classified, when check-in closes, how the instructor tracks time attended and recurring early departures, and who can approve excuses in the application.
+- **Remaining policy questions:** Confirm how an accepted excuse with a submitted exercise or a completed makeup lab is recorded and how it affects the one-absence allowance. See D-013 for the confirmed late boundary and closing rule. Confirm how the instructor tracks time attended and recurring early departures, and who can approve excuses in the application.
 - **Reporting context:** In [email answer 8](../../INTERVIEW.md#email-questions-and-answers), the lab instructor was unsure whether the attendance record had to be submitted at the end of the semester.
 - **Reporting evidence:** In an email follow-up shared by the project owner on 10 December 2026, the lab instructor relayed a discussion with the course coordinator. Attendance records are used to verify compliance with the attendance rules and whether students meet the minimum attendance required to sit the exam. The lab instructor manages the grade and attendance records and makes decisions about attendance. The attendance record may be checked at the exam in borderline cases.
 - **Confirmed reporting workflow:** The lab instructor exports the semester attendance report in Excel and gives it to the course instructor. See [D-007](DECISIONS.md#d-007--import-the-roster-and-export-the-attendance-report-in-excel-at-rețele-locale).
@@ -46,9 +46,9 @@
 
 ## Q-004 · Which fraud signals and data can the pilot collect?
 - **Status:** open
-- **Blocks:** Rotation settings, threshold validation, device fingerprinting, optional geolocation and the false-positive measurement plan.
+- **Blocks:** Threshold validation, device fingerprinting, optional geolocation and the false-positive measurement plan.
 - **Who answers:** Project owner and instructor, informed by student interviews
-- **Context:** The instructor requested attempt times, repeated attempts, review notes and student history. Confirm which attempt data may be retained and who can see flags, notes and outcomes, including what the student may see. See [email answer 10 and the instructor's suggestions](../../INTERVIEW.md#email-questions-and-answers).
+- **Context:** The instructor requested attempt times, repeated attempts, review notes and student history. Rotation is settled in D-013. Confirm which attempt data may be retained and who can see flags, notes and outcomes, including what the student may see. See [email answer 10 and the instructor's suggestions](../../INTERVIEW.md#email-questions-and-answers).
 
 ## Q-005 · What should student check-in do while the instructor is offline?
 - **Status:** open

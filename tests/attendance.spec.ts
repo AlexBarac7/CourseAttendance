@@ -1,0 +1,428 @@
+import { spawnSync } from "node:child_process";
+import { expect, test } from "@playwright/test";
+import { randomUUID } from "node:crypto";
+import { setup } from "./fixtures/course";
+
+test.skip(Boolean(process.env.SMOKE_BASE_URL), "Local PostgreSQL required");
+type Course = Parameters<Parameters<typeof setup>[0]>[0];
+
+async function fixture({ db, course, group, accounts }: Course) {
+  const id = randomUUID();
+  await db.query(
+    "insert into meetings(id,course_id,group_id,series_id,starts_at) values ($1,$2,$3,$1,now()-interval '11 minutes')",
+    [id, course, group],
+  );
+  const start = "/api/meetings/" + id + "/attendance";
+  const teacher = accounts.instructor.api;
+  const student = accounts.student.api;
+  const open = (minutes = 30) => teacher.post(start, { data: { minutes } });
+  return { start, teacher, student, open };
+}
+
+async function active(c: Course) {
+  const f = await fixture(c);
+  const response = await f.open(25);
+  expect(response.status()).toBe(201);
+  const { id } = await response.json();
+  const path = "/api/attendance/" + id;
+  const { code } = await (await f.teacher.get(path + "/code")).json();
+  const submit = (value = code) => f.student.post(path + "/check-in", { data: { code: value } });
+  return { ...f, id, path, code, submit };
+}
+
+test("restrict opening and reject invalid durations", async ({ request }) => {
+  await setup(async (c) => {
+    const { open, start, student } = await fixture(c);
+    const foreign = await c.accounts.instructor.api.post(start, {
+      data: { minutes: 30 },
+      headers: { Origin: "https://other.invalid" },
+    });
+    expect(foreign.status()).toBe(403);
+    expect((await request.post(start, { data: { minutes: 30 } })).status()).toBe(401);
+    expect((await student.post(start, { data: { minutes: 30 } })).status()).toBe(403);
+    for (const n of [0, -5, 1.5]) expect((await open(n)).status()).toBe(400);
+    await c.db.query("delete from course_instructors where course_id=$1", [c.course]);
+    expect((await open()).status()).toBe(403);
+  });
+});
+
+test("parallel opens return one active session", async () => {
+  await setup(async (c) => {
+    const { open } = await fixture(c);
+    const results = await Promise.all([open(), open()]);
+    expect(results.map((r) => r.status()).sort()).toEqual([200, 201]);
+    expect((await results[0].json()).id).toBe((await results[1].json()).id);
+  });
+});
+
+test("custom duration, concurrent retries, late status and closed session", async () => {
+  await setup(async (c) => {
+    const { teacher, student, path, id, submit, code } = await active(c);
+    expect(code).toMatch(/^\d{6}$/);
+    for (const suffix of ["", "/code", "/roster"])
+      expect((await student.get(path + suffix)).status()).toBe(403);
+    expect((await student.post(path + "/close", { data: {} })).status()).toBe(403);
+    const info = await (await teacher.get(path)).json();
+    expect(Date.parse(info.expires_at) - Date.parse(info.opened_at)).toBe(1500000);
+    expect(info).not.toHaveProperty("secret");
+    const results = await Promise.all(Array.from({ length: 10 }, () => submit()));
+    expect(results.filter((r) => r.status() === 201)).toHaveLength(1);
+    expect(results.filter((r) => r.status() === 200)).toHaveLength(9);
+    expect(
+      (await c.db.query("select status from attendance_records where session_id=$1", [id])).rows,
+    ).toEqual([{ status: "late" }]);
+    expect((await teacher.post(path + "/close", { data: {} })).ok()).toBe(true);
+    expect((await teacher.get(path + "/code")).status()).toBe(410);
+    expect((await submit()).status()).toBe(200);
+  });
+});
+
+test("unregistered account and direct writes are blocked", async () => {
+  await setup(
+    async (c) => {
+      const { id, submit } = await active(c);
+      expect((await submit()).status()).toBe(403);
+      const { error } = await c.accounts.student.data
+        .from("attendance_records")
+        .insert({ session_id: id, student_id: c.accounts.student.id, status: "present" });
+      expect(error).toBeTruthy();
+    },
+    { enrollStudent: false },
+  );
+});
+
+test("expiration and manual close stop new check-ins", async () => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await c.db.query(
+      "update attendance_sessions set opened_at=opened_at-interval '1 hour',expires_at=expires_at-interval '1 hour' where id=$1",
+      [f.id],
+    );
+    expect((await f.submit()).status()).toBe(410);
+    const g = await active(c);
+    await g.teacher.post(g.path + "/close", { data: {} });
+    expect((await g.submit()).status()).toBe(410);
+  });
+});
+
+test("teacher projects code and student confirms attendance on mobile", async ({ page, browser }) => {
+  await setup(async (c) => {
+    await fixture(c);
+    await c.accounts.instructor.signIn(page);
+    await page.goto("/orar");
+    await page.getByText("Demo lab", { exact: true }).click();
+    await page.getByText("31/1", { exact: true }).click();
+    await expect(page.getByLabel("Durata (minute)")).toHaveValue("30");
+    await page.getByText("Pornește prezența").click();
+    await page.getByText("Proiectează QR").click();
+    await expect(page.getByRole("img", { name: "Cod QR" })).toBeVisible();
+    const mobile = await browser.newPage({ viewport: { width: 375, height: 720 } });
+    try {
+      await c.accounts.student.signIn(mobile);
+      await mobile.goto("/orar");
+      await mobile.getByText("Demo lab", { exact: true }).click();
+      await mobile.getByText("31/1", { exact: true }).click();
+      await mobile.getByText("Înregistrează prezența").click();
+      await mobile.getByLabel("Cod de 6 cifre").fill(await page.locator("output").innerText());
+      await mobile.getByRole("button", { name: "Confirmă" }).click();
+      await expect(mobile.getByText(/Prezență înregistrată/)).toBeVisible();
+    } finally {
+      await mobile.close();
+    }
+  });
+});
+
+test("reject wrong session, ignore student clock, throttle guesses", async () => {
+  await setup(async (c) => {
+    const f = await active(c);
+    const g = await active(c);
+    expect((await g.submit(f.code)).status()).toBe(400);
+    for (let i = 0; i < 5; i++) await g.submit(f.code);
+    expect((await g.submit(f.code)).status()).toBe(429);
+    const result = await f.student.post(f.path + "/check-in", {
+      data: { code: f.code, time: Date.now() - 40000 },
+    });
+    expect(result.status()).toBe(201);
+    expect((await result.json()).status).toBe("late");
+  });
+});
+
+test("race between closing and checking in has a consistent order", async () => {
+  await setup(async (c) => {
+    const f = await active(c);
+    const [result, closed] = await Promise.all([f.submit(), f.teacher.post(f.path + "/close", { data: {} })]);
+    expect(closed.ok()).toBe(true);
+    expect([201, 410]).toContain(result.status());
+    const rows = await c.db.query(
+      "select checked_in_at <= closed_at as ordered from attendance_records r join attendance_sessions s on s.id=r.session_id where s.id=$1",
+      [f.id],
+    );
+    expect(rows.rows).toEqual(result.status() === 201 ? [{ ordered: true }] : []);
+  });
+});
+
+if (process.env.RUN_ATTENDANCE_LOAD === "1") {
+  test("k6 sends 200 requests in ten seconds and persists exactly one record", async () => {
+    await setup(async (c) => {
+      const f = await active(c);
+      const run = spawnSync("k6", ["run", "--quiet", "tests/load/attendance.js"], {
+        stdio: "inherit",
+        env: {
+          NODE_ENV: "test",
+          PATH: process.env.PATH,
+          HOME: process.env.HOME,
+          K6_NO_USAGE_REPORT: "true",
+          ENDPOINT: f.path + "/check-in",
+          STUDENT_COOKIE: c.accounts.student.cookie,
+          ATTENDANCE_CODE: f.code,
+        },
+      });
+      expect(run.status).toBe(0);
+      expect(
+        (await c.db.query("select 1 from attendance_records where session_id=$1", [f.id])).rowCount,
+      ).toBe(1);
+    });
+  });
+}
+
+test("camera reads the real projection, roster updates and closed results survive reload", async ({
+  page,
+  browser,
+}) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await c.db.query(
+      "insert into roster_entries(course_id,group_id,matriculation_number,full_name,email,student_id) values ($1,$2,'A','Demo Student',$3,$4),($1,$2,'B','Pending Student','pending@ulbsibiu.ro',null)",
+      [c.course, c.group, c.accounts.student.email, c.accounts.student.id],
+    );
+    await c.accounts.instructor.signIn(page);
+    await page.goto("/prezenta/" + f.id + "/proiectie");
+    await expect(page.getByText("Demo Student")).toHaveCount(0);
+    const mobile = await browser.newPage({ viewport: { width: 375, height: 720 } });
+    try {
+      await c.accounts.student.signIn(mobile);
+      await mobile.clock.setFixedTime(new Date(Date.now() - 40_000));
+      await mobile.goto("/scaneaza?session=" + f.id);
+      const src = await page.getByRole("img", { name: "Cod QR" }).getAttribute("src");
+      await mobile.evaluate(async (url) => {
+        const img = new Image();
+        img.src = url!;
+        await img.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = canvas.height = 640;
+        navigator.mediaDevices.getUserMedia = async () => {
+          const stream = canvas.captureStream(10);
+          setInterval(() => canvas.getContext("2d")!.drawImage(img, 0, 0), 100);
+          return stream;
+        };
+      }, src);
+      await mobile.getByText("Scanează QR").click();
+      await expect(mobile.getByText(/Prezență înregistrată cu întârziere/)).toBeVisible();
+      await page.goto("/prezenta/" + f.id);
+      await expect(page.getByText("1 / 2 prezenți")).toBeVisible();
+      await expect(page.getByText("Pending Student")).toBeVisible();
+      await page.getByText("Închide sesiunea").click();
+      await expect(page.getByText(/Sesiune închisă/)).toBeVisible();
+      await page.reload();
+      await expect(page.getByText("1 / 2 prezenți")).toBeVisible();
+    } finally {
+      await mobile.close();
+    }
+  });
+});
+
+test("the API validates neighboring windows and rejects two generations away", async () => {
+  await setup(async (c) => {
+    const { codeAt } = await import("../app/attendance/code");
+    for (const offset of [-1, 1]) {
+      const f = await active(c);
+      const {
+        rows: [{ secret }],
+      } = await c.db.query("select secret from attendance_sessions where id=$1", [f.id]);
+      if (Date.now() % 10000 > 8000) await new Promise((resolve) => setTimeout(resolve, 2100));
+      const now = Date.now();
+      for (const delta of [-2, 2]) {
+        expect((await f.submit(codeAt(secret, now + delta * 10000))).status()).toBe(400);
+      }
+      expect((await f.submit(codeAt(secret, now + offset * 10000))).status()).toBe(201);
+    }
+  });
+});
+
+test("camera denial leaves manual entry available", async ({ page }) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await c.accounts.student.signIn(page);
+    await page.goto("/scaneaza?session=" + f.id);
+    await page.evaluate(() => {
+      navigator.mediaDevices.getUserMedia = async () => {
+        throw new Error("Denied");
+      };
+    });
+    await page.getByText("Scanează QR").click();
+    await expect(page.getByText(/Camera nu este disponibilă/)).toBeVisible();
+    await expect(page.getByLabel("Cod de 6 cifre")).toBeEnabled();
+  });
+});
+
+test("students cannot read secrets or classmates' attendance and revoked teachers lose access", async () => {
+  await setup(async (c) => {
+    const f = await active(c);
+    for (const who of [c.accounts.student, c.accounts.instructor]) {
+      const { error } = await who.data.from("attendance_sessions").select("secret").eq("id", f.id);
+      expect(error?.code).toBe("42501");
+    }
+    const { error } = await c.accounts.student.data.from("attendance_records").select("*");
+    expect(error?.code).toBe("42501");
+    for (const who of [c.accounts.admin, c.accounts.secretariat]) {
+      expect((await who.api.get(f.path + "/roster")).status()).toBe(403);
+      expect((await who.api.post(f.path + "/check-in", { data: { code: f.code } })).status()).toBe(403);
+    }
+    await c.db.query("delete from course_instructors where course_id=$1", [c.course]);
+    expect((await f.teacher.get(f.path + "/code")).status()).toBe(403);
+    expect((await f.teacher.get(f.path + "/roster")).status()).toBe(403);
+  });
+});
+
+test("reopening an expired meeting starts a separate session with the default duration", async () => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await c.db.query(
+      "update attendance_sessions set opened_at=opened_at-interval '1 hour',expires_at=expires_at-interval '1 hour' where id=$1",
+      [f.id],
+    );
+    const opened = await f.teacher.post(f.start, { data: {} });
+    expect(opened.status()).toBe(201);
+    const { id } = await opened.json();
+    expect(id).not.toBe(f.id);
+    const info = await (await f.teacher.get("/api/attendance/" + id)).json();
+    expect(Date.parse(info.expires_at) - Date.parse(info.opened_at)).toBe(1800000);
+    expect((await f.teacher.get(f.path + "/code")).status()).toBe(410);
+  });
+});
+
+test("the API stores on-time attendance and rejects malformed codes", async () => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await c.db.query("update meetings set starts_at=now() where course_id=$1", [c.course]);
+    for (const bad of ["", "12345", "abcdef", "0000000", 123456, null]) {
+      expect((await f.submit(bad)).status()).toBe(400);
+    }
+    const result = await f.submit();
+    expect(result.status()).toBe(201);
+    expect((await result.json()).status).toBe("present");
+  });
+});
+
+test("student discovers a new session without selecting a course and sees closure automatically", async ({
+  page,
+}) => {
+  await setup(async (c) => {
+    const f = await fixture(c);
+    await page.setViewportSize({ width: 375, height: 720 });
+    await c.accounts.student.signIn(page);
+    await page.goto("/orar");
+    await expect(page.getByText("Nu ai sesiuni active.")).toBeVisible();
+    const { id } = await (await f.open()).json();
+    const panel = page.getByRole("region", { name: "Sesiuni active" });
+    await expect(panel.getByText("Demo lab · 31/1")).toBeVisible({ timeout: 8000 });
+    await expect(panel.getByRole("link")).toHaveAttribute("href", "/scaneaza?session=" + id);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await f.teacher.post("/api/attendance/" + id + "/close", { data: {} });
+    await expect(page.getByText("Nu ai sesiuni active.")).toBeVisible({ timeout: 8000 });
+  });
+});
+
+test("student sees saved attendance in the timetable and an explicit duplicate message on retry", async ({
+  page,
+}) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await c.accounts.student.signIn(page);
+    await page.goto("/orar");
+    await page.getByText("Demo lab", { exact: true }).click();
+    await page.getByText("31/1", { exact: true }).click();
+    const meetings = page.getByRole("region", { name: "Întâlniri" });
+    await expect(meetings.getByRole("link")).toBeVisible();
+    expect((await f.submit()).status()).toBe(201);
+    await expect(meetings.getByText(/Prezent cu întârziere/)).toBeVisible({ timeout: 8000 });
+    await expect(page.getByText("Înregistrează prezența")).toHaveCount(0);
+    await page.goto("/scaneaza?session=" + f.id);
+    await page.getByLabel("Cod de 6 cifre").fill(f.code);
+    await page.getByRole("button", { name: "Confirmă" }).click();
+    await expect(page.getByRole("status")).toContainText("Prezență deja înregistrată");
+    await f.teacher.post(f.path + "/close", { data: {} });
+    await page.goto("/orar");
+    await page.getByText("Demo lab", { exact: true }).click();
+    await page.getByText("31/1", { exact: true }).click();
+    await expect(meetings.getByText(/Prezent cu întârziere/)).toBeVisible();
+  });
+});
+
+test("student overview excludes unrelated groups and rejects other roles", async ({ request }) => {
+  await setup(
+    async (c) => {
+      await active(c);
+      const path = "/api/attendance/mine";
+      expect((await request.get(path)).status()).toBe(401);
+      expect((await c.accounts.instructor.api.get(path)).status()).toBe(403);
+      const response = await c.accounts.student.api.get(path);
+      expect(response.status()).toBe(200);
+      expect(await response.json()).toEqual({ sessions: [] });
+    },
+    { enrollStudent: false },
+  );
+});
+
+test("history groups attendance by subject and counts a reopened meeting once", async ({ page }) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    expect((await f.submit()).status()).toBe(201);
+    await f.teacher.post(f.path + "/close", { data: {} });
+    const { id } = await (await f.open()).json();
+    const path = "/api/attendance/" + id;
+    const { code } = await (await f.teacher.get(path + "/code")).json();
+    expect((await f.student.post(path + "/check-in", { data: { code } })).status()).toBe(201);
+
+    const other = await active(c);
+    await c.db.query(
+      "update meetings set starts_at=now() where id=(select meeting_id from attendance_sessions where id=$1)",
+      [other.id],
+    );
+    expect((await other.submit()).status()).toBe(201);
+    await c.db.query("insert into enrollments(course_id,group_id,student_id) values ($1,$2,$3)", [
+      c.otherCourse,
+      c.otherGroup,
+      c.accounts.student.id,
+    ]);
+    await page.setViewportSize({ width: 375, height: 720 });
+    await c.accounts.student.signIn(page);
+    await page.goto("/orar");
+    const history = page.getByRole("region", { name: "Istoricul prezențelor" });
+    const lab = history.locator("details").filter({ hasText: "Demo lab" });
+    await expect(lab.locator("summary")).toContainText("2 prezențe");
+    await expect(history.locator("summary").filter({ hasText: "Other lab" })).toContainText("0 prezențe");
+    await lab.locator("summary").click();
+    await expect(lab.getByRole("listitem")).toHaveCount(2);
+    await expect(lab.getByRole("listitem").first()).toContainText("Prezent ·");
+    await expect(lab.getByRole("listitem").last()).toContainText("Prezent cu întârziere");
+    await expect(lab.getByRole("listitem").last()).toContainText("31/1");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+});
+
+test("history updates after check-in and keeps the entry after closure", async ({ page }) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await c.accounts.student.signIn(page);
+    await page.goto("/orar");
+    const history = page.getByRole("region", { name: "Istoricul prezențelor" });
+    await expect(history.locator("summary")).toContainText("0 prezențe");
+    expect((await f.submit()).status()).toBe(201);
+    await expect(history.locator("summary")).toContainText("1 prezență", { timeout: 8000 });
+    await f.teacher.post(f.path + "/close", { data: {} });
+    await page.reload();
+    await history.locator("summary").click({ timeout: 5000 });
+    await expect(history.getByRole("listitem")).toContainText("Prezent cu întârziere");
+  });
+});
