@@ -137,7 +137,7 @@ system libraries, use `npx playwright install --with-deps chromium`.
 ## Upcoming work
 
 - [Automated hosted migrations and smoke checks](https://github.com/AlexBarac7/CourseAttendance/issues/6)
-- Real phone and classroom verification of the online attendance flow.
+- Classroom verification of the online attendance flow under real network conditions.
 - University sign-in, instructor fraud review, absence excuses, attendance
   reports, and offline synchronization. The [requirements matrix](docs/REQUIREMENTS.md)
   tracks the implementation and evidence for each.

@@ -88,7 +88,8 @@ sends 20 requests per second for ten seconds to the local production build. It r
 one enrolled student's request and verifies exactly one saved row in PostgreSQL.
 This measures concurrent retries. Throughput for 200 distinct accounts remains untested.
 
-Real phone scanning, classroom latency, university identity, installation, offline
+On 21 December 2026 the project owner confirmed that the hosted application accepted
+a QR check-in scanned with a physical phone. Classroom latency, university identity, installation, offline
 operation and pilot evidence remain outstanding.
 
 ### Local load evidence, 21 December 2026
