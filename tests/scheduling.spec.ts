@@ -408,6 +408,29 @@ test("only an instructor assigned to the course can import or read its roster", 
   });
 });
 
+test("instructor navigation keeps course links near the brand and account at the bottom", async ({ page }) => {
+  await setup(async ({ accounts }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await accounts.instructor.signIn(page);
+
+    for (const mobile of [false, true]) {
+      if (mobile) {
+        await page.setViewportSize({ width: 360, height: 740 });
+        await page.getByRole("button", { name: "Meniu" }).click();
+      }
+      const sidebar = mobile ? page.getByRole("dialog") : page.getByRole("complementary");
+      const brand = await sidebar.getByText("ePrezent", { exact: true }).boundingBox();
+      const schedule = await sidebar.getByRole("link", { name: "Orar", exact: true }).boundingBox();
+      const roster = await sidebar.getByRole("link", { name: "Lista studenților" }).boundingBox();
+      const account = await sidebar.getByRole("link", { name: "Cont", exact: true }).boundingBox();
+      expect(schedule!.y - (brand!.y + brand!.height)).toBeLessThan(64);
+      expect(roster!.y - (schedule!.y + schedule!.height)).toBeLessThan(16);
+      expect(page.viewportSize()!.height - (account!.y + account!.height)).toBeLessThan(32);
+      expect(account!.y).toBeGreaterThan(roster!.y + roster!.height);
+    }
+  });
+});
+
 test("mobile instructor menu opens, returns focus on Escape and links to the roster", async ({ page }) => {
   await setup(async ({ accounts }) => {
     await page.setViewportSize({ width: 360, height: 740 });

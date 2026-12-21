@@ -3,6 +3,16 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-21 · Authenticated workspace and sidebar refinements
+
+Tool used: Codex with Playwright, Chromium, Vitest and local Supabase.
+
+What I asked for (briefly): Move the timetable and student roster links below the ePrezent logo so future features can follow them, keep the account link at the bottom, and make the authenticated pages more visually engaging.
+
+What I received: Codex updated the [shared layout](app/components/layout/layout.module.css) so the same menu arrangement works on desktop and in the mobile instructor drawer. The workspace now has an indigo gradient and translucent curved forms in opposite corners. The sidebar has a subtle navy to indigo gradient. A new [Playwright test](tests/scheduling.spec.ts) reproduced the original navigation placement and passed after the fix, alongside the existing mobile navigation test. The production build, lint, ledger check and 19 Vitest tests passed after the final styling change. When the local browser still showed the previous version, Codex identified the old Next.js process, restarted it and verified that the updated CSS was being served.
+
+What I did with it: I approved the navigation plan, reviewed the local result, requested a slightly stronger gradient, supplied a reference image for the abstract forms and asked for a gradient on the sidebar too.
+
 ## 2026-12-21 · Home and sign-in redesign · [afff973](https://github.com/AlexBarac7/CourseAttendance/commit/afff9736b54898ca7c3f775cfea56c144fbf61bc)
 
 Tool used: Codex with Playwright, Chromium and Vitest.
