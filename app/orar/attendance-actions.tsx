@@ -18,14 +18,6 @@ export function AttendanceActions({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
   const current = sessions.find((s) => s.active);
-  if (role === "student")
-    return current ? (
-      <p>
-        <Link className={styles.action} href={"/scaneaza?session=" + current.id}>
-          Înregistrează prezența
-        </Link>
-      </p>
-    ) : null;
   if (role !== "instructor") return null;
 
   async function start(data: FormData) {

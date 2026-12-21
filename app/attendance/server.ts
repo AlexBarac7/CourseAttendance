@@ -169,3 +169,30 @@ async function checkIn(db: PoolClient, id: string, user: string, body: Body) {
   await db.query("delete from private.attendance_limits where session_id=$1 and student_id=$2", [id, user]);
   return json({ status, checked_in_at: now }, 201);
 }
+
+export async function studentSessions() {
+  const account = await accountForRequest();
+  if (account instanceof Response) return account;
+  if (account.role !== "student") return forbidden();
+  try {
+    if (!process.env.DATABASE_URL) throw new Error("Missing database configuration");
+    pool ??= serverPool(process.env.DATABASE_URL, 5);
+    const { rows } = await pool.query(
+      `select s.id, m.id as meeting, c.name as course, g.name as subgroup,
+              s.expires_at, s.closed_at is null and s.expires_at > now() as active,
+              r.status, r.checked_in_at
+       from enrollments e
+       join meetings m using (course_id, group_id)
+       join courses c on c.id=m.course_id
+       join course_groups g on g.id=m.group_id
+       join attendance_sessions s on s.meeting_id=m.id
+       left join attendance_records r on r.session_id=s.id and r.student_id=e.student_id
+       where e.student_id=$1 and ((s.closed_at is null and s.expires_at>now()) or r.status is not null)
+       order by s.expires_at, s.id`,
+      [account.id],
+    );
+    return json({ sessions: rows });
+  } catch {
+    return json({ error: "Attendance unavailable" }, 503);
+  }
+}

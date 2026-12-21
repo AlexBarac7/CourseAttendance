@@ -313,3 +313,63 @@ test("the API stores on-time attendance and rejects malformed codes", async () =
     expect((await result.json()).status).toBe("present");
   });
 });
+
+test("student discovers a new session without selecting a course and sees closure automatically", async ({
+  page,
+}) => {
+  await setup(async (c) => {
+    const f = await fixture(c);
+    await page.setViewportSize({ width: 375, height: 720 });
+    await c.accounts.student.signIn(page);
+    await page.goto("/orar");
+    await expect(page.getByText("Nu ai sesiuni active.")).toBeVisible();
+    const { id } = await (await f.open()).json();
+    const panel = page.getByRole("region", { name: "Sesiuni active" });
+    await expect(panel.getByText("Demo lab · 31/1")).toBeVisible({ timeout: 8000 });
+    await expect(panel.getByRole("link")).toHaveAttribute("href", "/scaneaza?session=" + id);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await f.teacher.post("/api/attendance/" + id + "/close", { data: {} });
+    await expect(page.getByText("Nu ai sesiuni active.")).toBeVisible({ timeout: 8000 });
+  });
+});
+
+test("student sees saved attendance in the timetable and an explicit duplicate message on retry", async ({
+  page,
+}) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await c.accounts.student.signIn(page);
+    await page.goto("/orar");
+    await page.getByText("Demo lab", { exact: true }).click();
+    await page.getByText("31/1", { exact: true }).click();
+    const meetings = page.getByRole("region", { name: "Întâlniri" });
+    await expect(meetings.getByRole("link")).toBeVisible();
+    expect((await f.submit()).status()).toBe(201);
+    await expect(meetings.getByText(/Prezent cu întârziere/)).toBeVisible({ timeout: 8000 });
+    await expect(page.getByText("Înregistrează prezența")).toHaveCount(0);
+    await page.goto("/scaneaza?session=" + f.id);
+    await page.getByLabel("Cod de 6 cifre").fill(f.code);
+    await page.getByRole("button", { name: "Confirmă" }).click();
+    await expect(page.getByRole("status")).toContainText("Prezență deja înregistrată");
+    await f.teacher.post(f.path + "/close", { data: {} });
+    await page.goto("/orar");
+    await page.getByText("Demo lab", { exact: true }).click();
+    await page.getByText("31/1", { exact: true }).click();
+    await expect(meetings.getByText(/Prezent cu întârziere/)).toBeVisible();
+  });
+});
+
+test("student overview excludes unrelated groups and rejects other roles", async ({ request }) => {
+  await setup(
+    async (c) => {
+      await active(c);
+      const path = "/api/attendance/mine";
+      expect((await request.get(path)).status()).toBe(401);
+      expect((await c.accounts.instructor.api.get(path)).status()).toBe(403);
+      const response = await c.accounts.student.api.get(path);
+      expect(response.status()).toBe(200);
+      expect(await response.json()).toEqual({ sessions: [] });
+    },
+    { enrollStudent: false },
+  );
+});

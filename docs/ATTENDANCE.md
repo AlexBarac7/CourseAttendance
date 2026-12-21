@@ -11,12 +11,16 @@ Use the demo instructor in one and the linked demo student in the other.
 2. Keep the roster on the instructor device. Open **Proiectează QR** in a separate tab or
    window and share only that tab. The projection contains the QR, the six digit code and
    the countdown. Stop sharing before returning to the roster.
-3. In the student profile, select the same group in **Vezi orarul** after the session starts.
-   Reselect the group or reload if the timetable was already open. Choose **Înregistrează prezența**.
+3. In the student profile, open **Vezi orarul**. **Sesiuni active** lists sessions for all
+   enrolled groups. It updates every four seconds while visible and on return to the tab.
+   Choose **Înregistrează prezența** beside the course and group.
    Select **Scanează QR** and allow camera access, or type the six digits including any leading
    zeros and select **Confirmă**. Camera access needs HTTPS or a trusted local browser context.
    The scanner decodes frames locally. It does not send images to the server.
-4. The instructor panel refreshes every four seconds while active. Students without linked
+4. After check-in, the timetable shows **Prezent** or **Prezent cu întârziere** and the
+   recorded time. After closure, select the course and group to see the result under the
+   meeting. Repeating a submission returns **Prezență deja înregistrată**.
+   The instructor panel refreshes every four seconds while active. Students without linked
    accounts remain on the roster. A missing check-in is shown as unregistered.
    The count includes late students. Times use Europe/Bucharest.
 5. Select **Închide sesiunea** or let the deadline pass. Reopen the meeting in the timetable

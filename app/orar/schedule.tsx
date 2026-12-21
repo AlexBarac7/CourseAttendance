@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AttendanceActions, type Session } from "./attendance-actions";
+import { ActiveSessions, MeetingAttendance, useStudentSessions } from "./student-sessions";
 import styles from "./schedule.module.css";
 
 type Option = { id: string; name: string };
@@ -66,7 +67,8 @@ const localDateTime = new Intl.DateTimeFormat("ro-RO", {
   timeZone: "Europe/Bucharest",
 });
 
-export function Schedule() {
+export function Schedule({ student }: { student: boolean }) {
+  const sessions = useStudentSessions(student);
   const [course, setCourse] = useState("");
   const [group, setGroup] = useState("");
   const groupsUrl = course ? `/api/courses/${course}/groups` : null;
@@ -82,6 +84,7 @@ export function Schedule() {
 
   return (
     <>
+      {student && <ActiveSessions sessions={sessions} />}
       <div className={styles.pickers}>
         <section className={styles.card} aria-labelledby="course-heading">
           <h2 id="course-heading">Curs</h2>
@@ -115,8 +118,9 @@ export function Schedule() {
                       {Number.isFinite(start.getTime())
                         ? <time dateTime={starts_at}>{localDateTime.format(start)}</time>
                         : "Data întâlnirii nu este disponibilă."}
+                      {student ? <MeetingAttendance sessions={sessions?.filter(s => s.meeting === id) ?? []} /> :
                       <AttendanceActions meeting={id} role={meetings.role}
-                        sessions={meetings.sessions?.filter(session => session.meeting === id) ?? []} />
+                        sessions={meetings.sessions?.filter(session => session.meeting === id) ?? []} />}
                     </li>
                   );
                 })}
