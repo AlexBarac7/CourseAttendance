@@ -30,6 +30,11 @@ The repository contains a Next.js demo with Supabase Auth, scheduling, roster im
 
 ## Twist
 
+The [pilot data and limitations guide](FRAUD-DETECTION.md) records the owner's
+23 December 2026 preferences for H-03 and T-02, the limits of F-04 and X-04,
+and the proposed review and measurement approach for X-01, X-02 and DOD-03.
+Implementation, instructor confirmation and pilot measurements remain pending.
+
 | ID | Requirement | Status | Acceptance check | Code (file:line) | Test | Live or pilot evidence |
 |---|---|---|---|---|---|---|
 | X-01 | Provide a measurable signal for each cheating method identified in student interviews and estimate its false-positive rate from the pilot. Cover shared codes, account sharing and one device checking in for several students as applicable to the interview evidence. | TODO | Link each method to an interview answer, signal and test. In the pilot, record the number of eligible legitimate attempts that triggered the signal and the total observed eligible legitimate attempts. Report both counts and group controlled attempts separately. | — | — | — |

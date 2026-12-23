@@ -1,0 +1,11 @@
+# Fraud review
+
+## D-015 · Explain advisory scores in expandable instructor roster rows
+- **Status:** approved
+- **Date:** 2026-12-23
+- **Confirmed:** 2026-12-23
+- **Rule:** Use the score to prioritize instructor review. Give less weight to observations with plausible everyday explanations. Avoid counting correlated evidence twice. Missing optional inputs and refused permissions contribute zero. A signal or score never changes attendance automatically. Only an explicit instructor decision can change attendance following a review.
+- **Instructor view:** Keep every row collapsed by default in the [instructor roster](../../../app/prezenta/[id]/panel.tsx). Show the student's name, check-in time, attendance status and review score. Let the instructor expand and collapse each row independently. Show all authorized details for that student, including the attempt timeline, observations, points counted or excluded and why, possible legitimate explanations, limitations and available review history. Distinguish observed facts from interpretations. Viewing details leaves attendance unchanged.
+- **Why:** The instructor can scan the whole group and investigate individual cases. Two students may legitimately share a phone when one battery dies.
+- **Evidence:** Project owner approval and roster suggestion on 2026-12-23, [instructor interview, answer 10](../../../INTERVIEW.md#email-questions-and-answers) and [F-04 and X-02](../../REQUIREMENTS.md). See [#25](https://github.com/AlexBarac7/CourseAttendance/issues/25) for scoring, [#26](https://github.com/AlexBarac7/CourseAttendance/issues/26) for the instructor view and [Q-004](../OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect) for unresolved pilot permissions.
+- **Source:** user · confidence high

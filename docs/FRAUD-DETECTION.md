@@ -1,0 +1,115 @@
+# Attendance review and pilot data
+
+**Design complete for the synthetic demo, 23 December 2026.** The project owner
+agreed to the working choices below. Development can proceed with synthetic
+accounts and scenarios, starting with the [attempt journal in #19](https://github.com/AlexBarac7/CourseAttendance/issues/19).
+
+**Pilot review pending.** Keep [issue #18](https://github.com/AlexBarac7/CourseAttendance/issues/18)
+open through the [instructor walkthrough](#instructor-walkthrough). Record the
+instructor's feedback and confirm permitted inputs, visibility, consent,
+retention, deletion and the measurement plan in
+[Q-004](agents/OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect).
+Resolve institutional requirements before collecting real pilot data.
+
+The [online handler](../app/attendance/server.ts#L129) checks attendance and
+limits attempts. The [classifier](../app/attendance/code.ts#L20) is tested
+separately. The attempt journal, technical identifiers, location checks, review
+score and deletion process described below are planned work.
+
+## What each observation can tell the instructor
+
+The [student interviews](../INTERVIEW.md#student-interviews) describe forwarding
+a QR image, repeated scans, switching accounts and using a second phone or a
+private window. The [instructor](../INTERVIEW.md#email-questions-and-answers)
+asked for concrete reasons, times and repeated attempts.
+
+| Observation | Minimum useful information | Limits and legitimate explanations |
+|---|---|---|
+| Code age | Session, account, server time, outcome and matched generation when known. Keep the entered code and session secret out of the journal. | A match at N−2 alone is rejected under D-013. Network delay or slow typing can explain it. Valid matches take priority in a collision. A forwarded image can arrive within the accepted interval. |
+| Repeated attempts | Show the sequence of accepted, rejected, throttled and duplicate outcomes. | Typing errors and lost responses cause retries. The API can return an existing record without checking the submitted code again. A duplicate cannot establish a second successful scan. |
+| Shared browser profile | Derive a session-specific pseudonym on the server from a random browser cookie. Compare distinct accounts within one attendance session. | A borrowed phone can produce a match. Private windows, clearing cookies, different browsers or a second phone can hide a connection. A profile cannot identify the person holding the phone. |
+| Rapid confirmations | Compare server times for distinct accounts sharing a profile within one session, including the one-second boundary. | Server timing includes network and lock delays. Closely spaced requests do not establish how quickly someone switched accounts. Avoid counting the shared profile twice. |
+| Network context | Use a trusted server source to derive a session-specific pseudonym of a network prefix. Compare attempts for the same session and code generation. Do not retain raw IP addresses or prefixes in the journal. | Campus Wi-Fi, mobile data, VPNs and hotspots can give neighbors different prefixes. NAT can give many people the same public address. Prefix equality cannot measure distance. A difference alone contributes zero. |
+| Optional location | Explain the purpose before asking. On opt-in, use position and reported accuracy transiently. Keep only the campus classification or an unavailable result. Allow check-in without location. | Indoor readings can drift. If uncertainty overlaps the boundary, treat the result as inconclusive. Missing, refused or inconclusive readings contribute zero. A device in the area cannot establish who is holding it. |
+
+Two unresolved design limits matter for the pilot. Different prefix pseudonyms
+cannot establish that networks are *markedly* different. Two campus classifications
+cannot establish the distance between two devices either. For example, two
+students just across the campus boundary from one another could have opposite
+classifications. Keep these comparisons unresolved under F-04 rather than infer
+distance or retain more precise data without approval.
+
+## Review and access
+
+Follow [D-015](agents/decisions/fraud-review.md#d-015--explain-advisory-scores-in-expandable-instructor-roster-rows).
+The assigned instructor sees name, time, status and review score by default.
+Expanding a row reveals authorized observations, reasons, possible explanations
+and points included or excluded. Keep technical identifiers out of the display.
+The instructor alone decides whether to change attendance. No score, missing
+permission or review action such as expanding a row changes attendance.
+
+For example, two accounts checked in from one browser profile 75 seconds apart.
+One student may have borrowed the phone after a battery failure. If the instructor
+independently confirms both students were present, a shared-profile alert is a
+false positive. Both check-ins remain valid. The interval alone cannot resolve it.
+
+The owner favors showing students their own attendance and official decisions
+affecting them. Confirm visibility of flags, notes and outcomes with the instructor
+before enabling review access. Numerical weights and priority bands remain provisional.
+
+## Instructor walkthrough
+
+The owner wants the instructor to try a working example before settling the
+pilot settings. Use a local session with synthetic accounts and no real device,
+network or location data. Ask the instructor to take attendance as usual and
+decide which rows, if any, need a closer look.
+
+| Demo case | What to observe |
+|---|---|
+| An ordinary check-in followed by a retry from a second tab | Can the instructor confirm one presence without opening the details? |
+| A code two windows old followed by a valid submission | Can the instructor distinguish the rejected attempt from the saved attendance and recognize a possible delay? |
+| Two students sharing a phone after a battery failure | Can the instructor see the timing, verify both students are present and record a false positive without changing attendance? |
+
+Ask what took too long, which details helped and what was missing. Record actual
+feedback separately from these scenarios. Synthetic cases cannot establish pilot
+false-positive rates or authorize collection of student data.
+
+## Retention and deletion
+
+| Data | Owner's preferred lifetime | Limit or follow-up |
+|---|---|---|
+| Technical attempts, browser and network pseudonyms, location results and individual signal evidence | Automatically delete 30 days after the attendance session closes. | Reviews after deletion cannot reconstruct the technical timeline. Derive the deadline from effective closure, including automatic expiry when the stored closing time is still empty. |
+| Review decision and necessary justification | Keep until the end of the semester, subject to institutional confirmation. | A later appeal may need a record. Confirm the semester cutoff and applicable rules. Avoid copying technical identifiers or private explanations into notes. |
+| Academic attendance records | Follow the university's academic retention policy. | The period is still unknown. Deleting technical evidence must preserve attendance and its academic history. |
+| Anonymous pilot statistics | Keep for project evaluation. | Small groups or rare combinations can reveal individuals. Combine or omit identifying breakdowns before reporting. |
+
+Thirty days gives the instructor time to clarify a case at a later lab. It also
+keeps linkable data available throughout that period. Treat account-linked
+pseudonyms as personal data. The period is a project choice subject to review
+under the [GDPR, especially Articles 4 and 5](https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng/).
+
+Before the pilot, confirm the permitted purposes, legal basis, participant notice,
+optional consent process, browser cookie lifetime, trusted network source, prefix
+sizes, campus boundary and accuracy criteria. Check deletion in logs, backups and
+restored copies separately. The existing [rate-limit counters and session secrets](ATTENDANCE.md#integrity-and-timing)
+have their own lifecycle. The proposed journal policy does not remove them.
+
+## Proposed false-positive measurement
+
+For each signal, count eligible legitimate attempts that triggered it divided by
+all eligible legitimate attempts, including those without an alert. Confirm
+legitimacy independently with the instructor. Count each attempt once per signal
+even if multiple peers match. Keep controlled trials and unresolved cases separate.
+
+| Signal | Proposed eligible legitimate attempts |
+|---|---|
+| N−2 match | Attempts for which the code was actually evaluated, including legitimate rejected attempts. |
+| Repeated failures | Evaluated submissions with sufficient attempt history to apply the agreed rule. Exclude automatic retries that returned an existing result. |
+| Shared profile | First accepted check-ins per account in a session with a usable browser pseudonym and another account available for comparison. |
+| Rapid confirmations | The shared-profile comparison population with usable server times for both accounts. Include intervals longer than one second. |
+| Network or location differences | Check-ins with another account in the same session and generation, usable inputs and an approved comparison rule for that signal. |
+| Outside campus | Voluntary readings precise enough to classify as inside or outside. |
+
+Report the numerator, denominator and excluded cases for each rule. With no
+eligible attempts, report the rate as unavailable. Confirm these definitions
+before the pilot. No measured rates are available yet.
