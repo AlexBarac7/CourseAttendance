@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { PoolClient } from "pg";
 import { accountForRequest, forbidden, isId, json, readBody } from "../api/courses/access";
 import { serverPool } from "../api/database";
-import { arrival, codeAt, rotation, validCode } from "./code";
+import { arrival, classifyCode, codeAt, rotation } from "./code";
 
 let pool: ReturnType<typeof serverPool> | undefined;
 const closed = () => json({ error: "Session closed" }, 410);
@@ -132,7 +132,7 @@ async function checkIn(db: PoolClient, id: string, user: string, body: Body) {
   const {
     rows: [s],
   } = await db.query(
-    `select s.secret,s.closed_at,s.expires_at,m.starts_at
+    `select s.secret,s.closed_at,s.expires_at,s.closed_at < s.expires_at as manually_closed,m.starts_at
     from attendance_sessions s join meetings m on m.id=s.meeting_id
     join enrollments e using(course_id,group_id)
     where s.id=$1 and e.student_id=$2 for share of s,e,m`,
@@ -144,11 +144,38 @@ async function checkIn(db: PoolClient, id: string, user: string, body: Body) {
     "select status,checked_in_at from attendance_records where session_id=$1 and student_id=$2",
     [id, user],
   );
-  if (prior.rowCount) return json(prior.rows[0]);
   const {
     rows: [{ now }],
-  } = await db.query("select clock_timestamp() as now");
-  if (s.closed_at || now >= s.expires_at) return closed();
+  } = await db.query<{ now: Date }>("select clock_timestamp() as now");
+
+  // The per-student advisory lock also serializes the bounded journal writes.
+  async function recordAttempt(
+    outcome: string,
+    classification: ReturnType<typeof classifyCode> | null = null,
+    matchedWindow: number | null = null,
+    since: Date | null = null,
+  ) {
+    await db.query(
+      `insert into private.attendance_attempts
+       (session_id,student_id,received_at,outcome,code_classification,matched_window)
+       select $1,$2,$3,$4,$5,$6
+       where $7::timestamptz is null or not exists (
+         select 1 from private.attendance_attempts
+         where session_id=$1 and student_id=$2 and outcome=$4 and received_at >= $7
+       )`,
+      [id, user, now, outcome, classification, matchedWindow, since],
+    );
+  }
+
+  const recent = new Date(now.getTime() - 60_000);
+  if (prior.rowCount) {
+    await recordAttempt("duplicate", null, null, recent);
+    return json(prior.rows[0]);
+  }
+  if (s.closed_at || now >= s.expires_at) {
+    await recordAttempt(s.manually_closed ? "session_closed" : "session_expired", null, null, recent);
+    return closed();
+  }
   const {
     rows: [limit],
   } = await db.query(
@@ -156,17 +183,32 @@ async function checkIn(db: PoolClient, id: string, user: string, body: Body) {
     on conflict(session_id,student_id) do update set
     attempts=case when l.window_start <= $3::timestamptz-interval '60 seconds' then 1 else l.attempts+1 end,
     window_start=case when l.window_start <= $3::timestamptz-interval '60 seconds' then $3 else l.window_start end
-    returning attempts`,
+    returning attempts, window_start`,
     [id, user, now],
   );
-  if (limit.attempts > 5) return json({ error: "Too many attempts" }, 429);
-  if (!validCode(s.secret, body.code, now.getTime())) return invalid();
+  if (limit.attempts > 5) {
+    await recordAttempt("rate_limited", null, null, limit.window_start);
+    return json({ error: "Too many attempts" }, 429);
+  }
+
+  const classification = classifyCode(s.secret, body.code, now.getTime());
+  if (classification === "invalid") {
+    await recordAttempt("invalid_code", classification);
+    return invalid();
+  }
+  const offsets = { current: 0, previous: -1, next: 1, stale: -2 };
+  const matchedWindow = Math.floor(now.getTime() / rotation) + offsets[classification];
+  if (classification === "stale") {
+    await recordAttempt("stale_code", classification, matchedWindow);
+    return invalid();
+  }
   const status = arrival(s.starts_at.getTime(), now.getTime());
   await db.query(
     "insert into attendance_records(session_id,student_id,checked_in_at,status) values($1,$2,$3,$4)",
     [id, user, now, status],
   );
   await db.query("delete from private.attendance_limits where session_id=$1 and student_id=$2", [id, user]);
+  await recordAttempt("accepted", classification, matchedWindow);
   return json({ status, checked_in_at: now }, 201);
 }
 

@@ -161,6 +161,9 @@ test("race between closing and checking in has a consistent order", async () => 
       [f.id],
     );
     expect(rows.rows).toEqual(result.status() === 201 ? [{ ordered: true }] : []);
+    expect((await journal(c, f.id)).map(r => r.outcome)).toEqual([
+      result.status() === 201 ? "accepted" : "session_closed",
+    ]);
   });
 });
 
@@ -437,5 +440,169 @@ test("history updates after check-in and keeps the entry after closure", async (
     await page.reload();
     await history.locator("summary").click({ timeout: 5000 });
     await expect(history.getByRole("listitem")).toContainText("Prezent cu întârziere");
+  });
+});
+
+async function journal(c: Course, id: string) {
+  return (await c.db.query(
+    `select outcome, code_classification, matched_window, received_at
+     from private.attendance_attempts where session_id=$1 and student_id=$2 order by received_at, id`,
+    [id, c.accounts.student.id],
+  )).rows;
+}
+
+test("journal records classified code attempts and caps concurrent throttling per limit window", async () => {
+  await setup(async (c) => {
+    const { codeAt, rotation, classifyCode } = await import("../app/attendance/code");
+    const f = await active(c);
+    const { rows: [{ secret }] } = await c.db.query(
+      "select secret from attendance_sessions where id=$1", [f.id],
+    );
+    // Choose a window with enough time left to submit the stale code.
+    if (Date.now() % rotation > 7000) await new Promise(resolve => setTimeout(resolve, 3100));
+    const time = Date.now();
+    const stale = codeAt(secret, time - 2 * rotation);
+    expect(classifyCode(secret, stale, time)).toBe("stale");
+    const rejected = await f.submit(stale);
+    expect(rejected.status()).toBe(400);
+    expect(await rejected.json()).toEqual({ error: "Invalid input" });
+    const nearby = [-3, -2, -1, 0, 1, 2, 3].map(offset => codeAt(secret, time + offset * rotation));
+    const wrong = ["000000", "111111", "222222", "333333", "444444", "555555", "666666", "777777"]
+      .find(code => !nearby.includes(code))!;
+    for (let i = 0; i < 4; i++) expect((await f.submit(wrong)).status()).toBe(400);
+    const burst = await Promise.all(Array.from({ length: 10 }, () => f.submit(wrong)));
+    for (const response of burst) {
+      expect(response.status()).toBe(429);
+      expect(await response.json()).toEqual({ error: "Too many attempts" });
+    }
+    const rows = await journal(c, f.id);
+    expect(rows.map(r => [r.outcome, r.code_classification, r.matched_window])).toEqual([
+      ["stale_code", "stale", String(Math.floor(time / rotation) - 2)],
+      ...Array(4).fill(["invalid_code", "invalid", null]),
+      ["rate_limited", null, null],
+    ]);
+    // Simulate elapsed time for both the limiter and its journal entries.
+    await c.db.query(
+      "update private.attendance_attempts set received_at=received_at-interval '61 seconds' where session_id=$1",
+      [f.id],
+    );
+    await c.db.query(
+      "update private.attendance_limits set window_start=window_start-interval '61 seconds' where session_id=$1",
+      [f.id],
+    );
+    for (let i = 0; i < 5; i++) expect((await f.submit(wrong)).status()).toBe(400);
+    expect((await f.submit(wrong)).status()).toBe(429);
+    expect((await journal(c, f.id)).filter(r => r.outcome === "rate_limited")).toHaveLength(2);
+    expect((await c.db.query("select 1 from attendance_records where session_id=$1", [f.id])).rowCount).toBe(0);
+  });
+});
+
+test("accepted journal generations agree with the code and duplicate requests keep the original response", async () => {
+  await setup(async (c) => {
+    const { codeAt, rotation } = await import("../app/attendance/code");
+    for (const [offset, classification] of [[-1, "previous"], [0, "current"], [1, "next"]] as const) {
+      const f = await active(c);
+      const { rows: [{ secret }] } = await c.db.query(
+        "select secret from attendance_sessions where id=$1", [f.id],
+      );
+      if (Date.now() % rotation > 7000) await new Promise(resolve => setTimeout(resolve, 3100));
+      const time = Date.now();
+      const code = codeAt(secret, time + offset * rotation);
+      const responses = await Promise.all(Array.from({ length: 8 }, () => f.submit(code)));
+      expect(responses.filter(r => r.status() === 201)).toHaveLength(1);
+      expect(responses.filter(r => r.status() === 200)).toHaveLength(7);
+      const original = await responses.find(r => r.status() === 201)!.json();
+      for (const response of responses.filter(r => r.status() === 200)) expect(await response.json()).toEqual(original);
+      const rows = await journal(c, f.id);
+      expect(rows).toEqual([
+        { outcome: "accepted", code_classification: classification,
+          matched_window: String(Math.floor(time / rotation) + offset),
+          received_at: new Date(original.checked_in_at) },
+        { outcome: "duplicate", code_classification: null, matched_window: null, received_at: expect.any(Date) },
+      ]);
+      await f.teacher.post(f.path + "/close", { data: {} });
+      expect(await (await f.submit(code)).json()).toEqual(original);
+      expect(await journal(c, f.id)).toHaveLength(2);
+      await c.db.query(
+        "update private.attendance_attempts set received_at=clock_timestamp()-interval '61 seconds' where session_id=$1 and outcome='duplicate'",
+        [f.id],
+      );
+      expect(await (await f.submit(code)).json()).toEqual(original);
+      expect((await journal(c, f.id)).filter(r => r.outcome === "duplicate")).toHaveLength(2);
+    }
+  });
+});
+
+test("journal distinguishes closure from expiry and bounds repeated closed-session requests", async () => {
+  await setup(async (c) => {
+    for (const kind of ["session_closed", "session_expired", "stored_expiry"]) {
+      const f = await active(c);
+      if (kind === "session_closed") {
+        await f.teacher.post(f.path + "/close", { data: {} });
+      } else {
+        await c.db.query(
+          "update attendance_sessions set opened_at=opened_at-interval '1 hour',expires_at=expires_at-interval '1 hour' where id=$1",
+          [f.id],
+        );
+        if (kind === "stored_expiry") await f.teacher.post(f.path + "/close", { data: {} });
+      }
+      const responses = await Promise.all(Array.from({ length: 8 }, () => f.submit()));
+      for (const response of responses) {
+        expect(response.status()).toBe(410);
+        expect(await response.json()).toEqual({ error: "Session closed" });
+      }
+      const outcome = kind === "stored_expiry" ? "session_expired" : kind;
+      expect(await journal(c, f.id)).toEqual([
+        { outcome, code_classification: null, matched_window: null, received_at: expect.any(Date) },
+      ]);
+      await c.db.query(
+        "update private.attendance_attempts set received_at=clock_timestamp()-interval '61 seconds' where session_id=$1",
+        [f.id],
+      );
+      expect((await f.submit()).status()).toBe(410);
+      expect(await journal(c, f.id)).toHaveLength(2);
+      expect((await c.db.query("select 1 from attendance_records where session_id=$1", [f.id])).rowCount).toBe(0);
+    }
+  });
+});
+
+test("unauthorized and malformed check-ins leave no journal entries or rate limit rows", async ({ request }) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    const endpoint = f.path + "/check-in";
+    expect((await request.post(endpoint, { data: { code: f.code } })).status()).toBe(401);
+    expect((await f.teacher.post(endpoint, { data: { code: f.code } })).status()).toBe(403);
+    expect((await f.student.post(endpoint, {
+      data: { code: f.code }, headers: { Origin: "https://other.invalid" },
+    })).status()).toBe(403);
+    expect((await f.submit("bad")).status()).toBe(400);
+    expect((await f.student.post("/api/attendance/" + randomUUID() + "/check-in", { data: { code: f.code } })).status()).toBe(403);
+    await c.db.query("delete from enrollments where group_id=$1", [c.group]);
+    expect((await f.submit()).status()).toBe(403);
+    expect(await journal(c, f.id)).toEqual([]);
+    expect((await c.db.query("select 1 from private.attendance_limits where session_id=$1", [f.id])).rowCount).toBe(0);
+  });
+});
+
+test("journal failure rolls back the accepted attendance and rate limit transaction", async () => {
+  await setup(async (c) => {
+    const f = await active(c);
+    const name = "test_attempt_failure_" + randomUUID().replaceAll("-", "");
+    // Restrict the fault to this synthetic session so parallel tests remain independent.
+    await c.db.query(`alter table private.attendance_attempts add constraint ${name}
+      check (session_id <> '${f.id}'::uuid) not valid`);
+    try {
+      const result = await f.submit();
+      expect(result.status()).toBe(503);
+      expect(await result.json()).toEqual({ error: "Attendance unavailable" });
+      expect(await journal(c, f.id)).toEqual([]);
+      expect((await c.db.query("select 1 from attendance_records where session_id=$1", [f.id])).rowCount).toBe(0);
+      expect((await c.db.query("select 1 from private.attendance_limits where session_id=$1", [f.id])).rowCount).toBe(0);
+    } finally {
+      await c.db.query(`alter table private.attendance_attempts drop constraint ${name}`);
+    }
+    const { code } = await (await f.teacher.get(f.path + "/code")).json();
+    expect((await f.submit(code)).status()).toBe(201);
+    expect((await journal(c, f.id)).map(r => r.outcome)).toEqual(["accepted"]);
   });
 });
