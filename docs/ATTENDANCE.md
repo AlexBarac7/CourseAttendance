@@ -92,6 +92,38 @@ On 21 December 2026 the project owner confirmed that the hosted application acce
 a QR check-in scanned with a physical phone. Classroom latency, university identity, installation, offline
 operation and pilot evidence remain outstanding.
 
+### Local verification for issue 17
+
+On 23 December 2026 the project owner tested Demo Networks Lab, group 31/1,
+with synthetic instructor and student accounts on local Next.js and Supabase.
+The working tree on `feat/classify-attendance-codes` included the uncommitted
+[issue #17](https://github.com/AlexBarac7/CourseAttendance/issues/17) changes on top of `da7aa40`.
+
+| Manual check | Observed result |
+|---|---|
+| Projection and manual entry | The projected code rotated and displayed six digits. The student input stopped at six digits. |
+| Code age | The previous window's code (N−1) worked. A code from two rotations earlier (N−2) was rejected. |
+| Attempt limit | The sixth attempt was blocked. After one minute the student could check in successfully. |
+| Same student in two tabs | One submission registered attendance. The other showed “Prezență deja înregistrată” and the count stayed at one. |
+| Session expiry | Submitting the last displayed code after expiry produced a session expiry message. |
+| Both views | The instructor roster and the student's attendance view updated after check-in. |
+
+The [check-in handler](../app/attendance/server.ts#L163) still calls `validCode()`.
+The manual checks exercised that flow. They did not expose a classification or
+measure request timing under load.
+
+Separately, `npm test` passed all 41 [Vitest cases](../tests/attendance-code.test.ts)
+locally, including 19 existing cases and 22 new ones. The new tests cover
+`classifyCode()` at millisecond boundaries, leading zeros, malformed input and
+all six simulated pairs of matching windows. The N+2, N−3 and arbitrary numeric
+fixtures explicitly exclude matches in the four windows under test.
+
+[The classifier](../app/attendance/code.ts#L20) prefers `current`, then `previous`,
+then `next` when multiple windows match. It returns `stale` only when N−2 matches
+and no accepted window does. A stale match alone cannot establish fraud.
+Malformed or unmatched codes return `invalid`. Instructor alerts and pilot
+measurements remain pending.
+
 ### Local load evidence, 21 December 2026
 
 On the uncommitted attendance changes based on `2b2b948`, k6 v1.4.2 sent 200

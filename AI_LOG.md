@@ -3,6 +3,16 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-23 · Rotating code classification and local checks for [issue #17](https://github.com/AlexBarac7/CourseAttendance/issues/17)
+
+Tool used: Codex with Vitest, GitHub CLI and Supabase CLI. Codex drafted this entry from my instructions and reported observations.
+
+What I asked for (briefly): Review the attendance flow and split fraud detection into [small tasks](https://github.com/AlexBarac7/CourseAttendance/issues/29). For the first task, classify rotating codes without changing which codes the API accepts.
+
+What I received: Codex wrote the tests first and added [classifyCode()](app/attendance/code.ts#L20) separately from the existing validator. All 19 existing and 22 new [unit tests](tests/attendance-code.test.ts) passed. Codex also set up two local test accounts for Demo Networks Lab and provided a manual checklist.
+
+What I did with it: I required valid windows to take priority in collisions and deterministic examples for unmatched codes. I clarified that a match two generations back cannot prove fraud. I tested the existing check-in flow locally. The previous code worked and the code from two rotations earlier failed. After the sixth attempt was blocked, I could check in again after a minute. Two tabs produced one attendance entry and a duplicate message. I also checked rotation, the six-digit input limit, expiry and updates in both views. [Local results and limits](docs/ATTENDANCE.md#local-verification-for-issue-17)
+
 ## 2026-12-23 · Production automation for [issue #6](https://github.com/AlexBarac7/CourseAttendance/issues/6)
 
 Tool used: Codex with GitHub CLI, Supabase CLI, Vitest and Playwright.
