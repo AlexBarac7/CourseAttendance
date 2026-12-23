@@ -19,8 +19,14 @@ test("the public page links to the login form", async ({ page }) => {
   await expect(page.getByRole("link", { name: "Acasă" })).toHaveAttribute("href", "/");
 });
 
-test("the protected API rejects requests without a session", async ({ request }) => {
-  const response = await request.get("/api/session");
+test("login is publicly reachable", { tag: "@production" }, async ({ request, baseURL }) => {
+  if (process.env.SMOKE_BASE_URL) expect(new URL(baseURL!).protocol).toBe("https:");
+  const response = await request.get("/login", { maxRedirects: 0 });
+  expect(response.status()).toBe(200);
+});
+
+test("the protected API rejects requests without a session", { tag: "@production" }, async ({ request }) => {
+  const response = await request.get("/api/session", { maxRedirects: 0 });
   expect(response.status()).toBe(401);
   expect(response.headers()["cache-control"]).toContain("no-store");
 });
@@ -66,8 +72,8 @@ test("an admin-created account signs in and signs out", async ({ page, context }
   expect((await page.request.get("/api/session")).status()).toBe(401);
 });
 
-test("health queries PostgreSQL", async ({ request }) => {
-  const response = await request.get("/api/health");
+test("health queries PostgreSQL", { tag: "@production" }, async ({ request }) => {
+  const response = await request.get("/api/health", { maxRedirects: 0 });
   expect(response.status()).toBe(200);
   expect(response.headers()["cache-control"]).toContain("no-store");
   expect(await response.json()).toEqual({ status: "ok" });

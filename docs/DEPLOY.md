@@ -12,17 +12,11 @@ Auth Users, create a synthetic email and password account and confirm it as
 an administrator. Keep the demo credentials in the owner's password manager
 or the approved submission channel.
 
-The first hosted demo used the project's Auth endpoint and a PostgreSQL health
-query. The timetable also needs the [course scheduling migration](../supabase/migrations/20261211110817_course_scheduling.sql).
-Apply it to the hosted database before deploying the timetable. Assign the
-synthetic Auth account the `student` role in `account_roles` and enroll it in a
-demo group with scheduled meetings.
-
-The instructor import also requires the [roster import migration](../supabase/migrations/20261211122749_excel_roster_import.sql).
-Apply it before publishing the import page. To try the import on the hosted
-demo, create a confirmed synthetic Auth account with the `instructor` role and
-assign it to a demo course with groups 31/1 and 31/2. Production migration and
-deployment automation are tracked in [issue #6](https://github.com/AlexBarac7/CourseAttendance/issues/6).
+The workflow applies [versioned migrations](../supabase/migrations/) for
+scheduling, roster import and attendance. For the timetable demo, assign the
+synthetic user the student role and enroll it in a scheduled group. For the
+import demo, assign a confirmed instructor account to a course with groups
+31/1 and 31/2.
 
 ## Configure Vercel
 
@@ -44,17 +38,58 @@ session validation. Account creation stays in the Supabase admin interface.
 The verifier receives the demo credentials separately from the Vercel runtime.
 [Supabase Connect guide](https://supabase.com/docs/guides/database/connecting-to-postgres)
 
-From the checkout, run `vercel deploy --prod --project courseattendance` in
-the project's Vercel scope after deployment approval. Wait for the deployment
-to become Ready and copy its public HTTPS alias. Set that alias as the site
-URL in Supabase Auth.
+Set the Supabase Auth site URL to https://courseattendance.vercel.app.
+
+## Production from main
+
+Before merging, configure these [Actions secrets](https://github.com/AlexBarac7/CourseAttendance/settings/secrets/actions).
+
+| Name | Source |
+|---|---|
+| SUPABASE_PROJECT_REF | CourseAttendance project reference |
+| SUPABASE_ACCESS_TOKEN | Scoped token for CourseAttendance with Read only for Project settings, Connection pooling and Production branches, and Read and write for Database |
+| VERCEL_ORG_ID, VERCEL_PROJECT_ID | orgId and projectId from the linked Vercel project |
+| VERCEL_TOKEN | Vercel token authorized to deploy the project |
+
+After an approved merge, the [production job](../.github/workflows/ci.yml)
+waits for ledger and demo checks. It serializes releases and checks the SHA
+against main before running Supabase CLI. It applies pending migrations in
+order, then deploys the checkout with Vercel CLI and checks the public URL.
+[Git settings](../vercel.json) disable the parallel Git deployment for main.
+Other branches retain preview deployments.
+
+If a migration fails, inspect the remote history and resolve the discrepancy
+before retrying. Keep migrations compatible with the previous app because
+a failed deployment can leave it serving the updated database. If smoke tests
+fail, inspect the active deployment and restore the previous compatible
+deployment if needed. Retry the failed job only while its SHA is current.
 
 ## Verify over HTTPS
+
+Run the three public checks from a checkout with npm dependencies installed.
+
+```bash
+SMOKE_BASE_URL=https://courseattendance.vercel.app npx playwright test tests/demo.spec.ts --grep @production
+```
+
+Expect 200 from /login and /api/health with a successful PostgreSQL query,
+and 401 from /api/session without cookies. Redirects fail these checks.
+
+On 2026-12-23 the three checks passed against the existing public site.
+The remote migration history matched all three local versions, including
+20261211110817 from issue #5. A production dry run reported zero pending
+migrations. The first automated release is pending. Record its Actions link,
+commit SHA, migration result and Vercel deployment here after comparing the
+active deployment with the workflow SHA. With the developer laptop powered
+off, open the login and health URLs from a phone on mobile data and record
+the result.
+
+## Optional authenticated checks
 
 Run the browser checks from the same checkout with the deployed HTTPS origin
 in `SMOKE_BASE_URL` and the privately supplied credentials in `DEMO_EMAIL`
 and `DEMO_PASSWORD`. Install Chromium with `npx playwright install chromium`
-and run `npx playwright test`.
+and run `npx playwright test tests/demo.spec.ts`.
 
 The suite checks the public page and login form, invalid credentials, demo
 sign-in and sign-out, session cookie flags, HTTP 401 without a session and

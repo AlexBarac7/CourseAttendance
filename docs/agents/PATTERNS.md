@@ -12,6 +12,7 @@
 - PATTERN-004 · Gate application startup on migrations · candidate
 - PATTERN-005 · Coordinate concurrent attendance writes and closure · candidate
 - PATTERN-006 · Keep navigation separate from access enforcement · candidate
+- PATTERN-007 · Serialize production migrations and deployment · candidate
 
 ## PATTERN-001 · Verify database health with a bounded query
 - **Status:** candidate
@@ -54,3 +55,10 @@
 - **How:** Read the role on the server for presentation, pass it to the shared shell and keep authorization in the existing server handlers and database policies. Mount the shell only on pages that need it.
 - **Why:** The projection can omit navigation entirely while protected requests retain their checks.
 - **Example:** [Timetable](../../app/orar/page.tsx) and [shared shell](../../app/components/layout/app-shell.tsx).
+
+## PATTERN-007 · Serialize production migrations and deployment
+- **Status:** candidate
+- **When:** An application release depends on hosted database migrations.
+- **How:** Wait for CI, serialize production jobs, check the current branch revision, apply pending migrations, deploy that checkout and test public endpoints.
+- **Why:** An older retry could replace a newer release or publish code before its schema is ready.
+- **Example:** [Production job](../../.github/workflows/ci.yml) and [public checks](../../tests/demo.spec.ts).
