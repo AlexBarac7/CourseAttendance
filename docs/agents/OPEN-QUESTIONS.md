@@ -12,7 +12,7 @@
 - Q-001 · Which course, instructor and three meetings will be used for the pilot?
 - Q-002 · Which stack and production hosting will the project use? · _answered_
 - Q-003 · Which attendance rules, approvals and export format apply to the real course? · _investigating_
-- Q-004 · Which fraud signals and data can the pilot collect?
+- Q-004 · Which fraud signals and data can the pilot collect? · _investigating_
 - Q-005 · What should student check-in do while the instructor is offline?
 - Q-006 · Which university identity provider can the pilot use?
 - Q-007 · What Excel roster layout will the pilot import? · _answered_
@@ -45,10 +45,15 @@
 - **Remaining reporting questions:** Confirm the workbook layout and whether a template is required. Obtain the instructor's acceptance of a sample Excel export under DOD-04.
 
 ## Q-004 · Which fraud signals and data can the pilot collect?
-- **Status:** open
+- **Status:** investigating
 - **Blocks:** Threshold validation, device fingerprinting, optional geolocation and the false-positive measurement plan.
 - **Who answers:** Project owner and instructor, informed by student interviews
 - **Context:** The instructor requested attempt times, repeated attempts, review notes and student history. Rotation is settled in D-013. Confirm which attempt data may be retained and who can see flags, notes and outcomes, including what the student may see. See [email answer 10 and the instructor's suggestions](../../INTERVIEW.md#email-questions-and-answers).
+- **Owner input (2026-12-23):** [D-015](decisions/fraud-review.md#d-015--explain-advisory-scores-in-expandable-instructor-roster-rows) records the approved scoring principles and expandable roster. The owner wants instructors to be able to record false positives. Numerical weights and priority bands remain experimental pending [issue #25](https://github.com/AlexBarac7/CourseAttendance/issues/25) and pilot measurements.
+- **Example for review:** If authorized, the expanded row could show that two accounts used the same browser profile 75 seconds apart. A student may have borrowed a phone after their battery died. The observation alone cannot identify who held the phone. Keep raw identifiers out of the explanation.
+- **Owner preferences (2026-12-23):** Use session-specific browser and network prefix pseudonyms and optional location classification. Automatically delete technical evidence 30 days after session closure. Keep review decisions and necessary reasons until semester end, academic attendance under university policy and anonymous statistics for project evaluation. See [retention and limitations](../FRAUD-DETECTION.md#retention-and-deletion).
+- **Review sequence (2026-12-23):** The owner confirmed the design stage of #18 is complete for synthetic development. Build the [attempt journal](https://github.com/AlexBarac7/CourseAttendance/issues/19) first, then demonstrate the working review flow using [synthetic cases](../FRAUD-DETECTION.md#instructor-walkthrough). Keep #18 open for instructor feedback and pilot permissions.
+- **Still to confirm for [issue #18](https://github.com/AlexBarac7/CourseAttendance/issues/18):** Review permitted inputs, access, consent, deletion and backup handling with the instructor and university. Confirm the [eligible legitimate attempts](../FRAUD-DETECTION.md#proposed-false-positive-measurement) with the instructor. Prefix differences and campus classifications alone cannot establish distance. Define defensible comparisons before enabling those signals. Owner preferences alone do not authorize pilot data collection.
 
 ## Q-005 · What should student check-in do while the instructor is offline?
 - **Status:** open

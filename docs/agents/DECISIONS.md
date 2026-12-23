@@ -21,6 +21,9 @@
 - D-013 · Online attendance sessions and rotating codes
 - D-014 · Academic Modern interface with Midnight Indigo
 
+### [Fraud review](decisions/fraud-review.md)
+- D-015 · Explain advisory scores in expandable instructor roster rows
+
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
 - **Date:** 2026-12-07
