@@ -9,9 +9,9 @@ Tool used: Codex with GitHub CLI, Supabase CLI, Vitest and Playwright.
 
 What I asked for (briefly): Check what was missing from issue #6 and automate production migrations, deployment and HTTPS checks before the pilot.
 
-What I received: Codex added a [production job](.github/workflows/ci.yml) and [verification instructions](docs/DEPLOY.md). It configured the three project identifiers in GitHub Secrets. The hosted database matched all three migrations and a dry run found no pending changes. All three public checks passed against the existing site. Lint, build, 19 unit tests and ledger checks passed. Codex confirmed that all five secret names match the workflow. Token permissions and the first automated deployment still need verification after an approved merge, followed by a check with the laptop off.
+What I received: Codex added a [production job](.github/workflows/ci.yml) and [verification instructions](docs/DEPLOY.md). It configured the three project identifiers in GitHub Secrets. The hosted database matched all three migrations and a dry run found no pending changes. All three public checks passed against the existing site. Lint, build, 19 unit tests and ledger checks passed. Codex confirmed that all five secret names match the workflow. After PR #15 merged, [GitHub Actions run 51293936578](https://github.com/AlexBarac7/CourseAttendance/actions/runs/51293936578) passed on `2ddd05e`. Supabase reported zero pending migrations. Vercel served that revision and all three HTTPS checks passed from GitHub Actions.
 
-What I did with it: I approved the implementation plan, added both access tokens to GitHub Actions and asked Codex to record the work here.
+What I did with it: I approved the plan, added both access tokens to GitHub Actions and authorized the merge and production deployment after CI passed. With my laptop off, I used mobile data on my phone and saw the timetable and attendance records. Health returned `ok` and the session endpoint confirmed I was signed in.
 
 ## 2026-12-21 · Authenticated workspace and sidebar refinements
 

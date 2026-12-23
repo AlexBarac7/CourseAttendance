@@ -75,14 +75,25 @@ SMOKE_BASE_URL=https://courseattendance.vercel.app npx playwright test tests/dem
 Expect 200 from /login and /api/health with a successful PostgreSQL query,
 and 401 from /api/session without cookies. Redirects fail these checks.
 
-On 2026-12-23 the three checks passed against the existing public site.
-The remote migration history matched all three local versions, including
-20261211110817 from issue #5. A production dry run reported zero pending
-migrations. The first automated release is pending. Record its Actions link,
-commit SHA, migration result and Vercel deployment here after comparing the
-active deployment with the workflow SHA. With the developer laptop powered
-off, open the login and health URLs from a phone on mobile data and record
-the result.
+## Production verification on 2026-12-23
+
+After [PR #15](https://github.com/AlexBarac7/CourseAttendance/pull/15),
+[GitHub Actions run 51293936578](https://github.com/AlexBarac7/CourseAttendance/actions/runs/51293936578) passed on
+`2ddd05ea6b1da17d839caf67e6f82e66a1942fcb`. CI applied all three migrations
+to local Supabase and passed 48 Playwright tests. Before the merge, the
+hosted history matched all three versions, including 20261211110817 from
+issue #5. The production job reported `Remote database is up to date.`
+This run verified the case with zero pending migrations.
+
+The [Vercel deployment](https://vercel.com/alex-374c/courseattendance/AwTCUL1N1AXzUEtkAz6wZMmpybcM)
+was READY on the public domain with the same commit SHA. All three public
+checks passed from the GitHub runner in 2.1 seconds.
+
+On 2026-12-23 the project owner verified the public site on a phone using
+mobile data with the developer laptop powered off. The timetable and
+attendance records loaded, `/api/health` returned `{"status":"ok"}` and
+`/api/session` returned `{"authenticated":true}`. The GitHub runner separately
+verified HTTP 401 without a session.
 
 ## Optional authenticated checks
 
