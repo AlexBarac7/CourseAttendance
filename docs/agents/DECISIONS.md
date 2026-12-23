@@ -24,7 +24,7 @@
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
 - **Date:** 2026-12-07
-- **Confirmed:** 2026-12-21
+- **Confirmed:** 2026-12-23
 - **Rule:** Use one Next.js App Router application with TypeScript, React for the installable PWA, and Node.js Route Handlers for the application API. Deploy it on Vercel. Use a service worker, IndexedDB, and Web Crypto for the instructor's offline session flow.
 - **Why:** One application keeps the interface and API together on the same HTTPS origin. The instructor can display rotating codes through a connection outage and synchronize the session when connectivity returns.
 - **Rejected:** None recorded.
@@ -34,7 +34,7 @@
 ## D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase
 - **Status:** approved
 - **Date:** 2026-12-07
-- **Confirmed:** 2026-12-21
+- **Confirmed:** 2026-12-23
 - **Rule:** Use Supabase for managed PostgreSQL, Auth, and private Storage. Version database changes as SQL migrations. Manage authentication sessions through the Next.js server and enforce role and course access on the server and through PostgreSQL policies. Enforce one check-in per student per session in PostgreSQL.
 - **Why:** Relational data and database constraints support consistent attendance, audit history, and reports. Managed Auth and private file storage support university sign-in and controlled access to absence documents.
 - **Rejected:** None recorded.
@@ -118,7 +118,7 @@
 ## D-012 · Docker Compose quickstart and Supabase CLI for development and CI
 - **Status:** approved
 - **Date:** 2026-12-11
-- **Confirmed:** 2026-12-21
+- **Confirmed:** 2026-12-23
 - **Rule:** Provide a local Docker Compose quickstart for evaluation that starts Next.js and the local Supabase services used by the app and applies the versioned SQL migrations. Keep the Supabase CLI workflow for developing migrations and for real PostgreSQL in GitHub Actions. Use GitHub Actions for automated production migrations, Vercel deployment, and smoke tests. Use Vitest for application tests, Playwright for browser tests, and k6 for the documented check-in load test.
 - **Why:** Evaluators need a repeatable Docker startup documented with environment examples and architecture. The CLI continues to reproduce the project schema and behavior in CI.
 - **Evidence:** Project owner supplied the Docker Compose and README requirements and approved the replacement of D-003 on 2026-12-11.

@@ -3,6 +3,16 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-23 · Production automation for [issue #6](https://github.com/AlexBarac7/CourseAttendance/issues/6)
+
+Tool used: Codex with GitHub CLI, Supabase CLI, Vitest and Playwright.
+
+What I asked for (briefly): Check what was missing from issue #6 and automate production migrations, deployment and HTTPS checks before the pilot.
+
+What I received: Codex added a [production job](.github/workflows/ci.yml) and [verification instructions](docs/DEPLOY.md). It configured the three project identifiers in GitHub Secrets. The hosted database matched all three migrations and a dry run found no pending changes. All three public checks passed against the existing site. Lint, build, 19 unit tests and ledger checks passed. Codex confirmed that all five secret names match the workflow. Token permissions and the first automated deployment still need verification after an approved merge, followed by a check with the laptop off.
+
+What I did with it: I approved the implementation plan, added both access tokens to GitHub Actions and asked Codex to record the work here.
+
 ## 2026-12-21 · Authenticated workspace and sidebar refinements
 
 Tool used: Codex with Playwright, Chromium, Vitest and local Supabase.
