@@ -3,6 +3,26 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-23 · Private check-in attempt journal for [issue #19](https://github.com/AlexBarac7/CourseAttendance/issues/19)
+
+Tool used: Codex with the project plan and build workflows, local Supabase, PostgreSQL, Playwright and Vitest. Codex drafted this entry at my request.
+
+What I asked for (briefly): Build the journal in three stages on one branch. Start with the private database table, integrate it into check-in and verify how it behaves when requests overlap or a write fails.
+
+What I received: In #19.1, Codex added a [migration](supabase/migrations/20261223120000_attendance_attempts.sql) and [database tests](tests/attendance-attempts.spec.ts) for the permitted outcomes, access restrictions and separation from academic attendance. In #19.2, the [check-in handler](app/attendance/server.ts) began recording server time, outcome, code classification and the matched generation when known. It excludes raw codes, secrets, malformed submissions and unauthorized requests. Journal writes share a transaction with attendance and rate limiting. In #19.3, the [integration tests](tests/attendance.spec.ts) verified rollback with prior attempts, retries of existing attendance records, isolation between two students and both orders of concurrent check-in and closure.
+
+What I did with it: I approved recording one throttled outcome per rate-limit interval and limiting duplicate, closed and expired outcomes to one each per student and session in 60 seconds. I asked Codex to complete #19.3 separately before preparing the pull request. The final local run passed 41 Vitest cases and 63 Playwright and PostgreSQL tests with synthetic data. Lint, build and ledger checks passed. The optional load test was skipped because k6 was unavailable. [Journal rules and verification](docs/FRAUD-DETECTION.md#recording-and-limits)
+
+## 2026-12-23 · Instructor review and pilot data limits for [issue #18](https://github.com/AlexBarac7/CourseAttendance/issues/18)
+
+Tool used: Codex. Codex drafted this entry at my request from the recorded decisions and open questions.
+
+What I asked for (briefly): Plan how an instructor could review suspicious check-ins, see possible legitimate explanations and record false positives. Identify which data and permissions the pilot would require.
+
+What I received: Codex documented the proposed observations, their limits, a synthetic instructor walkthrough and a way to measure false positives. The design gives missing optional inputs zero weight and avoids counting related observations twice. The proposed 30-day retention period for technical evidence starts when the session effectively closes. [Review design](docs/FRAUD-DETECTION.md) · [Documentation PR #31](https://github.com/AlexBarac7/CourseAttendance/pull/31)
+
+What I did with it: I approved expandable roster rows and an advisory score to help the instructor prioritize reviews. Only an explicit instructor decision can change attendance after review. I chose to build the attempt journal first and use synthetic cases for the walkthrough. Instructor feedback, institutional permission for pilot data collection and the measurement plan remain open. [Decision D-015](docs/agents/decisions/fraud-review.md) · [Pilot questions](docs/agents/OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect)
+
 ## 2026-12-23 · Rotating code classification and local checks for [issue #17](https://github.com/AlexBarac7/CourseAttendance/issues/17)
 
 Tool used: Codex with Vitest, GitHub CLI and Supabase CLI. Codex drafted this entry from my instructions and reported observations.

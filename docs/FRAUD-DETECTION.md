@@ -11,10 +11,83 @@ retention, deletion and the measurement plan in
 [Q-004](agents/OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect).
 Resolve institutional requirements before collecting real pilot data.
 
-The [online handler](../app/attendance/server.ts#L129) checks attendance and
-limits attempts. The [classifier](../app/attendance/code.ts#L20) is tested
-separately. The attempt journal, technical identifiers, location checks, review
-score and deletion process described below are planned work.
+The [online handler](../app/attendance/server.ts#L129) checks attendance,
+limits requests and writes the private attempt journal. The implementation is
+for synthetic development until the pilot permissions are confirmed.
+Technical identifiers, location checks, scoring and automatic deletion remain
+planned work.
+
+## Attempt journal
+
+The [migration](../supabase/migrations/20261223120000_attendance_attempts.sql)
+allows multiple attempts per student and session in `private.attendance_attempts`.
+Each row has a UUID and a server timestamp (`received_at`). A generated student
+role enforces the account type through a composite foreign key. Deleting the
+session removes its attempts. A referenced student account cannot be deleted
+while attempts remain. RLS is enabled and client roles have no direct access.
+
+| Outcome | Code classification | Matched window |
+|---|---|---|
+| `accepted` | `current`, `previous` or `next` | Required |
+| `stale_code` | `stale` | Required |
+| `invalid_code` | `invalid` | NULL |
+| `duplicate`, `session_closed`, `session_expired`, `rate_limited` | NULL | NULL |
+
+Under [D-013](agents/DECISIONS.md#d-013--online-attendance-sessions-and-rotating-codes),
+`matched_window` identifies the absolute ten-second generation. The handler
+calculates N as the floor of server validation time in Unix seconds divided
+by ten and stores N, N−1, N+1 or N−2 for current, previous, next or stale.
+The timestamp comes from PostgreSQL after the session and student locks are
+acquired. Accepted attempts use the same timestamp as the attendance record.
+The database checks the combinations above. The journal stores neither codes nor secrets.
+
+### Recording and limits
+
+The handler records well-formed six-digit submissions only after verifying the
+student account and enrollment in the session's group. Malformed input,
+unauthorized requests and unknown sessions leave no journal entries.
+
+An existing attendance record takes precedence over closure and rate limits.
+The handler returns that record and records a duplicate without evaluating the
+code. A closure earlier than expiry is classified as `session_closed`, including
+later requests after the expiry time. An expired session or a closure stored at
+expiry is classified as `session_expired`. Both return the existing closed-session
+response.
+
+The existing rate limit permits five code validations for each student/session
+in a 60-second interval. Rejected code validations and an accepted check-in
+are journaled individually. Within each limiter interval, at most one
+`rate_limited` outcome is recorded. Duplicate, manual closure and expiry
+outcomes are recorded at most once in a rolling 60-second interval per
+student, session and outcome. The timeline therefore omits repeated requests
+within these limits. Counts of those outcomes do not represent total traffic.
+
+The journal insert uses the same transaction and student/session lock as the
+attendance write and rate limiter. An error rolls back all transaction changes
+and returns the existing 503 response. The student-facing success and rejection
+responses retain their previous structure and status codes. The
+[API integration tests](../tests/attendance.spec.ts) cover classifications,
+concurrent retries and closure, bounded logging, unauthorized submissions and rollback.
+
+The final #19 verification also preserves earlier journal and limiter rows
+when either an accepted or a throttled request fails to write its attempt.
+Retries of attendance recorded before the journal was introduced return the
+original attendance and create only a duplicate outcome. Two enrolled
+students in the same session have independent journal entries and rate
+limits, and authenticated database clients cannot read the other student's
+attempts. Tests use controlled PostgreSQL locks to check both possible orders
+of concurrent check-in and session closure. All 63 local Playwright and
+PostgreSQL tests and 41 Vitest cases passed with synthetic data.
+
+The [database tests](../tests/attendance-attempts.spec.ts) verify these rules
+and the separation from attendance under D-015. Even an accepted journal row
+cannot create a check-in. Deleting attempts preserves academic records.
+The timeline index on `(session_id, student_id, received_at)` also supports
+removing attempts by session. The [retention deadline](#retention-and-deletion)
+is 30 days after effective closure. The session index uses
+`coalesce(closed_at, expires_at)` because the [handler](../app/attendance/server.ts)
+caps manual closure at expiry and may leave an expired session unmarked.
+Receipt time alone cannot determine when attempts become eligible for deletion.
 
 ## What each observation can tell the instructor
 

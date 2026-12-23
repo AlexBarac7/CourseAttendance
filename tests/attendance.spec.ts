@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
-import { expect, test } from "@playwright/test";
+import { expect, test, type APIResponse } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import type { PoolClient } from "pg";
 import { setup } from "./fixtures/course";
 
 test.skip(Boolean(process.env.SMOKE_BASE_URL), "Local PostgreSQL required");
@@ -161,6 +162,9 @@ test("race between closing and checking in has a consistent order", async () => 
       [f.id],
     );
     expect(rows.rows).toEqual(result.status() === 201 ? [{ ordered: true }] : []);
+    expect((await journal(c, f.id)).map(r => r.outcome)).toEqual([
+      result.status() === 201 ? "accepted" : "session_closed",
+    ]);
   });
 });
 
@@ -439,3 +443,393 @@ test("history updates after check-in and keeps the entry after closure", async (
     await expect(history.getByRole("listitem")).toContainText("Prezent cu întârziere");
   });
 });
+
+async function journal(c: Course, id: string) {
+  return (await c.db.query(
+    `select outcome, code_classification, matched_window, received_at
+     from private.attendance_attempts where session_id=$1 and student_id=$2 order by received_at, id`,
+    [id, c.accounts.student.id],
+  )).rows;
+}
+
+test("journal records classified code attempts and caps concurrent throttling per limit window", async () => {
+  await setup(async (c) => {
+    const { codeAt, rotation, classifyCode } = await import("../app/attendance/code");
+    const f = await active(c);
+    const { rows: [{ secret }] } = await c.db.query(
+      "select secret from attendance_sessions where id=$1", [f.id],
+    );
+    // Choose a window with enough time left to submit the stale code.
+    if (Date.now() % rotation > 7000) await new Promise(resolve => setTimeout(resolve, 3100));
+    const time = Date.now();
+    const stale = codeAt(secret, time - 2 * rotation);
+    expect(classifyCode(secret, stale, time)).toBe("stale");
+    const rejected = await f.submit(stale);
+    expect(rejected.status()).toBe(400);
+    expect(await rejected.json()).toEqual({ error: "Invalid input" });
+    const nearby = [-3, -2, -1, 0, 1, 2, 3].map(offset => codeAt(secret, time + offset * rotation));
+    const wrong = ["000000", "111111", "222222", "333333", "444444", "555555", "666666", "777777"]
+      .find(code => !nearby.includes(code))!;
+    for (let i = 0; i < 4; i++) expect((await f.submit(wrong)).status()).toBe(400);
+    const burst = await Promise.all(Array.from({ length: 10 }, () => f.submit(wrong)));
+    for (const response of burst) {
+      expect(response.status()).toBe(429);
+      expect(await response.json()).toEqual({ error: "Too many attempts" });
+    }
+    const rows = await journal(c, f.id);
+    expect(rows.map(r => [r.outcome, r.code_classification, r.matched_window])).toEqual([
+      ["stale_code", "stale", String(Math.floor(time / rotation) - 2)],
+      ...Array(4).fill(["invalid_code", "invalid", null]),
+      ["rate_limited", null, null],
+    ]);
+    // Simulate elapsed time for both the limiter and its journal entries.
+    await c.db.query(
+      "update private.attendance_attempts set received_at=received_at-interval '61 seconds' where session_id=$1",
+      [f.id],
+    );
+    await c.db.query(
+      "update private.attendance_limits set window_start=window_start-interval '61 seconds' where session_id=$1",
+      [f.id],
+    );
+    for (let i = 0; i < 5; i++) expect((await f.submit(wrong)).status()).toBe(400);
+    expect((await f.submit(wrong)).status()).toBe(429);
+    expect((await journal(c, f.id)).filter(r => r.outcome === "rate_limited")).toHaveLength(2);
+    expect((await c.db.query("select 1 from attendance_records where session_id=$1", [f.id])).rowCount).toBe(0);
+  });
+});
+
+test("accepted journal generations agree with the code and duplicate requests keep the original response", async () => {
+  await setup(async (c) => {
+    const { codeAt, rotation } = await import("../app/attendance/code");
+    for (const [offset, classification] of [[-1, "previous"], [0, "current"], [1, "next"]] as const) {
+      const f = await active(c);
+      const { rows: [{ secret }] } = await c.db.query(
+        "select secret from attendance_sessions where id=$1", [f.id],
+      );
+      if (Date.now() % rotation > 7000) await new Promise(resolve => setTimeout(resolve, 3100));
+      const time = Date.now();
+      const code = codeAt(secret, time + offset * rotation);
+      const responses = await Promise.all(Array.from({ length: 8 }, () => f.submit(code)));
+      expect(responses.filter(r => r.status() === 201)).toHaveLength(1);
+      expect(responses.filter(r => r.status() === 200)).toHaveLength(7);
+      const original = await responses.find(r => r.status() === 201)!.json();
+      for (const response of responses.filter(r => r.status() === 200)) expect(await response.json()).toEqual(original);
+      const rows = await journal(c, f.id);
+      expect(rows).toEqual([
+        { outcome: "accepted", code_classification: classification,
+          matched_window: String(Math.floor(time / rotation) + offset),
+          received_at: new Date(original.checked_in_at) },
+        { outcome: "duplicate", code_classification: null, matched_window: null, received_at: expect.any(Date) },
+      ]);
+      await f.teacher.post(f.path + "/close", { data: {} });
+      expect(await (await f.submit(code)).json()).toEqual(original);
+      expect(await journal(c, f.id)).toHaveLength(2);
+      await c.db.query(
+        "update private.attendance_attempts set received_at=clock_timestamp()-interval '61 seconds' where session_id=$1 and outcome='duplicate'",
+        [f.id],
+      );
+      expect(await (await f.submit(code)).json()).toEqual(original);
+      expect((await journal(c, f.id)).filter(r => r.outcome === "duplicate")).toHaveLength(2);
+    }
+  });
+});
+
+test("journal distinguishes closure from expiry and bounds repeated closed-session requests", async () => {
+  await setup(async (c) => {
+    for (const kind of ["session_closed", "session_expired", "stored_expiry"]) {
+      const f = await active(c);
+      if (kind === "session_closed") {
+        await f.teacher.post(f.path + "/close", { data: {} });
+      } else {
+        await c.db.query(
+          "update attendance_sessions set opened_at=opened_at-interval '1 hour',expires_at=expires_at-interval '1 hour' where id=$1",
+          [f.id],
+        );
+        if (kind === "stored_expiry") await f.teacher.post(f.path + "/close", { data: {} });
+      }
+      const responses = await Promise.all(Array.from({ length: 8 }, () => f.submit()));
+      for (const response of responses) {
+        expect(response.status()).toBe(410);
+        expect(await response.json()).toEqual({ error: "Session closed" });
+      }
+      const outcome = kind === "stored_expiry" ? "session_expired" : kind;
+      expect(await journal(c, f.id)).toEqual([
+        { outcome, code_classification: null, matched_window: null, received_at: expect.any(Date) },
+      ]);
+      await c.db.query(
+        "update private.attendance_attempts set received_at=clock_timestamp()-interval '61 seconds' where session_id=$1",
+        [f.id],
+      );
+      expect((await f.submit()).status()).toBe(410);
+      expect(await journal(c, f.id)).toHaveLength(2);
+      expect((await c.db.query("select 1 from attendance_records where session_id=$1", [f.id])).rowCount).toBe(0);
+    }
+  });
+});
+
+test("unauthorized and malformed check-ins leave no journal entries or rate limit rows", async ({ request }) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    const endpoint = f.path + "/check-in";
+    expect((await request.post(endpoint, { data: { code: f.code } })).status()).toBe(401);
+    expect((await f.teacher.post(endpoint, { data: { code: f.code } })).status()).toBe(403);
+    expect((await f.student.post(endpoint, {
+      data: { code: f.code }, headers: { Origin: "https://other.invalid" },
+    })).status()).toBe(403);
+    expect((await f.submit("bad")).status()).toBe(400);
+    expect((await f.student.post("/api/attendance/" + randomUUID() + "/check-in", { data: { code: f.code } })).status()).toBe(403);
+    await c.db.query("delete from enrollments where group_id=$1", [c.group]);
+    expect((await f.submit()).status()).toBe(403);
+    expect(await journal(c, f.id)).toEqual([]);
+    expect((await c.db.query("select 1 from private.attendance_limits where session_id=$1", [f.id])).rowCount).toBe(0);
+  });
+});
+
+test("journal failure rolls back the accepted attendance and rate limit transaction", async () => {
+  await setup(async (c) => {
+    const f = await active(c);
+    const name = "test_attempt_failure_" + randomUUID().replaceAll("-", "");
+    // Restrict the fault to this synthetic session so parallel tests remain independent.
+    await c.db.query(`alter table private.attendance_attempts add constraint ${name}
+      check (session_id <> '${f.id}'::uuid) not valid`);
+    try {
+      const result = await f.submit();
+      expect(result.status()).toBe(503);
+      expect(await result.json()).toEqual({ error: "Attendance unavailable" });
+      expect(await journal(c, f.id)).toEqual([]);
+      expect((await c.db.query("select 1 from attendance_records where session_id=$1", [f.id])).rowCount).toBe(0);
+      expect((await c.db.query("select 1 from private.attendance_limits where session_id=$1", [f.id])).rowCount).toBe(0);
+    } finally {
+      await c.db.query(`alter table private.attendance_attempts drop constraint ${name}`);
+    }
+    const { code } = await (await f.teacher.get(f.path + "/code")).json();
+    expect((await f.submit(code)).status()).toBe(201);
+    expect((await journal(c, f.id)).map(r => r.outcome)).toEqual(["accepted"]);
+  });
+});
+
+test("failed journal inserts preserve a student's previous attempts and rate limit", async () => {
+  await setup(async (c) => {
+    const f = await active(c);
+    const ids = [f.id, c.accounts.student.id];
+    await c.db.query(
+      "insert into private.attendance_limits values ($1,$2,clock_timestamp(),2)", ids,
+    );
+    await c.db.query(
+      `insert into private.attendance_attempts(session_id,student_id,outcome,code_classification)
+       select $1,$2,'invalid_code','invalid' from generate_series(1,2)`, ids,
+    );
+    const recorded = await journal(c, f.id);
+    const limiter = () => c.db.query(
+      "select * from private.attendance_limits where session_id=$1 and student_id=$2", ids,
+    );
+    const name = "test_attempt_failure_" + randomUUID().replaceAll("-", "");
+    await c.db.query(`alter table private.attendance_attempts add constraint ${name}
+      check (session_id <> '${f.id}'::uuid) not valid`);
+    try {
+      const before = (await limiter()).rows;
+      const accepted = await f.submit();
+      expect(accepted.status()).toBe(503);
+      expect(await accepted.json()).toEqual({ error: "Attendance unavailable" });
+      expect((await limiter()).rows).toEqual(before);
+      expect(await journal(c, f.id)).toEqual(recorded);
+      expect((await c.db.query("select 1 from attendance_records where session_id=$1", [f.id])).rowCount).toBe(0);
+
+      await c.db.query(
+        "update private.attendance_limits set attempts=5 where session_id=$1 and student_id=$2", ids,
+      );
+      const beforeThrottle = (await limiter()).rows;
+      const throttled = await f.submit();
+      expect(throttled.status()).toBe(503);
+      expect(await throttled.json()).toEqual({ error: "Attendance unavailable" });
+      expect((await limiter()).rows).toEqual(beforeThrottle);
+      expect(await journal(c, f.id)).toEqual(recorded);
+    } finally {
+      await c.db.query(`alter table private.attendance_attempts drop constraint ${name}`);
+    }
+
+    expect((await f.submit()).status()).toBe(429);
+    expect((await journal(c, f.id)).map(row => row.outcome)).toEqual([
+      "invalid_code", "invalid_code", "rate_limited",
+    ]);
+    expect((await limiter()).rows[0].attempts).toBe(6);
+    expect((await c.db.query("select 1 from attendance_records where session_id=$1", [f.id])).rowCount).toBe(0);
+  });
+});
+
+test("check-in retries remain compatible with attendance records created before the journal", async () => {
+  await setup(async (c) => {
+    const f = await active(c);
+    const { rows: [original] } = await c.db.query(
+      `insert into attendance_records(session_id,student_id,checked_in_at,status)
+       values ($1,$2,clock_timestamp()-interval '2 minutes','present')
+       returning status,checked_in_at`,
+      [f.id, c.accounts.student.id],
+    );
+    expect(await journal(c, f.id)).toEqual([]);
+    const expected = { status: original.status, checked_in_at: original.checked_in_at.toISOString() };
+    for (const response of await Promise.all(Array.from({ length: 6 }, () => f.submit()))) {
+      expect(response.status()).toBe(200);
+      expect(await response.json()).toEqual(expected);
+    }
+    await f.teacher.post(f.path + "/close", { data: {} });
+    const retry = await f.submit();
+    expect(retry.status()).toBe(200);
+    expect(await retry.json()).toEqual(expected);
+    expect(await journal(c, f.id)).toEqual([
+      { outcome: "duplicate", code_classification: null, matched_window: null, received_at: expect.any(Date) },
+    ]);
+    expect((await c.db.query(
+      "select status,checked_in_at from attendance_records where session_id=$1", [f.id],
+    )).rows).toEqual([original]);
+  });
+});
+
+test("two students' attempt journals and limits remain isolated in the same session", async () => {
+  await setup(async (c) => {
+    const f = await active(c);
+    const first = c.accounts.student;
+    await setup(async (other) => {
+      const second = other.accounts.student;
+      const endpoint = f.path + "/check-in";
+      try {
+        expect((await second.api.post(endpoint, { data: { code: f.code, student_id: first.id } })).status()).toBe(403);
+        expect(await journal(c, f.id)).toEqual([]);
+        await c.db.query(
+          "insert into enrollments(course_id,group_id,student_id) values ($1,$2,$3)",
+          [c.course, c.group, second.id],
+        );
+        await c.db.query(
+          "insert into private.attendance_limits values ($1,$2,clock_timestamp(),5)", [f.id, first.id],
+        );
+        const { code } = await (await f.teacher.get(f.path + "/code")).json();
+        const results = await Promise.all([
+          first.api.post(endpoint, { data: { code, student_id: second.id } }),
+          second.api.post(endpoint, { data: { code, student_id: first.id } }),
+        ]);
+        expect(results.map(response => response.status())).toEqual([429, 201]);
+        expect(await results[0].json()).toEqual({ error: "Too many attempts" });
+        const accepted = await results[1].json();
+        expect(accepted).toEqual({ status: "late", checked_in_at: expect.any(String) });
+        expect((await c.db.query(
+          "select student_id,outcome from private.attendance_attempts where session_id=$1 order by outcome desc",
+          [f.id],
+        )).rows).toEqual([
+          { student_id: first.id, outcome: "rate_limited" },
+          { student_id: second.id, outcome: "accepted" },
+        ]);
+        expect((await c.db.query(
+          "select student_id from attendance_records where session_id=$1", [f.id],
+        )).rows).toEqual([{ student_id: second.id }]);
+        expect((await c.db.query(
+          "select student_id,attempts from private.attendance_limits where session_id=$1", [f.id],
+        )).rows).toEqual([{ student_id: first.id, attempts: 6 }]);
+
+        const sql = await c.db.connect();
+        try {
+          for (const account of [first, second]) {
+            await sql.query("begin");
+            try {
+              await sql.query("set local role authenticated");
+              await sql.query("select set_config('request.jwt.claim.sub',$1,true)", [account.id]);
+              expect((await sql.query("select auth.uid() as user_id")).rows).toEqual([{ user_id: account.id }]);
+              const otherId = account.id === first.id ? second.id : first.id;
+              await expect(sql.query(
+                "select * from private.attendance_attempts where session_id=$1 and student_id=$2",
+                [f.id, otherId],
+              )).rejects.toMatchObject({ code: "42501" });
+            } finally {
+              await sql.query("rollback");
+            }
+          }
+        } finally {
+          sql.release();
+        }
+      } finally {
+        // Remove the session before the inner fixture deletes its student account.
+        await c.db.query("delete from attendance_sessions where id=$1", [f.id]);
+      }
+    });
+  });
+});
+
+async function waitForBlockedRequest(db: PoolClient, blocker: number, queryFragment: string) {
+  let pid = 0;
+  await expect.poll(async () => {
+    await db.query("select pg_stat_clear_snapshot()");
+    const { rows } = await db.query<{ pid: number }>(
+      `select pid from pg_stat_activity
+       where datname=current_database() and $1=any(pg_blocking_pids(pid)) and query like $2`,
+      [blocker, "%" + queryFragment + "%"],
+    );
+    pid = rows[0]?.pid ?? 0;
+    return pid;
+  }, { timeout: 5000 }).toBeGreaterThan(0);
+  return pid;
+}
+
+for (const first of ["check-in", "close"] as const) {
+  test(`journal and attendance agree when concurrent ${first} acquires the session lock first`, async () => {
+    await setup(async (c) => {
+      const f = await active(c);
+      const lock = await c.db.connect();
+      let checkIn: Promise<APIResponse> | undefined;
+      let close: Promise<APIResponse> | undefined;
+      const closeSession = () => f.teacher.post(f.path + "/close", { data: {} });
+      try {
+        await lock.query("begin");
+        const { rows: [{ pid }] } = await lock.query<{ pid: number }>("select pg_backend_pid() as pid");
+        if (first === "check-in") {
+          // Pause the check-in after its shared session lock, then queue closure behind it.
+          await lock.query("select pg_advisory_xact_lock(hashtext($1),hashtext($2))", [f.id, c.accounts.student.id]);
+          checkIn = f.submit();
+          const checking = await waitForBlockedRequest(lock, pid, "pg_advisory_xact_lock");
+          close = closeSession();
+          await waitForBlockedRequest(lock, checking, "for update of s");
+        } else {
+          // Hold a conflicting row lock until closure and then check-in are queued.
+          await lock.query("select id from attendance_sessions where id=$1 for update", [f.id]);
+          close = closeSession();
+          const closing = await waitForBlockedRequest(lock, pid, "for update of s");
+          checkIn = f.submit();
+          await waitForBlockedRequest(lock, closing, "for share of s,e,m");
+        }
+      } finally {
+        await lock.query("rollback");
+        lock.release();
+        await Promise.allSettled([checkIn, close]);
+      }
+
+      const response = await checkIn!;
+      expect((await close!).status()).toBe(200);
+      const rows = await journal(c, f.id);
+      if (first === "check-in") {
+        expect(response.status()).toBe(201);
+        const accepted = await response.json();
+        expect(rows).toEqual([{
+          outcome: "accepted", code_classification: expect.any(String),
+          matched_window: expect.any(String), received_at: new Date(accepted.checked_in_at),
+        }]);
+      } else {
+        expect(response.status()).toBe(410);
+        expect(await response.json()).toEqual({ error: "Session closed" });
+        expect(rows).toEqual([{
+          outcome: "session_closed", code_classification: null, matched_window: null,
+          received_at: expect.any(Date),
+        }]);
+      }
+      const timing = await c.db.query(
+        `select case when a.outcome='accepted' then a.received_at <= s.closed_at
+                    else a.received_at >= date_trunc('milliseconds',s.closed_at) end as ordered,
+           r.checked_in_at = a.received_at as same_time
+         from private.attendance_attempts a join attendance_sessions s on s.id=a.session_id
+         left join attendance_records r on r.session_id=a.session_id and r.student_id=a.student_id
+         where a.session_id=$1`,
+        [f.id],
+      );
+      expect(timing.rows).toEqual(first === "check-in"
+        ? [{ ordered: true, same_time: true }]
+        : [{ ordered: true, same_time: null }]);
+    });
+  });
+}
