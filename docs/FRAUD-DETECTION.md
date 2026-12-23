@@ -69,6 +69,16 @@ responses retain their previous structure and status codes. The
 [API integration tests](../tests/attendance.spec.ts) cover classifications,
 concurrent retries and closure, bounded logging, unauthorized submissions and rollback.
 
+The final #19 verification also preserves earlier journal and limiter rows
+when either an accepted or a throttled request fails to write its attempt.
+Retries of attendance recorded before the journal was introduced return the
+original attendance and create only a duplicate outcome. Two enrolled
+students in the same session have independent journal entries and rate
+limits, and authenticated database clients cannot read the other student's
+attempts. Tests use controlled PostgreSQL locks to check both possible orders
+of concurrent check-in and session closure. All 63 local Playwright and
+PostgreSQL tests and 41 Vitest cases passed with synthetic data.
+
 The [database tests](../tests/attendance-attempts.spec.ts) verify these rules
 and the separation from attendance under D-015. Even an accepted journal row
 cannot create a check-in. Deleting attempts preserves academic records.
