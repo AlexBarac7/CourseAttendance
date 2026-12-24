@@ -3,6 +3,16 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-24 · Code age explanation for [issue #20](https://github.com/AlexBarac7/CourseAttendance/issues/20)
+
+Tool used: Codex with the project plan and build workflows, Vitest, Playwright and local Supabase. Codex drafted this entry at my request.
+
+What I asked for (briefly): Recheck P42 against the implementation, refresh the README and plan the first advisory signal. After approving the plan, I asked Codex to implement it and make every decision easy to find and count.
+
+What I received: The [explanation](app/attendance/signals.ts) uses the existing journal outcome. A rejected code from two rotations earlier can reflect a delayed request or a forwarded photo. The explanation cannot establish intent or physical presence. [Tests](tests/attendance-signals.test.ts) cover both 12 second delay examples. [Integration checks](tests/attendance.spec.ts) verify the result against PostgreSQL. The [README](README.md) now describes deployment, the demo and remaining work. The [decision index](docs/agents/DECISIONS.md) links to full entries and counts each status when the ledger is rebuilt.
+
+What I did with it: I approved deriving explanations when reading the journal, keeping attempts separate and showing the observation, possible causes and limitations. Scoring and instructor display remain in #25 and #26. All 50 unit tests and 63 local integration and browser tests passed with synthetic data. The local run used alternate Supabase ports and temporary Chromium libraries. Lint, build and ledger checks passed. Pilot permissions and measurements remain open.
+
 ## 2026-12-23 · Private check-in attempt journal for [issue #19](https://github.com/AlexBarac7/CourseAttendance/issues/19)
 
 Tool used: Codex with the project plan and build workflows, local Supabase, PostgreSQL, Playwright and Vitest. Codex drafted this entry at my request.

@@ -3,7 +3,7 @@
 ## D-015 · Explain advisory scores in expandable instructor roster rows
 - **Status:** approved
 - **Date:** 2026-12-23
-- **Confirmed:** 2026-12-23
+- **Confirmed:** 2026-12-24
 - **Rule:** Use the score to prioritize instructor review. Give less weight to observations with plausible everyday explanations. Avoid counting correlated evidence twice. Missing optional inputs and refused permissions contribute zero. A signal or score never changes attendance automatically. Only an explicit instructor decision can change attendance following a review.
 - **Instructor view:** Keep every row collapsed by default in the [instructor roster](../../../app/prezenta/[id]/panel.tsx). Show the student's name, check-in time, attendance status and review score. Let the instructor expand and collapse each row independently. Show all authorized details for that student, including the attempt timeline, observations, points counted or excluded and why, possible legitimate explanations, limitations and available review history. Distinguish observed facts from interpretations. Viewing details leaves attendance unchanged.
 - **Why:** The instructor can scan the whole group and investigate individual cases. Two students may legitimately share a phone when one battery dies.

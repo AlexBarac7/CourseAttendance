@@ -89,6 +89,25 @@ is 30 days after effective closure. The session index uses
 caps manual closure at expiry and may leave an expired session unmarked.
 Receipt time alone cannot determine when attempts become eligible for deletion.
 
+## Code age explanation
+
+For [issue #20](https://github.com/AlexBarac7/CourseAttendance/issues/20),
+[`explainStaleCode`](../app/attendance/signals.ts) reads one journal outcome.
+Only `stale_code` produces an observation, possible causes and a limitation.
+Each such attempt remains separate. No extra data is stored. The function
+has no access to attendance writes. Scoring and the instructor view remain
+pending in #25 and #26.
+
+The classifier gives valid matches priority when two generations share
+the same digits. A retry of a successful check-in returns the existing
+record. Neither case produces a code age observation.
+
+The [timing tests](../tests/attendance-signals.test.ts) show why this is
+advisory. With ten second windows, a code shown at second 20 and received
+at 32 is accepted. A code shown at 29 and received at 41 is rejected as
+two generations old. Both took 12 seconds. The observation cannot establish
+whether someone forwarded a photo or whether the student was in the room.
+
 ## What each observation can tell the instructor
 
 The [student interviews](../INTERVIEW.md#student-interviews) describe forwarding
