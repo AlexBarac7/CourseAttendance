@@ -1,3 +1,4 @@
+import { explainStaleCode } from "../app/attendance/signals";
 import { spawnSync } from "node:child_process";
 import { expect, test, type APIResponse } from "@playwright/test";
 import { randomUUID } from "node:crypto";
@@ -482,6 +483,10 @@ test("journal records classified code attempts and caps concurrent throttling pe
       ...Array(4).fill(["invalid_code", "invalid", null]),
       ["rate_limited", null, null],
     ]);
+    expect(rows.map(r => explainStaleCode(r.outcome))).toEqual([
+      expect.objectContaining({ observation: expect.stringContaining("două rotații") }),
+      null, null, null, null, null,
+    ]);
     // Simulate elapsed time for both the limiter and its journal entries.
     await c.db.query(
       "update private.attendance_attempts set received_at=received_at-interval '61 seconds' where session_id=$1",
@@ -515,6 +520,7 @@ test("accepted journal generations agree with the code and duplicate requests ke
       const original = await responses.find(r => r.status() === 201)!.json();
       for (const response of responses.filter(r => r.status() === 200)) expect(await response.json()).toEqual(original);
       const rows = await journal(c, f.id);
+      expect(rows.map(r => explainStaleCode(r.outcome))).toEqual([null, null]);
       expect(rows).toEqual([
         { outcome: "accepted", code_classification: classification,
           matched_window: String(Math.floor(time / rotation) + offset),
