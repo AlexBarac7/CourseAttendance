@@ -11,7 +11,8 @@ its indexes. Stdlib only. Run from the repo root:
 Ledger layout: each kind has a main file (DECISIONS.md …). Entries are headings
 `## D-001 · Title` (or `###` in CONTRACTS.md). Above ~150 lines a kind may be split:
 entries move to topic files in docs/agents/<kind>/<topic>.md and the main file keeps
-only the index, grouped by topic.
+only the index. The decision overview includes links to every title in ID order,
+including historical references to superseded decisions.
 
 Superseded decisions and patterns leave the always-loaded files: their index lines
 go to DECISIONS-SUPERSEDED.md / PATTERNS-SUPERSEDED.md (same topic headings), and an
@@ -279,6 +280,21 @@ def check_one(path, want, errors, fix):
             errors.append(f"{rel(path)}: index out of date — run with --fix")
 
 
+def decision_overview(entries, home):
+    superseded = sum(is_sup(e) for e in entries)
+    approved = sum(e["fields"].get("Status", "").startswith("approved") for e in entries)
+    proposed = len(entries) - superseded - approved
+    lines = [f"**{len(entries)} decisions** · {approved} approved · {proposed} proposed · {superseded} superseded", ""]
+    for e in sorted(entries, key=lambda e: int(e["id"][2:])):
+        title = f"{e['id']} · {e['title']}"
+        anchor = re.sub(r"[^\w -]", "", title.lower()).replace(" ", "-")
+        path = "" if e["file"] == home else os.path.relpath(e["file"], AG).replace(os.sep, "/")
+        status = e["fields"].get("Status", "")
+        suffix = "" if status == "approved" else f" · _{status}_"
+        lines.append(f"- [{title}]({path}#{anchor}){suffix}")
+    return "\n".join(lines) + "\n"
+
+
 def index_check(prefix, entries, errors, fix):
     main, *_, sup = KINDS[prefix]
     mp = os.path.join(AG, main)
@@ -291,7 +307,8 @@ def index_check(prefix, entries, errors, fix):
     gone = [e for e in entries if is_sup(e)]
     live_topics = {e["file"] for e in live}
     empty = sorted({e["file"] for e in gone if os.path.dirname(e["file"]) != AG} - live_topics)
-    check_one(mp, index_lines(prefix, live, mp, sup, empty), errors, fix)
+    overview = decision_overview(entries, mp) if prefix == "D" else index_lines(prefix, live, mp, sup, empty)
+    check_one(mp, overview, errors, fix)
     sp = os.path.join(AG, sup)
     if gone and not os.path.exists(sp):
         if fix:

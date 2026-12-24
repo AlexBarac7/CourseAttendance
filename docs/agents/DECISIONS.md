@@ -7,27 +7,28 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-- D-001 · One Next.js application on Vercel
-- D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase
-- D-004 · Count late arrivals as present at Rețele locale
-- D-005 · Allow one lab absence per semester at Rețele locale
-- D-006 · Record early departures at Rețele locale through instructor review
-- D-007 · Import the roster and export the attendance report in Excel at Rețele locale
-- D-008 · Limit access to the initial course scheduling workflow
-- D-009 · Schedule weekly meetings and reschedule individual occurrences
-- D-010 · Keep roster students whose accounts are pending
-- D-011 · Repeat an unchanged roster import and reject enrollment conflicts
-- D-012 · Docker Compose quickstart and Supabase CLI for development and CI
-- D-013 · Online attendance sessions and rotating codes
-- D-014 · Academic Modern interface with Midnight Indigo
+**15 decisions** · 14 approved · 0 proposed · 1 superseded
 
-### [Fraud review](decisions/fraud-review.md)
-- D-015 · Explain advisory scores in expandable instructor roster rows
+- [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
+- [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
+- [D-003 · Docker Engine for development and CI](DECISIONS-SUPERSEDED.md#d-003--docker-engine-for-development-and-ci) · _superseded-by D-012_
+- [D-004 · Count late arrivals as present at Rețele locale](#d-004--count-late-arrivals-as-present-at-rețele-locale)
+- [D-005 · Allow one lab absence per semester at Rețele locale](#d-005--allow-one-lab-absence-per-semester-at-rețele-locale)
+- [D-006 · Record early departures at Rețele locale through instructor review](#d-006--record-early-departures-at-rețele-locale-through-instructor-review)
+- [D-007 · Import the roster and export the attendance report in Excel at Rețele locale](#d-007--import-the-roster-and-export-the-attendance-report-in-excel-at-rețele-locale)
+- [D-008 · Limit access to the initial course scheduling workflow](#d-008--limit-access-to-the-initial-course-scheduling-workflow)
+- [D-009 · Schedule weekly meetings and reschedule individual occurrences](#d-009--schedule-weekly-meetings-and-reschedule-individual-occurrences)
+- [D-010 · Keep roster students whose accounts are pending](#d-010--keep-roster-students-whose-accounts-are-pending)
+- [D-011 · Repeat an unchanged roster import and reject enrollment conflicts](#d-011--repeat-an-unchanged-roster-import-and-reject-enrollment-conflicts)
+- [D-012 · Docker Compose quickstart and Supabase CLI for development and CI](#d-012--docker-compose-quickstart-and-supabase-cli-for-development-and-ci)
+- [D-013 · Online attendance sessions and rotating codes](#d-013--online-attendance-sessions-and-rotating-codes)
+- [D-014 · Academic Modern interface with Midnight Indigo](#d-014--academic-modern-interface-with-midnight-indigo)
+- [D-015 · Explain advisory scores in expandable instructor roster rows](decisions/fraud-review.md#d-015--explain-advisory-scores-in-expandable-instructor-roster-rows)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
 - **Date:** 2026-12-07
-- **Confirmed:** 2026-12-23
+- **Confirmed:** 2026-12-24
 - **Rule:** Use one Next.js App Router application with TypeScript, React for the installable PWA, and Node.js Route Handlers for the application API. Deploy it on Vercel. Use a service worker, IndexedDB, and Web Crypto for the instructor's offline session flow.
 - **Why:** One application keeps the interface and API together on the same HTTPS origin. The instructor can display rotating codes through a connection outage and synchronize the session when connectivity returns.
 - **Rejected:** None recorded.
@@ -37,7 +38,7 @@
 ## D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase
 - **Status:** approved
 - **Date:** 2026-12-07
-- **Confirmed:** 2026-12-23
+- **Confirmed:** 2026-12-24
 - **Rule:** Use Supabase for managed PostgreSQL, Auth, and private Storage. Version database changes as SQL migrations. Manage authentication sessions through the Next.js server and enforce role and course access on the server and through PostgreSQL policies. Enforce one check-in per student per session in PostgreSQL.
 - **Why:** Relational data and database constraints support consistent attendance, audit history, and reports. Managed Auth and private file storage support university sign-in and controlled access to absence documents.
 - **Rejected:** None recorded.
@@ -121,7 +122,7 @@
 ## D-012 · Docker Compose quickstart and Supabase CLI for development and CI
 - **Status:** approved
 - **Date:** 2026-12-11
-- **Confirmed:** 2026-12-23
+- **Confirmed:** 2026-12-24
 - **Rule:** Provide a local Docker Compose quickstart for evaluation that starts Next.js and the local Supabase services used by the app and applies the versioned SQL migrations. Keep the Supabase CLI workflow for developing migrations and for real PostgreSQL in GitHub Actions. Use GitHub Actions for automated production migrations, Vercel deployment, and smoke tests. Use Vitest for application tests, Playwright for browser tests, and k6 for the documented check-in load test.
 - **Why:** Evaluators need a repeatable Docker startup documented with environment examples and architecture. The CLI continues to reproduce the project schema and behavior in CI.
 - **Evidence:** Project owner supplied the Docker Compose and README requirements and approved the replacement of D-003 on 2026-12-11.
@@ -130,7 +131,7 @@
 ## D-013 · Online attendance sessions and rotating codes
 - **Status:** approved
 - **Date:** 2026-12-21
-- **Confirmed:** 2026-12-21
+- **Confirmed:** 2026-12-24
 - **Rule:** An assigned instructor opens one active online session per meeting and chooses its duration in minutes, defaulting to 30. Close manually or on expiry from opening. The instructor sees the full roster, status and time. A separate projection shows a QR and six digit manual code without names. Rotate every ten seconds using HMAC SHA256 with a per session secret. Accept the previous, current and next windows against server time. Only an enrolled student can register, once per session. Exactly ten minutes from the scheduled start counts as on time. Later valid arrivals count as present with a late marker.
 - **Why:** The instructor controls the attendance interval independently of the timetable. The scheduled start keeps the lateness rule stable when attendance starts late.
 - **Evidence:** Project owner approval of the online attendance plan and D-013 on 2026-12-21. See [F-02, F-03, T-01 and T-03](../REQUIREMENTS.md).
@@ -144,3 +145,15 @@
 - **Why:** Consistent controls and clear hierarchy keep attendance actions accessible across classroom and phone screens.
 - **Evidence:** Project owner approval of the [Academic Modern design](../design/README.md) and implementation plan on 2026-12-21.
 - **Source:** user · confidence high
+
+## Finding and updating decisions
+
+The index links each ID and title to its full entry. Some entries appear above.
+Others live in topic files under [decisions/](decisions/), such as
+[Fraud review](decisions/fraud-review.md). Only approved decisions apply.
+The [superseded archive](DECISIONS-SUPERSEDED.md) explains earlier choices.
+Follow the replacement ID to find the current rule.
+
+After adding or moving an entry, run `python3 docs/agents/tools/ledger-lint.py --fix`
+from the repository root. It rebuilds the links and counts from the entries.
+Keep each description in one place and leave this guide at the end of the file.

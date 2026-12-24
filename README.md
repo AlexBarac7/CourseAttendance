@@ -15,12 +15,34 @@ student check-in, and fraud signals that the instructor reviews.
   `/orar`. Times are shown in the Europe/Bucharest time zone.
 - Import the third-year ISM Excel roster at `/lista-studenti`. The import
   associates confirmed demo accounts and keeps students without a matching
-  account on the roster. [Issue #7](https://github.com/AlexBarac7/CourseAttendance/issues/7)
+  account on the roster. Repeating an unchanged import creates no duplicates.
+- Start an online attendance session from the timetable. The default duration
+  is 30 minutes. Instructors can close it early and reopen the results later.
+  The live roster shows attendance status and check-in times. The separate
+  projection shows a QR code and six digits that rotate every 10 seconds.
+- Find active sessions in the student timetable, scan the QR code or enter
+  the digits manually, and review attendance history by course.
 
-- Start an online session from the timetable, project a rotating QR and check in
-  using the camera or six digit code. See the [walkthrough and load test](docs/ATTENDANCE.md).
+The server accepts the previous, current and next code windows and records
+one check-in per enrolled student per session. A valid check-in more than
+10 minutes after the scheduled start counts as present with a late marker.
+See the [attendance walkthrough](docs/ATTENDANCE.md).
 
-A [hosted demo](https://courseattendance.vercel.app/) is also available.
+The [private attempt journal](docs/FRAUD-DETECTION.md#attempt-journal) records
+outcomes without storing submitted codes or session secrets. The server
+rejects a code matching only the window two rotations back and records it
+separately from other invalid codes. The [code age explanation](docs/FRAUD-DETECTION.md#code-age-explanation)
+covers possible causes and limits. Scoring and the instructor review screen
+are still pending. Use synthetic data until pilot permissions are confirmed.
+
+## Hosted demo and deployment
+
+Open the [hosted demo](https://courseattendance.vercel.app/). On pushes to
+`main`, [GitHub Actions](.github/workflows/ci.yml) waits for CI to pass,
+checks that the revision is still current, applies pending Supabase migrations
+and deploys to Vercel. It then verifies the login page, database health and
+rejection of unauthenticated API requests over HTTPS.
+See the [deployment guide](docs/DEPLOY.md) for configuration and verification.
 
 ## Start locally with Docker Compose
 
@@ -80,14 +102,24 @@ stays pending until a matching account exists.
 | 2 | 102 | Demo Student Two | 2 | compose-pending-demo@ulbsibiu.ro |
 
 1. Sign in as `compose-instructor@example.test` with the password you entered.
-   Select **Importă lista de studenți**, choose **Compose Demo Lab**, and upload
+   Open **Lista studenților** at `/lista-studenti`, choose **Compose Demo Lab**, and upload
    the workbook. The list shows one linked account and one pending student.
 2. Upload the same file again to confirm there are still two rows. Change the
    first student's subgroup in a copy and upload it to confirm the import
    reports a conflict and leaves the roster intact.
-3. Sign out and sign in as `compose-student-demo@ulbsibiu.ro`. Select **Vezi
-   orarul → Compose Demo Lab → 31/1**. The timetable shows three meetings at
+3. Sign out and sign in as `compose-student-demo@ulbsibiu.ro`. Open `/orar`
+   and select **Compose Demo Lab → 31/1**. The timetable shows three meetings at
    10:00 Bucharest time.
+
+### Try online attendance
+
+1. In a separate browser profile, sign in as the instructor. Open `/orar`,
+   choose **Compose Demo Lab → 31/1** and select **Pornește prezența** for
+   one meeting. Open **Proiectează QR**.
+2. In the student profile, select **Înregistrează prezența** under
+   **Sesiuni active** and enter the six digits on the projection.
+3. Check that the instructor roster updates. Select **Închide sesiunea**
+   and verify the student's result under **Istoricul prezențelor**.
 
 ## Architecture
 
@@ -134,13 +166,18 @@ Next.js servers on ports 3100 and 3101. It creates and removes its own
 synthetic Auth users and course data. On Linux, if Chromium reports missing
 system libraries, use `npx playwright install --with-deps chromium`.
 
+The default integration run includes the attempt journal and skips the k6
+load test. With k6 on your PATH, include the 200 requests in 10 seconds
+scenario by running `RUN_ATTENDANCE_LOAD=1 node scripts/test-local.mjs`.
+
 ## Upcoming work
 
-- [Automated hosted migrations and smoke checks](https://github.com/AlexBarac7/CourseAttendance/issues/6)
-- Classroom verification of the online attendance flow under real network conditions.
-- University sign-in, instructor fraud review, absence excuses, attendance
-  reports, and offline synchronization. The [requirements matrix](docs/REQUIREMENTS.md)
-  tracks the implementation and evidence for each.
+- Explain advisory signals to instructors and measure false positives during
+  three real meetings with at least 20 students. Pilot permissions are pending.
+- Add university sign-in, PWA installation and offline session synchronization.
+- Support absence documents, approval by authorized staff and exam eligibility.
+- Add manual corrections with reasons and history, instructor reports and
+  semester Excel export. The instructor still needs to accept the export format.
 
 ## Project references
 
