@@ -1,4 +1,4 @@
-import { explainStaleCode } from "../app/attendance/signals";
+import { evaluateBrowserSignals, explainStaleCode } from "../app/attendance/signals";
 import { spawnSync } from "node:child_process";
 import { expect, test, type APIResponse } from "@playwright/test";
 import { randomUUID } from "node:crypto";
@@ -888,6 +888,24 @@ test("a borrowed browser links accepted attempts only within one session", async
            count(browser_pseudonym)::int as linked, count(*)::int as attempts
            from private.attendance_attempts where session_id=$1`, [f.id]);
         expect(rows).toEqual([{ students: 2, profiles: 1, linked: 2, attempts: 3 }]);
+        const records = () => c.db.query(
+          "select student_id,status,checked_in_at from attendance_records where session_id=$1 order by student_id",
+          [f.id],
+        );
+        const before = await records();
+        expect(before.rows).toHaveLength(2);
+        const journal = await c.db.query(
+          `select id,session_id,student_id,outcome,browser_pseudonym,received_at
+           from private.attendance_attempts where session_id=$1`, [f.id],
+        );
+        const signals = evaluateBrowserSignals(journal.rows);
+        expect(signals.filter(s => s.type === "shared_browser").map(s => s.student_id).sort())
+          .toEqual([c.accounts.student.id, account.id].sort());
+        const times = before.rows.map(row => row.checked_in_at.getTime());
+        const interval = Math.abs(times[0] - times[1]);
+        expect(signals.filter(s => s.type === "rapid_check_in").map(s => s.intervalMs))
+          .toEqual(interval <= 1000 ? [interval, interval] : []);
+        expect((await records()).rows).toEqual(before.rows);
       } finally {
         await c.db.query("delete from meetings where course_id=$1", [c.course]);
         await c.db.query("delete from enrollments where student_id=$1 and course_id=$2", [account.id, c.course]);

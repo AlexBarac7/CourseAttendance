@@ -18,3 +18,12 @@
 - **Why:** The instructor may need to review multiple accounts using one browser during a meeting. Linking browser profiles across meetings or identifying hardware is unnecessary. A borrowed phone can explain a match.
 - **Evidence:** Project owner approval of [issue #21](https://github.com/AlexBarac7/CourseAttendance/issues/21) and D-016 on 2026-12-26. See [T-02 and X-04](../../REQUIREMENTS.md) and [Q-004](../OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect).
 - **Source:** user · confidence high
+
+## D-017 · Explain shared browser profiles and rapid check-ins separately
+- **Status:** approved
+- **Date:** 2026-12-26
+- **Confirmed:** 2026-12-26
+- **Rule:** For synthetic evaluation, compare the first accepted check-in per account within each attendance session. A usable browser pseudonym shared by distinct accounts produces one shared-profile observation for each account involved. Also produce one rapid check-in observation per account if its closest other account on that profile checked in within 1000 ms, including simultaneous arrivals and exactly 1000 ms. Use server times. Missing data carries no penalty. Keep observations advisory under D-015 and preserve the limits of D-016.
+- **Why:** A group can contain more than two accounts. Each person needs a consistent explanation regardless of query order, without counting retries or multiplying observations for every pair.
+- **Evidence:** Project owner approval of the [issue #22](https://github.com/AlexBarac7/CourseAttendance/issues/22) plan and D-017 on 2026-12-26. See [F-04 and X-01](../../REQUIREMENTS.md) and [Q-004](../OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect).
+- **Source:** user · confidence high
