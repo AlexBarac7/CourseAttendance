@@ -27,3 +27,12 @@
 - **Why:** A group can contain more than two accounts. Each person needs a consistent explanation regardless of query order, without counting retries or multiplying observations for every pair.
 - **Evidence:** Project owner approval of the [issue #22](https://github.com/AlexBarac7/CourseAttendance/issues/22) plan and D-017 on 2026-12-26. See [F-04 and X-01](../../REQUIREMENTS.md) and [Q-004](../OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect).
 - **Source:** user · confidence high
+
+## D-018 · Pseudonymize network prefixes and IP countries for synthetic check-ins
+- **Status:** approved
+- **Date:** 2026-12-26
+- **Confirmed:** 2026-12-26
+- **Rule:** In synthetic tests use optional IPv4 /24 or IPv6 /64 network prefixes and assigned ISO 3166-1 alpha-2 IP country codes. Derive separate session-specific HMAC-SHA256 pseudonyms on the server. Store them only on accepted attempts. Keep raw addresses, prefixes and country codes out of application logs and persistent records. Missing or unverified inputs carry no penalty. Keep real collection disabled pending Q-004 and source verification in each deployment environment.
+- **Why:** Later comparisons within a session and code generation need equality checks. Different networks can serve adjacent students, and IP location can reflect an exit point far from a device. Neither input can establish physical presence.
+- **Evidence:** Project owner approval of [issue #23](https://github.com/AlexBarac7/CourseAttendance/issues/23) stage A on 2026-12-26. See [F-04 and T-02](../../REQUIREMENTS.md) and [network evidence](../../FRAUD-DETECTION.md#network-evidence).
+- **Source:** user · confidence high

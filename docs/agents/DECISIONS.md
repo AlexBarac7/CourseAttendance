@@ -7,7 +7,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-**17 decisions** · 16 approved · 0 proposed · 1 superseded
+**18 decisions** · 17 approved · 0 proposed · 1 superseded
 
 - [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
 - [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
@@ -26,6 +26,7 @@
 - [D-015 · Explain advisory scores in expandable instructor roster rows](decisions/fraud-review.md#d-015--explain-advisory-scores-in-expandable-instructor-roster-rows)
 - [D-016 · Limit browser pseudonyms to one attendance session](decisions/fraud-review.md#d-016--limit-browser-pseudonyms-to-one-attendance-session)
 - [D-017 · Explain shared browser profiles and rapid check-ins separately](decisions/fraud-review.md#d-017--explain-shared-browser-profiles-and-rapid-check-ins-separately)
+- [D-018 · Pseudonymize network prefixes and IP countries for synthetic check-ins](decisions/fraud-review.md#d-018--pseudonymize-network-prefixes-and-ip-countries-for-synthetic-check-ins)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved

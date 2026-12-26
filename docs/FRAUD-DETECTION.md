@@ -15,7 +15,9 @@ The [online handler](../app/attendance/server.ts) checks attendance,
 limits requests and writes the private attempt journal. The implementation is
 for synthetic development until the pilot permissions are confirmed.
 The local synthetic suite exercises [browser pseudonyms](#browser-pseudonyms).
-Network and location checks, scoring and automatic deletion remain planned work.
+The [network evidence](#network-evidence) path accepts synthetic inputs only.
+Network comparisons, device location checks, scoring and automatic deletion
+remain planned work.
 
 ## Attempt journal
 
@@ -126,6 +128,84 @@ Treat the digest linked to a student as personal data. Limit access to the
 private journal and review purpose, legal basis, notice, cookie permissions
 and deletion with the university before pilot use. The [30-day proposal](#retention-and-deletion)
 applies to the journal after effective closure. Automatic deletion is pending.
+
+## Network evidence
+
+[Issue #23, stage A](https://github.com/AlexBarac7/CourseAttendance/issues/23)
+implements [D-018](agents/decisions/fraud-review.md#d-018--pseudonymize-network-prefixes-and-ip-countries-for-synthetic-check-ins).
+**No live network collection is enabled.** The [check-in handler](../app/attendance/server.ts)
+never passes incoming request headers, query parameters or student-submitted
+network fields into the [network module](../app/attendance/network.ts).
+Only a server-created synthetic fixture can supply values today.
+
+### What Vercel can provide
+
+| Platform capability | Intended use and limits |
+|---|---|
+| [Public IP headers](https://vercel.com/docs/headers/request-headers#x-vercel-forwarded-for) | Vercel documents `x-vercel-forwarded-for` alongside `x-forwarded-for` and `x-real-ip`. These can represent the same address. Agreement between them provides no independent corroboration. We model one address in `x-vercel-forwarded-for` and ignore alternate headers and ambiguous lists. |
+| [IP country](https://vercel.com/docs/headers/request-headers#x-vercel-ip-country) | `x-vercel-ip-country` describes the country associated with the public IP. It allows a coarse equality comparison without a separate lookup service. It says nothing about the student's nationality or classroom attendance. |
+| [Other location fields](https://vercel.com/docs/headers/request-headers#x-vercel-ip-city) | Vercel also documents region, city, postal code and approximate coordinates. Stage A ignores all of them. Vercel [notes variability in IP geolocation](https://vercel.com/changelog/requesters-public-ip-postal-code-now-available-in-vercel-functions). More fields would increase exposure without proving proximity. Device geolocation requires a separate consent process. |
+| [Reverse proxies](https://vercel.com/docs/security/reverse-proxy) | An upstream proxy can hide the original address. Vercel describes overwriting externally supplied forwarding information and offers Verified Proxy options. Preserving original IP and geolocation can require Advanced configuration on Enterprise. We have no verified proxy configuration for this project. |
+| [Runtime logs](https://vercel.com/docs/logs/runtime) | Platform request metadata, access and retention depend on the service and plan. Application-level minimization cannot guarantee deletion from platform logs, drains or backups. Review these separately before pilot use. |
+
+A header name alone cannot establish who supplied it. A VPN or roaming gateway
+may place the apparent exit in another country while the student is in class.
+Students sharing campus NAT can appear at the same address. A phone switching
+from Wi-Fi to mobile data, or using IPv6 instead of IPv4, can change prefix
+in the same seat. Even a country difference and a prefix difference arise
+from the same connection and can share the same error. Neither establishes
+distance. A forwarded code used elsewhere in the same country may go undetected.
+
+### Source verification by environment
+
+| Environment | Current behavior | Evidence or remaining check |
+|---|---|---|
+| Local Next.js and Compose | Both columns default to NULL. No live source. | A local check with the fixture disabled confirmed that client headers and body fields could not activate collection. Compose has no fixture flag by default. |
+| Local Playwright and the CI test configuration | [Playwright](../playwright.config.ts) sets `SYNTHETIC_ATTENDANCE_NETWORK=1` for its local app. The module also requires a loopback Supabase URL and an unset or empty `VERCEL` variable. | A fixed documentation address and a test country simulate header syntax. The [integration test](../tests/attendance.spec.ts) changes client inputs and verifies the server fixture wins. This tests the application boundary only. |
+| Vercel Preview and Production | Both columns remain NULL. No live adapter exists. | Neither environment has been verified for real network evidence. A successful deployment or a local test cannot validate the source. |
+
+Before enabling a live source, resolve [Q-004](agents/OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect)
+and obtain authorization for the verification itself. In each target environment,
+document the actual route through any CDN or proxy. With controlled requests
+from known test connections, check availability, single-address formatting,
+country consistency and whether client-supplied values can override either
+field. Include a missing-input case. Record only pass/fail results and the
+deployment revision. Never echo headers to clients or write raw values to logs.
+Keep the source disabled if provenance is uncertain. Repeat after routing changes.
+
+### What the private journal retains
+
+The [migration](../supabase/migrations/20261226190000_attendance_network_pseudonyms.sql)
+adds two independently nullable 32-byte fields to accepted attempts. Historical
+rows, failed attempts and duplicates need no values. A retry leaves the original
+record unchanged. No raw address, prefix or country goes to PostgreSQL, the
+check-in response or application logs through this feature.
+
+1. For `network_pseudonym`, validate a single IPv4 or IPv6 address. Keep the
+   first 24 or 64 bits respectively. Normalize mapped IPv4 addresses to IPv4
+   and equivalent IPv6 spellings to the same prefix. Reject scoped addresses
+   and address lists. These prefix lengths are synthetic grouping choices.
+   They cannot identify an operator, a campus or a physical network reliably.
+2. For `network_country_pseudonym`, uppercase two ASCII letters and check
+   membership in the assigned ISO 3166-1 alpha-2 list. The code uses a snapshot
+   of the 249 entries from the iso-codes 3166-1 dataset. Review it when
+   assignments change. Invalid or missing fields independently produce NULL.
+3. Compute HMAC-SHA256 with the session secret over a separate label
+   (`network:` or `network-country:`), the session ID, a colon and the normalized
+   value. The same value is comparable within that session. The account-linked
+   result remains personal data. Someone with the session secret could enumerate
+   the small country list. Restrict access to both secrets and journal rows.
+
+The [unit tests](../tests/attendance-network.test.ts) exercise normalization,
+session isolation and unavailable inputs. The [database tests](../tests/attendance-attempts.spec.ts)
+check length and accepted-only constraints. The proposed [30-day retention
+period](#retention-and-deletion) also covers these fields. Automated deletion
+is pending.
+
+Stage B will evaluate distinct accounts only within the same session and
+`matched_window`. The candidate observation requires different prefixes and
+different IP countries with both fields available for both accounts. Stage A
+produces no flag, score or attendance change. Pilot validation remains open.
 
 ## Browser signals
 
