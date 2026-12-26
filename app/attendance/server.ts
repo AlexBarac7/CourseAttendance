@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import type { PoolClient } from "pg";
 import { accountForRequest, forbidden, isId, json, readBody } from "../api/courses/access";
 import { serverPool } from "../api/database";
+import { browserPseudonym, prepareProfile, profileCookie, syntheticProfilesEnabled } from "./browser";
 import { arrival, classifyCode, codeAt, rotation } from "./code";
 
 let pool: ReturnType<typeof serverPool> | undefined;
@@ -12,6 +13,8 @@ type Body = Record<string, unknown>;
 
 export function handler(action: Action) {
   return async (request: Request, { params }: { params: Promise<{ id: string }> }) => {
+    const prepare = action === "check-in" && request.method === "GET";
+    if (prepare && !syntheticProfilesEnabled()) return new Response(null, { status: 204 });
     const account = await accountForRequest();
     if (account instanceof Response) return account;
     if (account.role !== (action === "check-in" ? "student" : "instructor")) return forbidden();
@@ -24,13 +27,22 @@ export function handler(action: Action) {
     try {
       if (!process.env.DATABASE_URL) throw new Error("Missing database configuration");
       pool ??= serverPool(process.env.DATABASE_URL, 5);
+      if (prepare) {
+        const { rows } = await pool.query(
+          `select s.expires_at from attendance_sessions s join meetings m on m.id=s.meeting_id
+           join enrollments e using(course_id,group_id)
+           where s.id=$1 and e.student_id=$2 and s.closed_at is null and s.expires_at > now()`,
+          [id, account.id],
+        );
+        return rows.length ? prepareProfile(request, id, rows[0].expires_at) : forbidden();
+      }
       db = await pool.connect();
       await db.query("begin");
       const result =
         action === "open"
           ? await open(db, id, account.id, body)
           : action === "check-in"
-            ? await checkIn(db, id, account.id, body)
+            ? await checkIn(db, id, account.id, body, request)
             : await manage(db, id, account.id, action);
       await db.query("commit");
       return result;
@@ -126,7 +138,7 @@ async function manage(db: PoolClient, id: string, user: string, action: Action) 
   return json({ ...s, active });
 }
 
-async function checkIn(db: PoolClient, id: string, user: string, body: Body) {
+async function checkIn(db: PoolClient, id: string, user: string, body: Body, request: Request) {
   if (typeof body.code !== "string" || !/^\d{6}$/.test(body.code)) return invalid();
   // A shared lock permits independent students while excluding manual closure.
   const {
@@ -157,13 +169,15 @@ async function checkIn(db: PoolClient, id: string, user: string, body: Body) {
   ) {
     await db.query(
       `insert into private.attendance_attempts
-       (session_id,student_id,received_at,outcome,code_classification,matched_window)
-       select $1,$2,$3,$4,$5,$6
+       (session_id,student_id,received_at,outcome,code_classification,matched_window,browser_pseudonym)
+       select $1,$2,$3,$4,$5,$6,$8::bytea
        where $7::timestamptz is null or not exists (
          select 1 from private.attendance_attempts
          where session_id=$1 and student_id=$2 and outcome=$4 and received_at >= $7
        )`,
-      [id, user, now, outcome, classification, matchedWindow, since],
+      [id, user, now, outcome, classification, matchedWindow, since,
+        outcome === "accepted" && syntheticProfilesEnabled()
+          ? browserPseudonym(s.secret, id, profileCookie(request)) : null],
     );
   }
 

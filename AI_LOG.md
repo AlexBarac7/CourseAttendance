@@ -3,6 +3,16 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-26 · Session-specific browser pseudonyms for [issue #21](https://github.com/AlexBarac7/CourseAttendance/issues/21)
+
+Tool used: Codex with the project plan and build workflows, Vitest, Playwright and local Supabase. Codex drafted this entry at my request.
+
+What I asked for (briefly): Explain #21 against P42, plan only the necessary work and implement the approved plan with synthetic data.
+
+What I received: The local scanner requests a temporary cookie for the selected session. The server stores a pseudonym only on accepted attempts in the private journal. Missing or invalid cookies leave attendance unchanged. The [documentation](docs/FRAUD-DETECTION.md#browser-pseudonyms) describes the inputs, retention proposal, privacy questions and detection limits. Local checks passed with 53 Vitest cases and 66 Playwright and PostgreSQL checks, including account changes on a borrowed browser, isolated browser contexts and session separation. The test stack used alternative local ports after Docker could not bind port 54322. Lint, the production build and ledger checks passed.
+
+What I did with it: I approved [D-016](docs/agents/decisions/fraud-review.md#d-016--limit-browser-pseudonyms-to-one-attendance-session) and restricted implementation to synthetic data. Pilot authorization remains open under Q-004. Comparing accounts and timing belongs to #22.
+
 ## 2026-12-24 · Code age explanation for [issue #20](https://github.com/AlexBarac7/CourseAttendance/issues/20)
 
 Tool used: Codex with the project plan and build workflows, Vitest, Playwright and local Supabase. Codex drafted this entry at my request.

@@ -11,7 +11,8 @@ export default defineConfig({
   testMatch: "**/*.spec.ts",
   use: { baseURL: liveUrl || localUrl },
   webServer: liveUrl ? undefined : [
-    { command: "npm start -- --hostname 127.0.0.1 --port 3100", url: localUrl },
+    { command: "npm start -- --hostname 127.0.0.1 --port 3100", url: localUrl,
+      env: { SYNTHETIC_ATTENDANCE_PROFILES: "1" } },
     {
       command: "npm start -- --hostname 127.0.0.1 --port 3101",
       url: "http://127.0.0.1:3101",
