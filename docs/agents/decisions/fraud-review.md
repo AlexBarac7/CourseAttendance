@@ -9,3 +9,12 @@
 - **Why:** The instructor can scan the whole group and investigate individual cases. Two students may legitimately share a phone when one battery dies.
 - **Evidence:** Project owner approval and roster suggestion on 2026-12-23, [instructor interview, answer 10](../../../INTERVIEW.md#email-questions-and-answers) and [F-04 and X-02](../../REQUIREMENTS.md). See [#25](https://github.com/AlexBarac7/CourseAttendance/issues/25) for scoring, [#26](https://github.com/AlexBarac7/CourseAttendance/issues/26) for the instructor view and [Q-004](../OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect) for unresolved pilot permissions.
 - **Source:** user · confidence high
+
+## D-016 · Limit browser pseudonyms to one attendance session
+- **Status:** approved
+- **Date:** 2026-12-26
+- **Confirmed:** 2026-12-26
+- **Rule:** Use a temporary random browser cookie specific to one attendance session and independent of the signed-in account. Derive a session-specific pseudonym on the server and store it only on accepted attempts in the private journal. Missing or invalid input carries no penalty. Limit this work to synthetic data while Q-004 remains unresolved.
+- **Why:** The instructor may need to review multiple accounts using one browser during a meeting. Linking browser profiles across meetings or identifying hardware is unnecessary. A borrowed phone can explain a match.
+- **Evidence:** Project owner approval of [issue #21](https://github.com/AlexBarac7/CourseAttendance/issues/21) and D-016 on 2026-12-26. See [T-02 and X-04](../../REQUIREMENTS.md) and [Q-004](../OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect).
+- **Source:** user · confidence high

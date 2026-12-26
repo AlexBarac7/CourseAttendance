@@ -7,7 +7,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-**15 decisions** · 14 approved · 0 proposed · 1 superseded
+**16 decisions** · 15 approved · 0 proposed · 1 superseded
 
 - [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
 - [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
@@ -24,6 +24,7 @@
 - [D-013 · Online attendance sessions and rotating codes](#d-013--online-attendance-sessions-and-rotating-codes)
 - [D-014 · Academic Modern interface with Midnight Indigo](#d-014--academic-modern-interface-with-midnight-indigo)
 - [D-015 · Explain advisory scores in expandable instructor roster rows](decisions/fraud-review.md#d-015--explain-advisory-scores-in-expandable-instructor-roster-rows)
+- [D-016 · Limit browser pseudonyms to one attendance session](decisions/fraud-review.md#d-016--limit-browser-pseudonyms-to-one-attendance-session)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved

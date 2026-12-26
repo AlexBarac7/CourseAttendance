@@ -119,3 +119,12 @@ test("indexes support student timelines and retention by effective session closu
   expect(definitions.attendance_attempts_timeline_idx).toContain("(session_id, student_id, received_at)");
   expect(definitions.attendance_sessions_retention_idx).toContain("COALESCE(closed_at, expires_at)");
 });
+
+test("only accepted attempts can retain a 32-byte browser pseudonym", async () => {
+  await db.query(insert, [session, student, "accepted", "current", 1]);
+  await db.query(insert, [session, student, "duplicate", null, null]);
+  const update = "update private.attendance_attempts set browser_pseudonym=$1 where outcome=$2 and session_id=$3";
+  await db.query(update, [randomBytes(32), "accepted", session]);
+  await rejected(update, [randomBytes(31), "accepted", session], "23514");
+  await rejected(update, [randomBytes(32), "duplicate", session], "23514");
+});

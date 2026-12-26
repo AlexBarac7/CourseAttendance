@@ -11,11 +11,11 @@ retention, deletion and the measurement plan in
 [Q-004](agents/OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect).
 Resolve institutional requirements before collecting real pilot data.
 
-The [online handler](../app/attendance/server.ts#L129) checks attendance,
+The [online handler](../app/attendance/server.ts) checks attendance,
 limits requests and writes the private attempt journal. The implementation is
 for synthetic development until the pilot permissions are confirmed.
-Technical identifiers, location checks, scoring and automatic deletion remain
-planned work.
+The local synthetic suite exercises [browser pseudonyms](#browser-pseudonyms).
+Network and location checks, scoring and automatic deletion remain planned work.
 
 ## Attempt journal
 
@@ -88,6 +88,45 @@ is 30 days after effective closure. The session index uses
 `coalesce(closed_at, expires_at)` because the [handler](../app/attendance/server.ts)
 caps manual closure at expiry and may leave an expired session unmarked.
 Receipt time alone cannot determine when attempts become eligible for deletion.
+
+## Browser pseudonyms
+
+[Issue #21](https://github.com/AlexBarac7/CourseAttendance/issues/21) prepares
+evidence for comparing accepted check-ins from distinct accounts within one
+attendance session. [D-016](agents/decisions/fraud-review.md#d-016--limit-browser-pseudonyms-to-one-attendance-session)
+limits use to synthetic data. Collection is off by default. The local
+[Playwright server](../playwright.config.ts) enables it with
+`SYNTHETIC_ATTENDANCE_PROFILES=1` and a loopback Supabase URL. Leave it off
+for hosted instances and the pilot pending Q-004.
+
+Opening the local [scanner](../app/scaneaza/page.tsx) starts a separate GET
+to the session's check-in path. The server verifies enrollment and an active
+session before issuing or reusing an account-independent cookie. Each path
+gets 32 random bytes, with HttpOnly, SameSite=Strict and Secure over HTTPS.
+The cookie expires at scheduled session expiry. Manual closure stops new
+acceptances immediately. The cookie may remain until expiry because the
+instructor cannot clear a student's browser remotely.
+
+For an accepted POST, the [server](../app/attendance/browser.ts) computes
+HMAC-SHA256 with the session secret over a browser-specific label, session ID
+and cookie value. The [private journal](../supabase/migrations/20261226090000_attendance_browser_pseudonym.sql)
+stores only the 32-byte digest in `browser_pseudonym`. Other outcomes have NULL.
+No hardware attributes, browser settings, IP address or location enter this
+calculation. The raw cookie stays out of the database and application logs.
+Both QR and manual submission proceed without waiting for the cookie.
+A blocked cookie, failed or unfinished GET, invalid value or direct POST
+without a cookie leaves the field NULL and has no effect on attendance.
+
+A shared profile can mean a borrowed phone. A different browser, private
+context, cleared or edited cookie, or another device can hide a connection.
+The cookie cannot authenticate a device or identify its operator.
+[Issue #22](https://github.com/AlexBarac7/CourseAttendance/issues/22) covers
+comparing accounts and timing. No signal or score is produced here.
+
+Treat the digest linked to a student as personal data. Limit access to the
+private journal and review purpose, legal basis, notice, cookie permissions
+and deletion with the university before pilot use. The [30-day proposal](#retention-and-deletion)
+applies to the journal after effective closure. Automatic deletion is pending.
 
 ## Code age explanation
 

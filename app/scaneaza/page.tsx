@@ -15,6 +15,13 @@ function Scanner() {
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState(false);
   useEffect(() => {
+    if (!id || !/^[a-f0-9-]{36}$/i.test(id)) return;
+    if (!["localhost", "127.0.0.1"].includes(location.hostname)) return;
+    // Optional synthetic evidence must never delay submission of a rotating code.
+    void fetch("/api/attendance/" + id.toLowerCase() + "/check-in", { cache: "no-store" }).catch(() => {});
+  }, [id]);
+
+  useEffect(() => {
     if (!scanning) return;
     let stopped = false;
     let timer: ReturnType<typeof setTimeout>;
@@ -75,7 +82,7 @@ function Scanner() {
   async function send(session: string, code: string) {
     setPending(true);
     try {
-      const response = await fetch("/api/attendance/" + session + "/check-in", {
+      const response = await fetch("/api/attendance/" + session.toLowerCase() + "/check-in", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code }),

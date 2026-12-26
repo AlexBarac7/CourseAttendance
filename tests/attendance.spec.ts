@@ -839,3 +839,73 @@ for (const first of ["check-in", "close"] as const) {
     });
   });
 }
+
+test("a borrowed browser links accepted attempts only within one session", async ({ page, browser }) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    const second = await active(c);
+    const endpoint = f.path + "/check-in";
+    const scan = "/scaneaza?session=";
+    const profile = async (target: typeof page, id: string) => {
+      const ready = target.waitForResponse(r => r.url().endsWith("/" + id + "/check-in") && r.request().method() === "GET");
+      await target.goto(scan + id);
+      expect((await ready).status()).toBe(204);
+      const cookie = (await target.context().cookies()).find(item => item.path === "/api/attendance/" + id + "/check-in");
+      expect(cookie?.httpOnly).toBe(true);
+      expect(cookie?.sameSite).toBe("Strict");
+      expect(cookie!.expires).toBeGreaterThan(Date.now() / 1000);
+      return cookie!.value;
+    };
+    await c.accounts.student.signIn(page);
+    const first = await profile(page, f.id);
+    const submit = async () => {
+      const { code } = await (await f.teacher.get(f.path + "/code")).json();
+      return (await page.request.post(endpoint, { data: { code } })).status();
+    };
+    expect(await submit()).toBe(201);
+    expect(await submit()).toBe(200);
+    expect((await profile(page, second.id)) !== first).toBe(true);
+    const isolated = await browser.newPage();
+    try {
+      await c.accounts.student.signIn(isolated);
+      expect((await profile(isolated, f.id)) !== first).toBe(true);
+    } finally {
+      await isolated.close();
+    }
+    await page.goto("/account");
+    await page.getByRole("button", { name: "Sign out" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+    await setup(async other => {
+      const account = other.accounts.student;
+      await c.db.query("insert into enrollments(course_id,group_id,student_id) values ($1,$2,$3)",
+        [c.course, c.group, account.id]);
+      try {
+        await account.signIn(page);
+        expect((await profile(page, f.id)) === first).toBe(true);
+        expect(await submit()).toBe(201);
+        const { rows } = await c.db.query(
+          `select count(distinct student_id)::int as students, count(distinct browser_pseudonym)::int as profiles,
+           count(browser_pseudonym)::int as linked, count(*)::int as attempts
+           from private.attendance_attempts where session_id=$1`, [f.id]);
+        expect(rows).toEqual([{ students: 2, profiles: 1, linked: 2, attempts: 3 }]);
+      } finally {
+        await c.db.query("delete from meetings where course_id=$1", [c.course]);
+        await c.db.query("delete from enrollments where student_id=$1 and course_id=$2", [account.id, c.course]);
+      }
+    });
+  });
+});
+
+test("missing or malformed profile cookies leave valid check-ins unlinked", async () => {
+  await setup(async c => {
+    for (const suffix of ["", "; attendance_profile=invalid"]) {
+      const f = await active(c);
+      const response = await f.student.post(f.path + "/check-in", {
+        headers: { cookie: c.accounts.student.cookie + suffix }, data: { code: f.code },
+      });
+      expect(response.status()).toBe(201);
+      expect((await c.db.query("select browser_pseudonym from private.attendance_attempts where session_id=$1",
+        [f.id])).rows).toEqual([{ browser_pseudonym: null }]);
+    }
+  });
+});
