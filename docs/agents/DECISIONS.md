@@ -7,7 +7,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-**19 decisions** · 18 approved · 0 proposed · 1 superseded
+**22 decisions** · 21 approved · 0 proposed · 1 superseded
 
 - [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
 - [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
@@ -28,6 +28,9 @@
 - [D-017 · Explain shared browser profiles and rapid check-ins separately](decisions/fraud-review.md#d-017--explain-shared-browser-profiles-and-rapid-check-ins-separately)
 - [D-018 · Pseudonymize network prefixes and IP countries for synthetic check-ins](decisions/fraud-review.md#d-018--pseudonymize-network-prefixes-and-ip-countries-for-synthetic-check-ins)
 - [D-019 · Report network divergence once per code generation](decisions/fraud-review.md#d-019--report-network-divergence-once-per-code-generation)
+- [D-020 · Ask for optional location per session and retain only the classification](decisions/fraud-review.md#d-020--ask-for-optional-location-per-session-and-retain-only-the-classification)
+- [D-021 · Restrict fraud review to assigned instructors and explain decisions to students](decisions/fraud-review.md#d-021--restrict-fraud-review-to-assigned-instructors-and-explain-decisions-to-students)
+- [D-022 · Require a reason and preserve history for manual attendance corrections](decisions/fraud-review.md#d-022--require-a-reason-and-preserve-history-for-manual-attendance-corrections)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
