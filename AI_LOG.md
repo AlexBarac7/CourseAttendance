@@ -3,6 +3,16 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-26 · Network evidence and divergence for [issue #23](https://github.com/AlexBarac7/CourseAttendance/issues/23)
+
+Tool used: Codex with the project plan and build workflows, Vercel documentation, Vitest, Playwright and local Supabase. Codex drafted this entry at my request.
+
+What I asked for (briefly): Split the work into two stages, document what Vercel can tell us about a connection and explain when use of the same rotating code across networks warrants review.
+
+What I received: [Stage 23A](docs/FRAUD-DETECTION.md#network-evidence) derives separate session-specific pseudonyms for synthetic IPv4 /24 or IPv6 /64 prefixes and IP countries. Only accepted attempts can store them. [Stage 23B](docs/FRAUD-DETECTION.md#network-divergence) produces one observation per session and code generation when two distinct accounts differ in both prefix and IP country. Missing inputs carry no penalty. Local tests covered shared NAT, mobile data beside campus Wi-Fi, network switching and incomplete evidence. Both attendance records remained unchanged in the integration test. All 96 Vitest cases and 69 Playwright and PostgreSQL checks passed, along with the build, lint and ledger checks.
+
+What I did with it: I approved [D-018 and D-019](docs/agents/decisions/fraud-review.md#d-018--pseudonymize-network-prefixes-and-ip-countries-for-synthetic-check-ins) for synthetic evaluation. I chose one observation for the group because VPNs and roaming can change the apparent country, while forwarding a code within one country can go undetected. The observation assigns no individual suspicion. Real collection remains disabled pending Q-004 and [source verification on Vercel](docs/FRAUD-DETECTION.md#source-verification-by-environment).
+
 ## 2026-12-26 · Shared profiles and rapid check-ins for [issue #22](https://github.com/AlexBarac7/CourseAttendance/issues/22)
 
 Tool used: Codex with the project plan and build workflows, Vitest, Playwright and local Supabase. Codex drafted this entry at my request.
