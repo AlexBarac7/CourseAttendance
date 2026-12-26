@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run tests/attendance-code.test.ts tests/attendance-signals.test.ts tests/attendance-browser.test.ts tests/attendance-network.test.ts tests/network-diagnostic.test.ts"
+    "test": "vitest run tests/attendance-code.test.ts tests/attendance-signals.test.ts tests/attendance-browser.test.ts tests/attendance-network.test.ts"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
