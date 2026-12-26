@@ -16,8 +16,9 @@ limits requests and writes the private attempt journal. The implementation is
 for synthetic development until the pilot permissions are confirmed.
 The local synthetic suite exercises [browser pseudonyms](#browser-pseudonyms).
 The [network evidence](#network-evidence) path accepts synthetic inputs only.
-Network comparisons, device location checks, scoring and automatic deletion
-remain planned work.
+The [network divergence evaluator](#network-divergence) runs on synthetic
+journal snapshots. Device location checks, scoring and automatic deletion remain
+planned work.
 
 ## Attempt journal
 
@@ -202,10 +203,37 @@ check length and accepted-only constraints. The proposed [30-day retention
 period](#retention-and-deletion) also covers these fields. Automated deletion
 is pending.
 
-Stage B will evaluate distinct accounts only within the same session and
-`matched_window`. The candidate observation requires different prefixes and
-different IP countries with both fields available for both accounts. Stage A
-produces no flag, score or attendance change. Pilot validation remains open.
+## Network divergence
+
+Under [D-019](agents/decisions/fraud-review.md#d-019--report-network-divergence-once-per-code-generation),
+[`evaluateNetworkSignals`](../app/attendance/signals.ts) reads accepted attempts
+with both 32-byte pseudonyms. It groups by `session_id` and `matched_window`.
+A valid previous-window code can therefore match a current-window submission
+received before rotation. Different sessions or matched generations stay separate.
+
+One pair of **distinct accounts** must differ in **both** prefix and IP country.
+A shared public address through NAT, different networks in the same country
+or one account changing networks cannot trigger the observation alone.
+Incomplete rows and retries contribute nothing to either count.
+
+The result contains at most one `network_divergence` observation per group.
+It reports the number of distinct eligible accounts and IP countries in the
+whole group, plus an explanation and limitations in Romanian. It omits account
+identifiers, country codes and network digests. It never writes attendance or
+assigns points. Instructor display remains in #26.
+
+For example, 19 connections in one country and one through a foreign VPN
+exit can generate a single observation if the prefixes also differ. No account
+is singled out. The same result could reflect roaming, inaccurate IP mapping
+or a forwarded code. Forwarding within one IP country goes undetected.
+Neither the student's physical location nor code sharing can be established.
+
+[Unit tests](../tests/attendance-signals.test.ts) cover these cases, several
+qualifying pairs, independent generations and input order. The [PostgreSQL
+test](../tests/attendance.spec.ts) accepts two check-ins with the same code,
+then varies synthetic evidence in the isolated journal. It checks the shared
+network, a different prefix in the same country and a different prefix and
+country, and compares academic records before and after evaluation.
 
 ## Browser signals
 
@@ -278,12 +306,11 @@ asked for concrete reasons, times and repeated attempts.
 | Network context | Use a trusted server source to derive a session-specific pseudonym of a network prefix. Compare attempts for the same session and code generation. Do not retain raw IP addresses or prefixes in the journal. | Campus Wi-Fi, mobile data, VPNs and hotspots can give neighbors different prefixes. NAT can give many people the same public address. Prefix equality cannot measure distance. A difference alone contributes zero. |
 | Optional location | Explain the purpose before asking. On opt-in, use position and reported accuracy transiently. Keep only the campus classification or an unavailable result. Allow check-in without location. | Indoor readings can drift. If uncertainty overlaps the boundary, treat the result as inconclusive. Missing, refused or inconclusive readings contribute zero. A device in the area cannot establish who is holding it. |
 
-Two unresolved design limits matter for the pilot. Different prefix pseudonyms
+Pilot validation remains open under Q-004. Different prefix pseudonyms
 cannot establish that networks are *markedly* different. Two campus classifications
 cannot establish the distance between two devices either. For example, two
 students just across the campus boundary from one another could have opposite
-classifications. Keep these comparisons unresolved under F-04 rather than infer
-distance or retain more precise data without approval.
+classifications. The synthetic rule does not measure distance or authorize pilot collection.
 
 ## Review and access
 
@@ -342,7 +369,7 @@ have their own lifecycle. The proposed journal policy does not remove them.
 
 ## Proposed false-positive measurement
 
-For each signal, count eligible legitimate attempts that triggered it divided by
+For individual signals, count eligible legitimate attempts that triggered it divided by
 all eligible legitimate attempts, including those without an alert. Confirm
 legitimacy independently with the instructor. Count each attempt once per signal
 even if multiple peers match. Keep controlled trials and unresolved cases separate.
@@ -353,7 +380,8 @@ even if multiple peers match. Keep controlled trials and unresolved cases separa
 | Repeated failures | Evaluated submissions with sufficient attempt history to apply the agreed rule. Exclude automatic retries that returned an existing result. |
 | Shared profile | First accepted check-ins per account in a session with a usable browser pseudonym and another account available for comparison. |
 | Rapid confirmations | The shared-profile comparison population with usable server times for both accounts. Include intervals longer than one second. |
-| Network or location differences | Check-ins with another account in the same session and generation, usable inputs and an approved comparison rule for that signal. |
+| Network divergence | One observation covers a generation. Confirm the eligible groups and review criteria under Q-004 before measurement. Never count each account in the group as flagged. |
+| Location differences | Check-ins with another account in the same session and generation, usable inputs and an approved comparison rule for that signal. |
 | Outside campus | Voluntary readings precise enough to classify as inside or outside. |
 
 Report the numerator, denominator and excluded cases for each rule. With no

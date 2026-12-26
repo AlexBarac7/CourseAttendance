@@ -36,3 +36,12 @@
 - **Why:** Later comparisons within a session and code generation need equality checks. Different networks can serve adjacent students, and IP location can reflect an exit point far from a device. Neither input can establish physical presence.
 - **Evidence:** Project owner approval of [issue #23](https://github.com/AlexBarac7/CourseAttendance/issues/23) stage A on 2026-12-26. See [F-04 and T-02](../../REQUIREMENTS.md) and [network evidence](../../FRAUD-DETECTION.md#network-evidence).
 - **Source:** user · confidence high
+
+## D-019 · Report network divergence once per code generation
+- **Status:** approved
+- **Date:** 2026-12-26
+- **Confirmed:** 2026-12-26
+- **Rule:** In synthetic evaluation, emit a single contextual observation per attendance session and matched code generation when two distinct accounts have accepted check-ins with complete, valid pseudonyms and both their network prefixes and IP countries differ. Exclude incomplete rows without penalty. Never attribute suspicion to an individual or change attendance automatically.
+- **Why:** A shared code generation can involve many accounts. A different exit country can reflect a VPN or roaming. Counting pairs or singling out a minority connection could mislead the instructor.
+- **Evidence:** Project owner approval of [issue #23](https://github.com/AlexBarac7/CourseAttendance/issues/23) stage B on 2026-12-26. See [network divergence](../../FRAUD-DETECTION.md#network-divergence), D-015, D-018 and [Q-004](../OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect).
+- **Source:** user · confidence high

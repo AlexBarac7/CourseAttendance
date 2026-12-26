@@ -1,4 +1,5 @@
-import { evaluateBrowserSignals, explainStaleCode } from "../app/attendance/signals";
+import { networkPseudonyms } from "../app/attendance/network";
+import { evaluateBrowserSignals, evaluateNetworkSignals, explainStaleCode } from "../app/attendance/signals";
 import { spawnSync } from "node:child_process";
 import { expect, test, type APIResponse } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
@@ -953,5 +954,58 @@ test("only the server network fixture reaches the private journal, even after sw
         network_country_pseudonym: digest("network-country:" + f.id + ":RO") },
       { outcome: "duplicate", network_pseudonym: null, network_country_pseudonym: null },
     ]);
+  });
+});
+
+test("network divergence uses accepted journal rows without changing either attendance record", async () => {
+  await setup(async c => {
+    const f = await active(c);
+    await setup(async other => {
+      const second = other.accounts.student;
+      try {
+        await c.db.query("insert into enrollments(course_id,group_id,student_id) values ($1,$2,$3)",
+          [c.course, c.group, second.id]);
+        const { code } = await (await f.teacher.get(f.path + "/code")).json();
+        const results = await Promise.all([f.submit(code), second.api.post(f.path + "/check-in", { data: { code } })]);
+        expect(results.map(r => r.status())).toEqual([201, 201]);
+        const records = async () => (await c.db.query(
+          "select student_id,status,checked_in_at from attendance_records where session_id=$1 order by student_id",
+          [f.id],
+        )).rows;
+        const before = await records();
+        expect(before).toHaveLength(2);
+        const attempts = async () => (await c.db.query(
+          `select session_id,student_id,outcome,matched_window,network_pseudonym,network_country_pseudonym
+           from private.attendance_attempts where session_id=$1`, [f.id],
+        )).rows;
+        const shared = await attempts();
+        expect(shared).toHaveLength(2);
+        expect(shared[0].matched_window).toEqual(shared[1].matched_window);
+        expect(evaluateNetworkSignals(shared)).toEqual([]);
+
+        // Only the isolated database fixture changes. Client headers cannot select evidence.
+        const { rows: [{ secret }] } = await c.db.query("select secret from attendance_sessions where id=$1", [f.id]);
+        for (const country of ["RO", "DE"]) {
+          const values = networkPseudonyms(secret, f.id, new Headers({
+            "x-vercel-forwarded-for": "198.51.100.1", "x-vercel-ip-country": country,
+          }));
+          await c.db.query(
+            `update private.attendance_attempts set network_pseudonym=$1, network_country_pseudonym=$2
+             where session_id=$3 and student_id=$4 and outcome='accepted'`,
+            [values.network, values.country, f.id, second.id],
+          );
+          const signals = evaluateNetworkSignals(await attempts());
+          if (country === "RO") expect(signals).toEqual([]);
+          else expect(signals).toMatchObject([{
+            type: "network_divergence", session_id: f.id, matched_window: shared[0].matched_window,
+            accountCount: 2, countryCount: 2,
+          }]);
+        }
+        expect(await records()).toEqual(before);
+      } finally {
+        await c.db.query("delete from attendance_sessions where id=$1", [f.id]);
+        await c.db.query("delete from enrollments where course_id=$1 and student_id=$2", [c.course, second.id]);
+      }
+    });
   });
 });

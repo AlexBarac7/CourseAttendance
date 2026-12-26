@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { classifyCode, codeAt } from "../app/attendance/code";
-import { evaluateBrowserSignals, explainStaleCode } from "../app/attendance/signals";
+import { evaluateBrowserSignals, evaluateNetworkSignals, explainStaleCode } from "../app/attendance/signals";
 
 it.each(["accepted", "invalid_code", "duplicate", "rate_limited", "session_closed", "session_expired"])(
   "does not flag %s", (outcome) => expect(explainStaleCode(outcome)).toBeNull(),
@@ -93,4 +93,70 @@ it("keeps a shared profile observation when server time is unavailable", () => {
     const signals = evaluateBrowserSignals([accepted("a"), { ...accepted("b"), received_at }]);
     expect(signals.map(s => s.type)).toEqual(["shared_browser", "shared_browser"]);
   }
+});
+
+function connection(student_id: string, prefix: number, country: number, matched_window = "150") {
+  return {
+    session_id: "lab", student_id, matched_window, outcome: "accepted",
+    network_pseudonym: Buffer.alloc(32, prefix),
+    network_country_pseudonym: Buffer.alloc(32, country),
+  };
+}
+
+const campus = connection("a", 1, 1);
+const remoteExit = connection("b", 2, 2);
+
+it.each([
+  ["one account", [campus]],
+  ["shared NAT", [campus, connection("b", 1, 1)]],
+  ["mobile data beside campus Wi-Fi", [campus, connection("b", 2, 1)]],
+  ["same prefix with inconsistent countries", [campus, connection("b", 1, 2)]],
+  ["separate sessions", [campus, { ...remoteExit, session_id: "other" }]],
+  ["separate generations", [campus, connection("b", 2, 2, "151")]],
+  ["one account switching networks", [campus, connection("a", 2, 2)]],
+  ["no pair differs on all three fields", [campus, connection("a", 2, 2), connection("b", 2, 1)]],
+] as const)("skips network divergence for %s", (_, rows) => {
+  expect(evaluateNetworkSignals(rows)).toEqual([]);
+});
+
+it.each(["duplicate", "stale_code", "invalid_code", "session_closed", "session_expired", "rate_limited"])(
+  "excludes %s from network comparisons", outcome => {
+    expect(evaluateNetworkSignals([campus, { ...remoteExit, outcome }])).toEqual([]);
+  },
+);
+
+it("excludes incomplete rows and malformed pseudonyms from both counts", () => {
+  const missing = [
+    { ...remoteExit, matched_window: null },
+    { ...remoteExit, network_pseudonym: null },
+    { ...remoteExit, network_country_pseudonym: null },
+    { ...remoteExit, network_pseudonym: Buffer.alloc(31) },
+    { ...remoteExit, network_country_pseudonym: Buffer.alloc(33) },
+  ];
+  expect(evaluateNetworkSignals([campus, ...missing])).toEqual([]);
+  expect(evaluateNetworkSignals([campus, ...missing, connection("c", 3, 3)])).toMatchObject([
+    { accountCount: 2, countryCount: 2 },
+  ]);
+});
+
+it("reports one contextual observation even for several pairs and explains possible VPN use", () => {
+  const rows = [campus, connection("b", 2, 1), connection("c", 1, 2), connection("d", 3, 3), campus];
+  const result = evaluateNetworkSignals(rows);
+  expect(result).toEqual([{
+    type: "network_divergence", session_id: "lab", matched_window: "150",
+    accountCount: 4, countryCount: 3,
+    observation: expect.stringMatching(/generație.*rețele.*țări diferite/),
+    possibleCauses: expect.stringMatching(/VPN.*roaming/),
+    limitation: expect.stringContaining("locația fizică"),
+  }]);
+  expect(evaluateNetworkSignals([...rows].reverse())).toEqual(result);
+});
+
+it("matches the validated generation across tolerance windows independently of receipt order", () => {
+  const first = { ...campus, code_classification: "current", received_at: new Date(1509000) };
+  const later = { ...remoteExit, code_classification: "previous", received_at: new Date(1511000) };
+  const rows = [later, first, connection("c", 1, 1, "151"), connection("d", 2, 2, "151")];
+  const result = evaluateNetworkSignals(rows);
+  expect(result.map(s => s.matched_window)).toEqual(["150", "151"]);
+  expect(evaluateNetworkSignals([...rows].reverse())).toEqual(result);
 });
