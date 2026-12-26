@@ -120,13 +120,48 @@ without a cookie leaves the field NULL and has no effect on attendance.
 A shared profile can mean a borrowed phone. A different browser, private
 context, cleared or edited cookie, or another device can hide a connection.
 The cookie cannot authenticate a device or identify its operator.
-[Issue #22](https://github.com/AlexBarac7/CourseAttendance/issues/22) covers
-comparing accounts and timing. No signal or score is produced here.
+The [browser signals](#browser-signals) use only the journal data described above.
 
 Treat the digest linked to a student as personal data. Limit access to the
 private journal and review purpose, legal basis, notice, cookie permissions
 and deletion with the university before pilot use. The [30-day proposal](#retention-and-deletion)
 applies to the journal after effective closure. Automatic deletion is pending.
+
+## Browser signals
+
+For [issue #22](https://github.com/AlexBarac7/CourseAttendance/issues/22),
+[`evaluateBrowserSignals`](../app/attendance/signals.ts) evaluates a snapshot
+of synthetic journal rows under [D-017](agents/decisions/fraud-review.md#d-017--explain-shared-browser-profiles-and-rapid-check-ins-separately).
+It selects the earliest accepted row per session and student, ignoring retries
+and rejections. An absent or unusable pseudonym excludes that account from
+comparison. The evaluator groups the remaining accounts by session and
+pseudonym and orders each group by server time, breaking ties by journal ID.
+
+- `shared_browser` reports the number of distinct accounts sharing a profile
+  to each account in a group of at least two.
+- `rapid_check_in` reports the smallest gap to another account in the group
+  when it is between 0 and 1000 ms inclusive. Only adjacent times need to be
+  checked. A missing or invalid time still permits a shared-profile observation.
+
+For example, three accounts use one profile at 0, 800 and 20,000 ms. All
+three receive one shared-profile observation. Only the first two receive a
+rapid observation, each with a gap of 800 ms. At 1001 ms apart, a pair on
+its own receives only the shared-profile observation.
+
+Every observation explains a possible cause and a limitation in Romanian.
+A borrowed phone can explain the match. Server timestamps include delays
+from the network and database locks. They cannot establish how quickly
+someone changed accounts. Neither observation establishes who was present.
+The evaluator returns no browser identifiers and writes nothing. Re-evaluating
+after another acceptance can therefore explain the earlier account as well.
+Scoring (#25) must avoid counting correlated evidence twice. The instructor
+view (#26) and authorized pilot measurements (#28) remain pending.
+
+The [unit tests](../tests/attendance-signals.test.ts) exercise exact time
+boundaries, simultaneous arrivals in either order, multiple accounts, missing
+inputs and isolation. The [borrowed browser test](../tests/attendance.spec.ts)
+evaluates PostgreSQL rows after switching accounts and checks both academic
+records before and after evaluation.
 
 ## Code age explanation
 

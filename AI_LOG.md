@@ -3,6 +3,16 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-26 · Shared profiles and rapid check-ins for [issue #22](https://github.com/AlexBarac7/CourseAttendance/issues/22)
+
+Tool used: Codex with the project plan and build workflows, Vitest, Playwright and local Supabase. Codex drafted this entry at my request.
+
+What I asked for (briefly): Explain how to detect distinct accounts using one browser in an attendance session, plan the two observations and implement the approved rules using synthetic data.
+
+What I received: A [read-only evaluator](app/attendance/signals.ts) explains a shared profile and a gap of up to one second separately. Each account receives at most one observation of each kind. Tests cover simultaneous arrivals, 999, 1000 and 1001 ms, multiple accounts, retries, missing data and session isolation. The borrowed-browser integration test checked that both attendance records remained unchanged. All 62 Vitest cases and 66 Playwright and PostgreSQL checks passed. The build, lint and ledger checks passed. Lint was rerun after Playwright recreated its results directory.
+
+What I did with it: I approved [D-017](docs/agents/decisions/fraud-review.md#d-017--explain-shared-browser-profiles-and-rapid-check-ins-separately) for synthetic evaluation. Scoring and the instructor view remain separate tasks. Pilot permissions and measured false-positive rates are still pending.
+
 ## 2026-12-26 · Session-specific browser pseudonyms for [issue #21](https://github.com/AlexBarac7/CourseAttendance/issues/21)
 
 Tool used: Codex with the project plan and build workflows, Vitest, Playwright and local Supabase. Codex drafted this entry at my request.
