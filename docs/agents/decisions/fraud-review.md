@@ -27,3 +27,50 @@
 - **Why:** A group can contain more than two accounts. Each person needs a consistent explanation regardless of query order, without counting retries or multiplying observations for every pair.
 - **Evidence:** Project owner approval of the [issue #22](https://github.com/AlexBarac7/CourseAttendance/issues/22) plan and D-017 on 2026-12-26. See [F-04 and X-01](../../REQUIREMENTS.md) and [Q-004](../OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect).
 - **Source:** user · confidence high
+
+## D-018 · Pseudonymize network prefixes and IP countries for synthetic check-ins
+- **Status:** approved
+- **Date:** 2026-12-26
+- **Confirmed:** 2026-12-26
+- **Rule:** In synthetic tests use optional IPv4 /24 or IPv6 /64 network prefixes and assigned ISO 3166-1 alpha-2 IP country codes. Derive separate session-specific HMAC-SHA256 pseudonyms on the server. Store them only on accepted attempts. Keep raw addresses, prefixes and country codes out of application logs and persistent records. Missing or unverified inputs carry no penalty. Keep real collection disabled pending Q-004 and source verification in each deployment environment.
+- **Why:** Later comparisons within a session and code generation need equality checks. Different networks can serve adjacent students, and IP location can reflect an exit point far from a device. Neither input can establish physical presence.
+- **Evidence:** Project owner approval of [issue #23](https://github.com/AlexBarac7/CourseAttendance/issues/23) stage A on 2026-12-26. See [F-04 and T-02](../../REQUIREMENTS.md) and [network evidence](../../FRAUD-DETECTION.md#network-evidence).
+- **Source:** user · confidence high
+
+## D-019 · Report network divergence once per code generation
+- **Status:** approved
+- **Date:** 2026-12-26
+- **Confirmed:** 2026-12-26
+- **Rule:** In synthetic evaluation, emit a single contextual observation per attendance session and matched code generation when two distinct accounts have accepted check-ins with complete, valid pseudonyms and both their network prefixes and IP countries differ. Exclude incomplete rows without penalty. Never attribute suspicion to an individual or change attendance automatically.
+- **Why:** A shared code generation can involve many accounts. A different exit country can reflect a VPN or roaming. Counting pairs or singling out a minority connection could mislead the instructor.
+- **Evidence:** Project owner approval of [issue #23](https://github.com/AlexBarac7/CourseAttendance/issues/23) stage B on 2026-12-26. See [network divergence](../../FRAUD-DETECTION.md#network-divergence), D-015, D-018 and [Q-004](../OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect).
+- **Source:** user · confidence high
+
+## D-020 · Ask for optional location per session and retain only the classification
+- **Status:** approved
+- **Date:** 2026-12-26
+- **Confirmed:** 2026-12-26
+- **Rule:** Explain the purpose and let the student opt in separately for each attendance session, even when the browser remembers permission. Use coordinates and reported accuracy transiently. Retain only `inside`, `outside`, `uncertain` or `unavailable`. If accuracy is insufficient or the uncertainty area touches the boundary, classify as uncertain. Refusal and technical failure look identical to the instructor. Neither unavailable nor uncertain readings contribute points. Check-in remains available in every case.
+- **Pilot scope:** Prefer the lab building with a surrounding margin, subject to instructor confirmation. Confirm the building, margin, campus boundary and accuracy criteria under Q-004. Being outside the building zone alone cannot establish that someone is off campus. A classification alone cannot measure distance between devices.
+- **Why:** A student controls each use of location. Imprecise readings near a boundary can place someone on either side.
+- **Evidence:** Project owner approval of section 1 on 2026-12-26 for [issue #24](https://github.com/AlexBarac7/CourseAttendance/issues/24). Real collection remains pending Q-004.
+- **Source:** user · confidence high
+
+## D-021 · Restrict fraud review to assigned instructors and explain decisions to students
+- **Status:** approved
+- **Date:** 2026-12-26
+- **Confirmed:** 2026-12-26
+- **Rule:** Only an instructor assigned to the course can review suspicions. Show the evidence and student history described in D-015 and allow an internal note. For an individual case, confirming suspicion records an absence, clearing it preserves presence, and deferring keeps the case pending with attendance unchanged. Require a reason for confirmation and dismissal. A deferral note is optional. The contextual network observation in D-019 contributes zero individual points.
+- **Student view:** Show students their own attendance status, check-in time, corrections and official reasons for changes. Keep scores, technical observations, internal notes and other students' data out of this view. Confirm pilot access with the institution under Q-004.
+- **Why:** Instructors need to explain decisions and identify false positives. A network observation describes a group and cannot identify who shared a code.
+- **Evidence:** Project owner approval of section 2 on 2026-12-26 and the [review proposal](../../../INTERVIEW.md#instructor-review-of-fraud-signals).
+- **Source:** user · confidence high
+
+## D-022 · Require a reason and preserve history for manual attendance corrections
+- **Status:** approved
+- **Date:** 2026-12-26
+- **Confirmed:** 2026-12-26
+- **Rule:** An assigned instructor can open a student's history from the session roster and change attendance in either direction between absent, present and present with a late marker. Allow corrections after session closure throughout the semester, subject to course rules. Require a reason and retain the student, course, meeting, previous and new status, instructor, date, time and reason for every change.
+- **Why:** The instructor can correct an omission after class while preserving the original outcome and a traceable explanation.
+- **Evidence:** Project owner approval of section 3 on 2026-12-26 and the [manual correction proposal](../../../INTERVIEW.md#session-roster-and-manual-corrections). Course-specific rules remain under Q-003.
+- **Source:** user · confidence high

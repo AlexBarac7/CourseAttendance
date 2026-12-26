@@ -128,3 +128,15 @@ test("only accepted attempts can retain a 32-byte browser pseudonym", async () =
   await rejected(update, [randomBytes(31), "accepted", session], "23514");
   await rejected(update, [randomBytes(32), "duplicate", session], "23514");
 });
+
+test("network digests are nullable, exactly 32 bytes and restricted to accepted attempts", async () => {
+  await db.query(insert, [session, student, "accepted", "current", 1]);
+  await db.query(insert, [session, student, "invalid_code", "invalid", null]);
+  for (const column of ["network_pseudonym", "network_country_pseudonym"]) {
+    const update = `update private.attendance_attempts set ${column}=$1 where outcome=$2 and session_id=$3`;
+    await db.query(update, [randomBytes(32), "accepted", session]);
+    for (const width of [31, 33]) await rejected(update, [randomBytes(width), "accepted", session], "23514");
+    await rejected(update, [randomBytes(32), "invalid_code", session], "23514");
+    await db.query(update, [null, "accepted", session]);
+  }
+});

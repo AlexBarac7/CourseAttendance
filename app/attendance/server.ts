@@ -3,6 +3,7 @@ import type { PoolClient } from "pg";
 import { accountForRequest, forbidden, isId, json, readBody } from "../api/courses/access";
 import { serverPool } from "../api/database";
 import { browserPseudonym, prepareProfile, profileCookie, syntheticProfilesEnabled } from "./browser";
+import { networkPseudonyms, syntheticNetworkHeaders } from "./network";
 import { arrival, classifyCode, codeAt, rotation } from "./code";
 
 let pool: ReturnType<typeof serverPool> | undefined;
@@ -167,17 +168,20 @@ async function checkIn(db: PoolClient, id: string, user: string, body: Body, req
     matchedWindow: number | null = null,
     since: Date | null = null,
   ) {
+    const evidence = outcome === "accepted" ? networkPseudonyms(s.secret, id, syntheticNetworkHeaders()) : null;
     await db.query(
       `insert into private.attendance_attempts
-       (session_id,student_id,received_at,outcome,code_classification,matched_window,browser_pseudonym)
-       select $1,$2,$3,$4,$5,$6,$8::bytea
+       (session_id,student_id,received_at,outcome,code_classification,matched_window,browser_pseudonym,
+        network_pseudonym,network_country_pseudonym)
+       select $1,$2,$3,$4,$5,$6,$8::bytea,$9::bytea,$10::bytea
        where $7::timestamptz is null or not exists (
          select 1 from private.attendance_attempts
          where session_id=$1 and student_id=$2 and outcome=$4 and received_at >= $7
        )`,
       [id, user, now, outcome, classification, matchedWindow, since,
         outcome === "accepted" && syntheticProfilesEnabled()
-          ? browserPseudonym(s.secret, id, profileCookie(request)) : null],
+          ? browserPseudonym(s.secret, id, profileCookie(request)) : null,
+        evidence?.network ?? null, evidence?.country ?? null],
     );
   }
 
