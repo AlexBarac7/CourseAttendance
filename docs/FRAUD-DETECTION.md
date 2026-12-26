@@ -163,7 +163,33 @@ distance. A forwarded code used elsewhere in the same country may go undetected.
 |---|---|---|
 | Local Next.js and Compose | Both columns default to NULL. No live source. | A local check with the fixture disabled confirmed that client headers and body fields could not activate collection. Compose has no fixture flag by default. |
 | Local Playwright and the CI test configuration | [Playwright](../playwright.config.ts) sets `SYNTHETIC_ATTENDANCE_NETWORK=1` for its local app. The module also requires a loopback Supabase URL and an unset or empty `VERCEL` variable. | A fixed documentation address and a test country simulate header syntax. The [integration test](../tests/attendance.spec.ts) changes client inputs and verifies the server fixture wins. This tests the application boundary only. |
-| Vercel Preview and Production | Both columns remain NULL. No live adapter exists. | Neither environment has been verified for real network evidence. A successful deployment or a local test cannot validate the source. |
+| Vercel Preview | Check-in leaves both columns NULL. | Owner-reported pass for baseline and control on [805fd78](https://github.com/AlexBarac7/CourseAttendance/commit/805fd78a91eaa644277e4644c5e779733278b9f6), 2026-12-26. |
+| Vercel Production | Check-in leaves both columns NULL. | Owner-reported pass for baseline and control on [e3b107d](https://github.com/AlexBarac7/CourseAttendance/commit/e3b107d57ff9a09c4d70a8c70c3635d59a771f01), 2026-12-26. [Production workflow](https://github.com/AlexBarac7/CourseAttendance/actions/runs/52004186460) passed. |
+
+#### Controlled source check for issue #23
+
+The owner authorized a temporary, code-protected POST diagnostic on the
+project's direct Vercel hosts. The Preview used its deployment URL. Production
+uses the verified project alias with no configured domain redirect. The
+repository has no external proxy rewrite for this route. The test did not
+exercise a custom domain or an upstream proxy.
+
+[PR #37](https://github.com/AlexBarac7/CourseAttendance/pull/37) isolated
+the diagnostic from check-in. Each run checked for one valid IP, an assigned
+country matching the owner's predetermined expectation, and successful
+in-memory pseudonym generation. A second request included synthetic markers
+in both headers. Passing required both markers to be absent and all baseline
+checks to pass again. Responses contained only the environment and boolean
+checks. The diagnostic used no attendance session, account privileges or
+database writes. A production request without a diagnostic code returned
+HTTP 403. The temporary route and page were removed from the application
+after the owner reported both results. Platform logging remains separate.
+
+The browser results apply to the tested connection and deployment paths.
+They cannot establish precise device location or guarantee behavior on every
+network. A local negative control detected absent platform headers and
+unchanged test markers. [Unit tests](../tests/attendance-network.test.ts)
+cover missing and ambiguous inputs. These checks do not authorize pilot use.
 
 Before enabling a live source, resolve [Q-004](agents/OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect)
 and obtain authorization for the verification itself. In each target environment,

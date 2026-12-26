@@ -77,3 +77,12 @@ test("only explicit local test runs get the server fixture", () => {
     vi.unstubAllEnvs();
   }
 });
+
+test("ambiguous Vercel inputs cannot supply network evidence", () => {
+  const headers = new Headers();
+  for (const [ip, country] of [["192.0.2.23", "DE"], ["198.51.100.8", "RO"]]) {
+    headers.append("x-vercel-forwarded-for", ip);
+    headers.append("x-vercel-ip-country", country);
+  }
+  expect(networkPseudonyms(key, session, headers)).toEqual({ network: null, country: null });
+});
