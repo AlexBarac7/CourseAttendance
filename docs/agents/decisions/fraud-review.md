@@ -284,3 +284,32 @@
 - **Why:** Counts let instructors interpret the pilot estimate in light of the sample size.
 - **Evidence:** Project owner approval of the formula, exclusions and reporting rules on 2026-12-28. Confirm [signal-specific eligibility](../../FRAUD-DETECTION.md#proposed-false-positive-measurement) with the instructor under Q-004.
 - **Source:** user · confidence high
+
+## D-047 · Identify each student submission across automatic retries
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Assign a unique attempt ID to each student-initiated check-in submission. Reuse that ID for automatic retries of the same submission. Count the submission at most once per student and session toward D-040, including when retries arrive concurrently. A new student action receives a new ID even when the code is unchanged.
+- **Why:** Resending one request after a connection problem must not inflate the invalid-attempt count. D-013 still limits attendance to one check-in per student per session.
+- **Evidence:** Project owner approval of option A on 2026-12-28. See the [attempt journal](../../FRAUD-DETECTION.md#attempt-journal).
+- **Source:** user · confidence high
+
+## D-048 · Update review scores live and recompute at session close
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** During an active session, update the score and priority of every affected student in real time as authorized observations become available. On manual closure or expiry, recompute all session scores from the available evidence under D-043. Repeating the calculation with unchanged evidence must yield the same scores without adding previous totals. Apply D-034 to checks awaiting synchronization.
+- **Scope:** Recalculation preserves the instructor's attendance decisions and review history under D-021 and D-032.
+- **Why:** Instructors can investigate new signals while students are present and check the whole roster for consistent scores at closure.
+- **Evidence:** Project owner approval of option C on 2026-12-28.
+- **Source:** user · confidence high
+
+## D-049 · Reopen dismissed reviews only for new individual signals
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** After an instructor dismisses a suspicion, reopen review for new individual signals, including those discovered during later synchronization. Recomputing unchanged observations under D-048 does not reopen a case. Calculate the new priority from the new signals alone. Preserve the earlier score, observations and decision in the review history under D-032. Keep attendance unchanged until the instructor decides otherwise.
+- **Instructor view:** Apply D-032 and D-036 without exception after dismissal. A new score below 20 remains visible in “Toți”. Return the student to “De verificat” and its count when new signals alone reach at least 20 points. Indicate that new information arrived after the last review, show the prior decision time and identify the new observations separately. Session context alone cannot reopen an individual case.
+- **Why:** The instructor can assess new evidence without reviewing the same observations twice or losing the earlier decision.
+- **Evidence:** Project owner approval of reopening option B and confirmation of the standard filter threshold (option A) on 2026-12-28.
+- **Source:** user · confidence high

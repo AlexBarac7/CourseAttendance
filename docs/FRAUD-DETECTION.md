@@ -46,6 +46,8 @@ The database checks the combinations above. The journal stores neither codes nor
 
 ### Recording and limits
 
+[D-047](agents/decisions/fraud-review.md#d-047--identify-each-student-submission-across-automatic-retries) specifies planned retry handling. The current journal lacks a per-submission identifier. Verify that one invalid submission delivered three times counts once, while three deliberate invalid submissions within 60 seconds trigger D-040 even when the student entered the same code.
+
 The handler records well-formed six-digit submissions only after verifying the
 student account and enrollment in the session's group. Malformed input,
 unauthorized requests and unknown sessions leave no journal entries.

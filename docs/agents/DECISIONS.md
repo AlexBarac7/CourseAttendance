@@ -7,7 +7,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-**46 decisions** · 45 approved · 0 proposed · 1 superseded
+**49 decisions** · 48 approved · 0 proposed · 1 superseded
 
 - [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
 - [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
@@ -55,6 +55,9 @@
 - [D-044 · Confirm false positives per signal when dismissing a suspicion](decisions/fraud-review.md#d-044--confirm-false-positives-per-signal-when-dismissing-a-suspicion)
 - [D-045 · Show pilot false positive rates in optional signal details](decisions/fraud-review.md#d-045--show-pilot-false-positive-rates-in-optional-signal-details)
 - [D-046 · Calculate false positive rates per signal](decisions/fraud-review.md#d-046--calculate-false-positive-rates-per-signal)
+- [D-047 · Identify each student submission across automatic retries](decisions/fraud-review.md#d-047--identify-each-student-submission-across-automatic-retries)
+- [D-048 · Update review scores live and recompute at session close](decisions/fraud-review.md#d-048--update-review-scores-live-and-recompute-at-session-close)
+- [D-049 · Reopen dismissed reviews only for new individual signals](decisions/fraud-review.md#d-049--reopen-dismissed-reviews-only-for-new-individual-signals)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
