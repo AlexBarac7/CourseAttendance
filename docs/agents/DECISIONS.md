@@ -7,7 +7,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-**49 decisions** · 48 approved · 0 proposed · 1 superseded
+**53 decisions** · 50 approved · 0 proposed · 3 superseded
 
 - [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
 - [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
@@ -28,7 +28,7 @@
 - [D-017 · Explain shared browser profiles and rapid check-ins separately](decisions/fraud-review.md#d-017--explain-shared-browser-profiles-and-rapid-check-ins-separately)
 - [D-018 · Pseudonymize network prefixes and IP countries for synthetic check-ins](decisions/fraud-review.md#d-018--pseudonymize-network-prefixes-and-ip-countries-for-synthetic-check-ins)
 - [D-019 · Report network divergence once per code generation](decisions/fraud-review.md#d-019--report-network-divergence-once-per-code-generation)
-- [D-020 · Ask for optional location per session and retain only the classification](decisions/fraud-review.md#d-020--ask-for-optional-location-per-session-and-retain-only-the-classification)
+- [D-020 · Ask for optional location per session and retain only the classification](decisions/fraud-review.md#d-020--ask-for-optional-location-per-session-and-retain-only-the-classification) · _superseded-by D-050_
 - [D-021 · Restrict fraud review to assigned instructors and explain decisions to students](decisions/fraud-review.md#d-021--restrict-fraud-review-to-assigned-instructors-and-explain-decisions-to-students)
 - [D-022 · Require a reason and preserve history for manual attendance corrections](decisions/fraud-review.md#d-022--require-a-reason-and-preserve-history-for-manual-attendance-corrections)
 - [D-023 · Defer validation when only the instructor is offline](#d-023--defer-validation-when-only-the-instructor-is-offline)
@@ -49,7 +49,7 @@
 - [D-038 · Add 20 points for rapid check-ins on a shared browser profile](decisions/fraud-review.md#d-038--add-20-points-for-rapid-check-ins-on-a-shared-browser-profile)
 - [D-039 · Assign 10 points once per session for a stale code](decisions/fraud-review.md#d-039--assign-10-points-once-per-session-for-a-stale-code)
 - [D-040 · Assign 15 points for repeated invalid code attempts](decisions/fraud-review.md#d-040--assign-15-points-for-repeated-invalid-code-attempts)
-- [D-041 · Assign 50 points for an outside-campus classification](decisions/fraud-review.md#d-041--assign-50-points-for-an-outside-campus-classification)
+- [D-041 · Assign 50 points for an outside-campus classification](decisions/fraud-review.md#d-041--assign-50-points-for-an-outside-campus-classification) · _superseded-by D-050_
 - [D-042 · Report geographic divergence as session context only](decisions/fraud-review.md#d-042--report-geographic-divergence-as-session-context-only)
 - [D-043 · Sum eligible contributions and explain score capping](decisions/fraud-review.md#d-043--sum-eligible-contributions-and-explain-score-capping)
 - [D-044 · Confirm false positives per signal when dismissing a suspicion](decisions/fraud-review.md#d-044--confirm-false-positives-per-signal-when-dismissing-a-suspicion)
@@ -58,6 +58,10 @@
 - [D-047 · Identify each student submission across automatic retries](decisions/fraud-review.md#d-047--identify-each-student-submission-across-automatic-retries)
 - [D-048 · Update review scores live and recompute at session close](decisions/fraud-review.md#d-048--update-review-scores-live-and-recompute-at-session-close)
 - [D-049 · Reopen dismissed reviews only for new individual signals](decisions/fraud-review.md#d-049--reopen-dismissed-reviews-only-for-new-individual-signals)
+- [D-050 · Score uncertain lab distance separately from outside campus](decisions/fraud-review.md#d-050--score-uncertain-lab-distance-separately-from-outside-campus)
+- [D-051 · Center the lab radius on the scheduled building](decisions/fraud-review.md#d-051--center-the-lab-radius-on-the-scheduled-building)
+- [D-052 · Let instructors propose buildings for administrator approval](decisions/fraud-review.md#d-052--let-instructors-propose-buildings-for-administrator-approval)
+- [D-053 · Skip location checks for a meeting moved to an unapproved building](decisions/fraud-review.md#d-053--skip-location-checks-for-a-meeting-moved-to-an-unapproved-building)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved

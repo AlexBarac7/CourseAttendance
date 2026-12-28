@@ -332,7 +332,7 @@ asked for concrete reasons, times and repeated attempts.
 | Shared browser profile | Derive a session-specific pseudonym on the server from a random browser cookie. Compare distinct accounts within one attendance session. | A borrowed phone can produce a match. Private windows, clearing cookies, different browsers or a second phone can hide a connection. A profile cannot identify the person holding the phone. |
 | Rapid confirmations | Compare server times for distinct accounts sharing a profile within one session, including the one-second boundary. | Server timing includes network and lock delays. Closely spaced requests do not establish how quickly someone switched accounts. Avoid counting the shared profile twice. |
 | Network context | Use a trusted server source to derive a session-specific pseudonym of a network prefix. Compare attempts for the same session and code generation. Do not retain raw IP addresses or prefixes in the journal. | Campus Wi-Fi, mobile data, VPNs and hotspots can give neighbors different prefixes. NAT can give many people the same public address. Prefix equality cannot measure distance. A difference alone contributes zero. |
-| Optional location | Explain the purpose before asking. On opt-in, use position and reported accuracy transiently. Keep only the campus classification or an unavailable result. Allow check-in without location. | Indoor readings can drift. If uncertainty overlaps the boundary, treat the result as inconclusive. Missing, refused or inconclusive readings contribute zero. A device in the area cannot establish who is holding it. |
+| Optional location | Apply [D-050](agents/decisions/fraud-review.md#d-050--score-uncertain-lab-distance-separately-from-outside-campus) with per-session consent. Retain only the classification. | Distinguish uncertain distance from the lab from conclusive outside-campus readings. Indoor readings can drift. The device location cannot identify who holds it. |
 
 Pilot validation remains open under Q-004. Different prefix pseudonyms
 cannot establish that networks are *markedly* different. Two campus classifications
@@ -360,6 +360,8 @@ These Romanian examples illustrate [D-027](agents/decisions/fraud-review.md#d-02
 | Cod de prezență expirat | La {ora}, aplicația a respins un cod care expirase. | Introducerea codului sau transmiterea lui ar fi putut dura mai mult. Consultați încercările ulterioare. |
 | Mai multe încercări nereușite | Aplicația a înregistrat {număr} încercări nereușite în {interval}. | Codul proiectat ar fi putut fi greu de citit. Verificați dacă studentul a avut dificultăți la introducerea lui. |
 | Conexiuni la internet din zone diferite | Pentru același cod, conexiunile au fost asociate unor țări diferite. | O conexiune în roaming poate explica diferența. Datele despre conexiune nu arată unde se aflau studenții. |
+| Posibilă prezență din afara zonei laboratorului | Distanța estimată depășește 100 m, dar localizarea este prea imprecisă pentru a confirma că dispozitivul se află în afara zonei. | Studentul ar putea fi în clădire. Verificați dacă este în sală. |
+| Posibilă prezență din afara zonei laboratorului | Localizarea indică un dispozitiv în campus, la peste 100 m de centrul zonei laboratorului. | Localizarea poate fi imprecisă. Verificați dacă studentul este în sală. |
 | Posibilă prezență din afara campusului | La {ora}, dispozitivul părea să se afle în afara campusului. | Localizarea poate fi imprecisă. Verificați dacă studentul este în sală. |
 | Prezențe înregistrate din zone îndepărtate | Pentru același cod, dispozitivele par să fi fost în zone îndepărtate una de alta. | Estimările de locație pot fi imprecise. Verificați prezența participanților implicați. |
 
@@ -367,7 +369,7 @@ For a failed attempt followed by a known successful code submission, replace any
 
 For shared and rapid check-ins, present one explanation about the possible shared device and one suggested check. Keep the two observations distinguishable in the breakdown. If the instructor confirms both students were present after one borrowed a phone, the shared-device alert is a false positive. Both check-ins remain valid.
 
-Show the network message once at session level under D-019. Use the outside-campus message only for a qualifying classification under D-020. Use the repeated-failure template only for [D-040](agents/decisions/fraud-review.md#d-040--assign-15-points-for-repeated-invalid-code-attempts). Keep the [session-level geographic observation](agents/decisions/fraud-review.md#d-042--report-geographic-divergence-as-session-context-only) inactive pending the comparison method and permissions in Q-004. Connection differences or campus classifications alone cannot establish distance.
+Show the network message once at session level under D-019. Use the outside-campus message only for a conclusive outside-campus classification under D-050. Use the repeated-failure template only for [D-040](agents/decisions/fraud-review.md#d-040--assign-15-points-for-repeated-invalid-code-attempts). Keep the [session-level geographic observation](agents/decisions/fraud-review.md#d-042--report-geographic-divergence-as-session-context-only) inactive pending the comparison method and permissions in Q-004. Connection differences or campus classifications alone cannot establish distance.
 
 ## Instructor walkthrough
 

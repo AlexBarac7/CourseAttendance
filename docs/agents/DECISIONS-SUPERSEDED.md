@@ -10,6 +10,10 @@
 ## Index
 - D-003 · Docker Engine for development and CI · _superseded-by D-012_
 
+### [Fraud review](decisions/fraud-review.md)
+- D-020 · Ask for optional location per session and retain only the classification · _superseded-by D-050_
+- D-041 · Assign 50 points for an outside-campus classification · _superseded-by D-050_
+
 ---
 
 ## D-003 · Docker Engine for development and CI

@@ -47,9 +47,8 @@
 - **Source:** user · confidence high
 
 ## D-020 · Ask for optional location per session and retain only the classification
-- **Status:** approved
+- **Status:** superseded-by D-050
 - **Date:** 2026-12-26
-- **Confirmed:** 2026-12-26
 - **Rule:** Explain the purpose and let the student opt in separately for each attendance session, even when the browser remembers permission. Use coordinates and reported accuracy transiently. Retain only `inside`, `outside`, `uncertain` or `unavailable`. If accuracy is insufficient or the uncertainty area touches the boundary, classify as uncertain. Refusal and technical failure look identical to the instructor. Neither unavailable nor uncertain readings contribute points. Check-in remains available in every case.
 - **Pilot scope:** Prefer the lab building with a surrounding margin, subject to instructor confirmation. Confirm the building, margin, campus boundary and accuracy criteria under Q-004. Being outside the building zone alone cannot establish that someone is off campus. A classification alone cannot measure distance between devices.
 - **Why:** A student controls each use of location. Imprecise readings near a boundary can place someone on either side.
@@ -127,9 +126,8 @@
 ## D-030 · Present review priorities and data availability with accessible semantic labels
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
 - **Rule:** Label the advisory score “Prioritate de verificare”. It conveys review priority and has no statistical probability interpretation. Apply the [four named priorities and neutral availability treatment](../../design/README.md#instructor-review-roster) within D-014. Use compact text labels and distinguish the three evidence states specified there. Keep session context separate from individual scores under D-019 and D-021.
-- **Scope:** Preserve the zero contribution of missing optional data under D-015 and the indistinguishable unavailable outcomes under D-020. Numeric bands and weights remain open in Q-004. See Q-008 for availability criteria.
+- **Scope:** Preserve the zero contribution of missing optional data under D-015 and the indistinguishable unavailable outcomes under D-050. See D-036 for priority bands and D-033 for availability criteria.
 - **Why:** Instructors need to tell what the application could evaluate before interpreting a score.
 - **Evidence:** Project owner approval on 2026-12-28 for issue #26.
 - **Source:** user · confidence high
@@ -156,18 +154,16 @@
 ## D-033 · Classify review availability by essential checks
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
 - **Rule:** When review is enabled, classify the evaluation as complete if all essential checks ran and limited if any essential check could not run. An unavailable session browser identifier or a technical failure preventing an essential check makes the evaluation limited. Optional location does not affect completeness, whether declined, unavailable or imprecise. Keep disabled checks distinct from limited checks under D-030.
 - **Privacy:** Do not reveal why location is unavailable. Missing information adds no points and limited availability alone does not raise review priority.
 - **Why:** The instructor can recognize gaps in essential checks without treating a student's privacy choice as a warning.
-- **Evidence:** Project owner approval of option B for availability in Q-008 on 2026-12-28. See D-015, D-016 and D-020.
+- **Evidence:** Project owner approval of option B for availability in Q-008 on 2026-12-28. See D-015, D-016 and D-050.
 - **Source:** user · confidence high
 
 ## D-034 · Start authorized review checks automatically for every session
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
-- **Rule:** Automatically start authorized fraud checks for every attendance session. Instructors cannot disable them. Defer checks that require synchronization until the necessary session data is available. Preserve per-session location consent under D-020 and the availability distinctions in D-033.
+- **Rule:** Automatically start authorized fraud checks for every attendance session. Instructors cannot disable them. Defer checks that require synchronization until the necessary session data is available. Preserve per-session location consent under D-050 and the availability distinctions in D-033.
 - **Scope:** Automatic activation grants no permission to collect pilot data. Only mechanisms authorized for the current context may run under Q-004.
 - **Why:** Instructors can start attendance without configuring review checks or managing data permissions.
 - **Evidence:** Project owner approval of automatic activation without an instructor switch on 2026-12-28.
@@ -229,9 +225,8 @@
 - **Source:** user · confidence high
 
 ## D-041 · Assign 50 points for an outside-campus classification
-- **Status:** approved
+- **Status:** superseded-by D-050
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
 - **Rule:** Assign 50 review points only when the student opts in for the session and the device location qualifies as `outside` under D-020. The `inside`, `uncertain` and `unavailable` classifications contribute zero. This signal alone gives high review priority under D-036. The instructor retains the attendance decision under D-021.
 - **Why:** A sufficiently precise outside-campus reading warrants review, but location errors remain possible and the device location cannot establish who held it.
 - **Evidence:** Project owner approval of the experimental weight on 2026-12-28. Q-004 still governs pilot permission, campus boundaries and accuracy criteria.
@@ -240,9 +235,8 @@
 ## D-042 · Report geographic divergence as session context only
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
-- **Rule:** When a reliable, approved comparison establishes that devices using the same code in a session were far apart, inform the assigned instructor at session level. Assign zero individual points for this observation. A qualifying outside-campus classification under D-041 still contributes 50 points without any geographic divergence bonus.
-- **Scope:** Keep this observation inactive until the comparison method and permissions are resolved under Q-004. D-020 still applies. Campus classifications and network differences alone cannot establish distance.
+- **Rule:** When a reliable, approved comparison establishes that devices using the same code in a session were far apart, inform the assigned instructor at session level. Assign zero individual points for this observation. A qualifying outside-campus classification under D-050 still contributes 50 points without any geographic divergence bonus.
+- **Scope:** Keep this observation inactive until the comparison method and permissions are resolved under Q-004. D-050 still applies. Campus classifications and network differences alone cannot establish distance.
 - **Why:** Distance between devices cannot identify who attended class. Scoring the same underlying location evidence twice would inflate the review priority.
 - **Evidence:** Project owner approval of separate geographic observations and zero individual points for distance between participants on 2026-12-28.
 - **Source:** user · confidence high
@@ -312,4 +306,44 @@
 - **Instructor view:** Apply D-032 and D-036 without exception after dismissal. A new score below 20 remains visible in “Toți”. Return the student to “De verificat” and its count when new signals alone reach at least 20 points. Indicate that new information arrived after the last review, show the prior decision time and identify the new observations separately. Session context alone cannot reopen an individual case.
 - **Why:** The instructor can assess new evidence without reviewing the same observations twice or losing the earlier decision.
 - **Evidence:** Project owner approval of reopening option B and confirmation of the standard filter threshold (option A) on 2026-12-28.
+- **Source:** user · confidence high
+
+## D-050 · Score uncertain lab distance separately from outside campus
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Consent:** Explain the purpose and request a separate opt-in for each session even if the browser remembers permission. Allow check-in in every case. Process coordinates, distance and reported accuracy transiently. Retain only the resulting classification. Show refusal and technical failure identically as unavailable, with zero points.
+- **Rule:** Use the reported accuracy without a fixed maximum error cutoff. If the uncertainty area touches or crosses the 100 m lab boundary, keep the reading uncertain. Assign 20 points only when its estimated distance from the lab center exceeds 100 m. An uncertain estimate at or below 100 m contributes zero. Distinguish the two uncertain classifications without retaining the distance.
+- **On campus:** When the device is classified as inside campus and the entire uncertainty area lies beyond the 100 m lab radius, assign 20 points once. Distinguish this classification from an uncertain lab distance in the instructor explanation. Location alone cannot establish that someone forwarded the code.
+- **Campus:** Assign 50 points for a conclusive outside-campus classification only when the uncertainty area lies entirely outside the confirmed campus boundary. Never add the 20 and 50 contributions together. The lab radius alone cannot establish that a device is outside campus. A location classification cannot establish distance between devices.
+- **Why:** Give the instructor a medium-priority prompt for an uncertain estimate beyond the lab radius while making the uncertainty explicit. Attendance remains subject to D-021.
+- **Evidence:** Project owner selection of the 20-point option on 2026-12-28, superseding D-020 and D-041. The owner also approved option B for the on-campus case on 2026-12-28. Pilot permissions, the lab center and campus coverage remain under Q-004.
+- **Source:** user · confidence high
+
+## D-051 · Center the lab radius on the scheduled building
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Assign each building a fixed reference point. Associate the meeting with its building during scheduling under D-009. Use that building's coordinates as the center of the 100 m radius in D-050. Starting attendance requires no instructor location permission or repeated selection of the building.
+- **Why:** The same review rule can apply across multiple buildings without adding steps at the start of class.
+- **Evidence:** Project owner approval of option C on 2026-12-28. Confirm the actual pilot building and its coordinates under Q-004.
+- **Source:** user · confidence high
+
+## D-052 · Let instructors propose buildings for administrator approval
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Instructors can propose new buildings, including temporary venues at other faculties. Administrators maintain building records and coordinates, verify proposals and approve additions. An assigned instructor can change a single meeting to another approved building without changing the rest of the series under D-008 and D-009. Use the selected building's reference point under D-051.
+- **Why:** Renovations can move a lab to another faculty at short notice. A one-off change should leave the usual venue and its coordinates intact.
+- **Evidence:** Project owner approval of option C and the renovation scenario on 2026-12-28.
+- **Source:** user · confidence high
+
+## D-053 · Skip location checks for a meeting moved to an unapproved building
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** If a meeting moves before the new building is approved under D-052, let the instructor run attendance without waiting for approval. Automatically skip geolocation for that occurrence only. Do not request device location, evaluate against the previous building or assign location points. All other authorized checks continue under D-034.
+- **Scope:** Leave the rest of the series unchanged for a temporary move. If the move becomes permanent, the administrator updates the location for future meetings. Later approval does not trigger retrospective location checks.
+- **Why:** A last-minute relocation should allow normal attendance without penalizing students for an outdated reference point.
+- **Evidence:** Project owner approval of option A and the permanent move workflow on 2026-12-28.
 - **Source:** user · confidence high
