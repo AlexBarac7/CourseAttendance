@@ -181,3 +181,106 @@
 - **Why:** One session notice explains why scores are unavailable without implying that students were evaluated.
 - **Evidence:** Project owner approval of the remaining Q-008 display rule for [issue #26](https://github.com/AlexBarac7/CourseAttendance/issues/26) on 2026-12-28.
 - **Source:** user · confidence high
+
+## D-036 · Cap review scores and assign four priority bands
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Use a 0–100 review score. Cap the total at 100 even when the counted contributions exceed 100. Assign “Redusă” for 0–19, “Medie” for 20–49, “Ridicată” for 50–74 and “Foarte ridicată” for 75–100. Apply the [approved badge colors](../../design/README.md#instructor-review-roster) under D-030 and the review filter rules in D-032.
+- **Scope:** These are the initial experimental bands for pilot evaluation. Signal weights remain open in Q-004.
+- **Why:** A shared scale lets instructors see how each score maps to a review priority.
+- **Evidence:** Project owner approval of the score cap, four ranges and corresponding colors on 2026-12-28.
+- **Source:** user · confidence high
+
+## D-037 · Assign 40 points for a shared browser profile
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Assign 40 review points to each account with the shared-profile observation defined in D-017. Count it once per account per session regardless of how many other accounts shared that profile. This observation alone gives medium priority under D-036.
+- **Why:** Sharing a browser profile warrants review but may reflect a borrowed device. The observation cannot identify who used it.
+- **Evidence:** Project owner approval of the experimental shared-profile weight on 2026-12-28. Q-004 still governs pilot permissions and calibration.
+- **Source:** user · confidence high
+
+## D-038 · Add 20 points for rapid check-ins on a shared browser profile
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Add 20 points to the D-037 score once per account per session when that account meets the rapid check-in condition in D-017. This includes simultaneous check-ins and intervals of exactly one second. Multiple qualifying neighbors do not increase the contribution. Together these observations yield 60 points and high review priority under D-036.
+- **Why:** The additional points reflect timing alone. Network delays can bring server timestamps closer together, so the instructor still needs to assess the circumstances.
+- **Evidence:** Project owner approval of the experimental timing contribution and combined score on 2026-12-28.
+- **Source:** user · confidence high
+
+## D-039 · Assign 10 points once per session for a stale code
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Assign 10 review points per student per session if at least one evaluated attempt is recorded as `stale_code` (a match two generations old with no valid match). Additional stale attempts contribute no further points. An `invalid_code` outcome does not qualify. Preserve the contribution if a later valid code confirms attendance and show that outcome under D-027.
+- **Why:** Slow entry or network delay can explain an expired code. A single limited contribution keeps repeated stale attempts from inflating this signal.
+- **Evidence:** Project owner approval of the experimental weight and per-session limit on 2026-12-28. See the [attempt classifications](../../FRAUD-DETECTION.md#attempt-journal).
+- **Source:** user · confidence high
+
+## D-040 · Assign 15 points for repeated invalid code attempts
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Assign 15 review points once per student per session when at least three user submissions result in `invalid_code` within 60 seconds. Use server timestamps. Exclude automatic retries, duplicate requests and all other outcomes, including `stale_code` and `rate_limited`. Additional qualifying attempts or intervals do not increase the contribution.
+- **Why:** Allow occasional typing errors and keep stale attempts separate under D-039. A student meeting both rules receives 25 points from the two signals together.
+- **Evidence:** Project owner approval of the experimental threshold, exclusions and weight on 2026-12-28. See the [attempt journal](../../FRAUD-DETECTION.md#attempt-journal).
+- **Source:** user · confidence high
+
+## D-041 · Assign 50 points for an outside-campus classification
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Assign 50 review points only when the student opts in for the session and the device location qualifies as `outside` under D-020. The `inside`, `uncertain` and `unavailable` classifications contribute zero. This signal alone gives high review priority under D-036. The instructor retains the attendance decision under D-021.
+- **Why:** A sufficiently precise outside-campus reading warrants review, but location errors remain possible and the device location cannot establish who held it.
+- **Evidence:** Project owner approval of the experimental weight on 2026-12-28. Q-004 still governs pilot permission, campus boundaries and accuracy criteria.
+- **Source:** user · confidence high
+
+## D-042 · Report geographic divergence as session context only
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** When a reliable, approved comparison establishes that devices using the same code in a session were far apart, inform the assigned instructor at session level. Assign zero individual points for this observation. A qualifying outside-campus classification under D-041 still contributes 50 points without any geographic divergence bonus.
+- **Scope:** Keep this observation inactive until the comparison method and permissions are resolved under Q-004. D-020 still applies. Campus classifications and network differences alone cannot establish distance.
+- **Why:** Distance between devices cannot identify who attended class. Scoring the same underlying location evidence twice would inflate the review priority.
+- **Evidence:** Project owner approval of separate geographic observations and zero individual points for distance between participants on 2026-12-28.
+- **Source:** user · confidence high
+
+## D-043 · Sum eligible contributions and explain score capping
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** For each student and session, sum the eligible individual contributions once each under D-015 and D-037 through D-042. Exclude session context under D-019 and D-042. Compute the final score as `min(100, sum)` and use that score for the D-036 priority band.
+- **Instructor view:** Keep every contribution visible in the D-026 breakdown even when the sum exceeds 100. Show the uncapped sum and explain why the final score stops at 100.
+- **Why:** Instructors can reconcile the displayed score with all counted observations, including those beyond the cap.
+- **Evidence:** Project owner approval of the formula and cap explanation on 2026-12-28.
+- **Source:** user · confidence high
+
+## D-044 · Confirm false positives per signal when dismissing a suspicion
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** When the assigned instructor dismisses an individual suspicion under D-021, preselect all individual signals in that case as possible false positives. Let the instructor change each selection before confirming the dismissal. Record only the signals still selected at confirmation as false positives. An unchecked signal does not establish fraud. Keep session context separate under D-019 and D-042.
+- **Why:** The instructor can confirm a common explanation once while distinguishing signals that merit different assessments.
+- **Evidence:** Project owner approval of option C on 2026-12-28. The [measurement plan](../../FRAUD-DETECTION.md#proposed-false-positive-measurement) remains open under Q-004.
+- **Source:** user · confidence high
+
+## D-045 · Show pilot false positive rates in optional signal details
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Document each signal's measured false positive rate in `PILOT.md`. When available, show the same aggregate pilot estimate to the assigned instructor in the optional “Cum a identificat aplicația această situație?” section under D-028. Keep the main roster free of these statistics.
+- **Why:** Instructors can consult a signal's observed limitations without adding a step to routine review. The rate describes pilot performance and cannot establish the probability of fraud in an individual case.
+- **Evidence:** Project owner approval of display option B on 2026-12-28. The [measurement method](../../FRAUD-DETECTION.md#proposed-false-positive-measurement) remains open in Q-004.
+- **Source:** user · confidence high
+
+## D-046 · Calculate false positive rates per signal
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** For each signal, calculate `100 × eligible legitimate cases incorrectly flagged / all eligible legitimate cases`. Include verified legitimate cases without an alert in the denominator. Count each case once per signal. Exclude unverified cases until resolved, evaluate deliberate fraud trials separately and exclude cases without usable location data from location-based rates.
+- **Reporting:** Under D-045, show the percentage with the number of false positives and the total eligible legitimate cases. Show “Date indisponibile” when the denominator is zero. Report zero percent only when at least one eligible legitimate case was evaluated and none was incorrectly flagged.
+- **Why:** Counts let instructors interpret the pilot estimate in light of the sample size.
+- **Evidence:** Project owner approval of the formula, exclusions and reporting rules on 2026-12-28. Confirm [signal-specific eligibility](../../FRAUD-DETECTION.md#proposed-false-positive-measurement) with the instructor under Q-004.
+- **Source:** user · confidence high

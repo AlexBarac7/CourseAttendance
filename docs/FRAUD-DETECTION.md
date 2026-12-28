@@ -343,6 +343,10 @@ classifications. The synthetic rule does not measure distance or authorize pilot
 For the assigned instructor's review flow, follow [D-015](agents/decisions/fraud-review.md#d-015--explain-advisory-scores-in-expandable-instructor-roster-rows), [D-021](agents/decisions/fraud-review.md#d-021--restrict-fraud-review-to-assigned-instructors-and-explain-decisions-to-students) and [D-026](agents/decisions/fraud-review.md#d-026--keep-scoring-settings-fixed-for-instructors-and-explain-priority).
 The [roster design](design/README.md#instructor-review-roster) covers layout, filters, badges and availability messages for #26. Pilot permissions and numerical calibration remain open in [Q-004](agents/OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect).
 
+[D-043](agents/decisions/fraud-review.md#d-043--sum-eligible-contributions-and-explain-score-capping) governs aggregation. With all five eligible contributions, the expanded row can explain the cap as follows.
+
+> Cele cinci observații însumează 135 de puncte (40 + 20 + 10 + 15 + 50). Scorul maxim este 100, deci scorul afișat este 100/100. Prioritatea de verificare este foarte ridicată.
+
 ### Instructor message templates
 
 These Romanian examples illustrate [D-027](agents/decisions/fraud-review.md#d-027--generate-accessible-review-explanations-from-predefined-templates) for future implementation. Use the actual count, elapsed time or confirmation time only when known, with appropriate Romanian grammar. Omit unsupported details. The first example illustrates two accounts. Do not infer the number of people or physical devices from account counts.
@@ -361,9 +365,11 @@ For a failed attempt followed by a known successful code submission, replace any
 
 For shared and rapid check-ins, present one explanation about the possible shared device and one suggested check. Keep the two observations distinguishable in the breakdown. If the instructor confirms both students were present after one borrowed a phone, the shared-device alert is a false positive. Both check-ins remain valid.
 
-Show the network message once at session level under D-019. Use the outside-campus message only for a qualifying classification under D-020. Reserve the repeated-failure and geographic-distance templates pending their respective rules in Q-004. Connection differences or campus classifications alone cannot establish distance.
+Show the network message once at session level under D-019. Use the outside-campus message only for a qualifying classification under D-020. Use the repeated-failure template only for [D-040](agents/decisions/fraud-review.md#d-040--assign-15-points-for-repeated-invalid-code-attempts). Keep the [session-level geographic observation](agents/decisions/fraud-review.md#d-042--report-geographic-divergence-as-session-context-only) inactive pending the comparison method and permissions in Q-004. Connection differences or campus classifications alone cannot establish distance.
 
 ## Instructor walkthrough
+
+For [D-044](agents/decisions/fraud-review.md#d-044--confirm-false-positives-per-signal-when-dismissing-a-suspicion), test a dismissal with two individual signals. Verify both start selected, deselect one, then confirm with the required reason. Check that only the selected signal is recorded as a false positive and attendance stays unchanged.
 
 The owner wants the instructor to try a working example before settling the
 pilot settings. Use a local session with synthetic accounts and no real device,
@@ -400,23 +406,22 @@ sizes, campus boundary and accuracy criteria. Check deletion in logs, backups an
 restored copies separately. The existing [rate-limit counters and session secrets](ATTENDANCE.md#integrity-and-timing)
 have their own lifecycle. The proposed journal policy does not remove them.
 
-## Proposed false-positive measurement
+## False positive rates
 
-For individual signals, count eligible legitimate attempts that triggered it divided by
-all eligible legitimate attempts, including those without an alert. Confirm
-legitimacy independently with the instructor. Count each attempt once per signal
-even if multiple peers match. Keep controlled trials and unresolved cases separate.
+Apply [D-046](agents/decisions/fraud-review.md#d-046--calculate-false-positive-rates-per-signal) to each signal. Verify legitimacy independently with the instructor, including cases without alerts. The dismissal records from D-044 alone cannot establish the denominator. Use the same unit for both counts. Keep session observations separate from individual cases under D-019 and D-042.
 
-| Signal | Proposed eligible legitimate attempts |
+### Proposed false-positive measurement
+
+Confirm the following eligibility definitions with the instructor before the pilot. Only the signal-specific definitions remain provisional here.
+
+| Signal | Proposed eligible legitimate cases |
 |---|---|
 | N−2 match | Attempts for which the code was actually evaluated, including legitimate rejected attempts. |
-| Repeated failures | Evaluated submissions with sufficient attempt history to apply the agreed rule. Exclude automatic retries that returned an existing result. |
+| Repeated failures | Evaluated submissions with sufficient history to apply D-040. Exclude duplicates and automatic retries. The journal alone cannot distinguish a replayed invalid submission from a new manual attempt. |
 | Shared profile | First accepted check-ins per account in a session with a usable browser pseudonym and another account available for comparison. |
 | Rapid confirmations | The shared-profile comparison population with usable server times for both accounts. Include intervals longer than one second. |
 | Network divergence | One observation covers a generation. Confirm the eligible groups and review criteria under Q-004 before measurement. Never count each account in the group as flagged. |
-| Location differences | Check-ins with another account in the same session and generation, usable inputs and an approved comparison rule for that signal. |
+| Location differences | Groups using the same code in a session with usable location inputs. Confirm the comparison rule and group boundaries under Q-004 before measurement. |
 | Outside campus | Voluntary readings precise enough to classify as inside or outside. |
 
-Report the numerator, denominator and excluded cases for each rule. With no
-eligible attempts, report the rate as unavailable. Confirm these definitions
-before the pilot. No measured rates are available yet.
+Report excluded cases alongside the counts. No measured rates are available yet. Follow [D-045](agents/decisions/fraud-review.md#d-045--show-pilot-false-positive-rates-in-optional-signal-details) when reporting pilot results.

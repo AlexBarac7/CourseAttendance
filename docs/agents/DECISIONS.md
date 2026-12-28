@@ -7,7 +7,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-**35 decisions** · 34 approved · 0 proposed · 1 superseded
+**46 decisions** · 45 approved · 0 proposed · 1 superseded
 
 - [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
 - [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
@@ -44,6 +44,17 @@
 - [D-033 · Classify review availability by essential checks](decisions/fraud-review.md#d-033--classify-review-availability-by-essential-checks)
 - [D-034 · Start authorized review checks automatically for every session](decisions/fraud-review.md#d-034--start-authorized-review-checks-automatically-for-every-session)
 - [D-035 · Hide review controls when no checks are authorized](decisions/fraud-review.md#d-035--hide-review-controls-when-no-checks-are-authorized)
+- [D-036 · Cap review scores and assign four priority bands](decisions/fraud-review.md#d-036--cap-review-scores-and-assign-four-priority-bands)
+- [D-037 · Assign 40 points for a shared browser profile](decisions/fraud-review.md#d-037--assign-40-points-for-a-shared-browser-profile)
+- [D-038 · Add 20 points for rapid check-ins on a shared browser profile](decisions/fraud-review.md#d-038--add-20-points-for-rapid-check-ins-on-a-shared-browser-profile)
+- [D-039 · Assign 10 points once per session for a stale code](decisions/fraud-review.md#d-039--assign-10-points-once-per-session-for-a-stale-code)
+- [D-040 · Assign 15 points for repeated invalid code attempts](decisions/fraud-review.md#d-040--assign-15-points-for-repeated-invalid-code-attempts)
+- [D-041 · Assign 50 points for an outside-campus classification](decisions/fraud-review.md#d-041--assign-50-points-for-an-outside-campus-classification)
+- [D-042 · Report geographic divergence as session context only](decisions/fraud-review.md#d-042--report-geographic-divergence-as-session-context-only)
+- [D-043 · Sum eligible contributions and explain score capping](decisions/fraud-review.md#d-043--sum-eligible-contributions-and-explain-score-capping)
+- [D-044 · Confirm false positives per signal when dismissing a suspicion](decisions/fraud-review.md#d-044--confirm-false-positives-per-signal-when-dismissing-a-suspicion)
+- [D-045 · Show pilot false positive rates in optional signal details](decisions/fraud-review.md#d-045--show-pilot-false-positive-rates-in-optional-signal-details)
+- [D-046 · Calculate false positive rates per signal](decisions/fraud-review.md#d-046--calculate-false-positive-rates-per-signal)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
