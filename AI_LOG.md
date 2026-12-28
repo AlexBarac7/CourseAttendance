@@ -3,6 +3,24 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-28 · Offline attendance, fraud review and student absence excuses
+
+Tool used: Codex, Git, the project ledger checker and browser and Supabase documentation. Codex drafted this entry at my request.
+
+What I asked for (briefly): Identify decisions I could make today, explain the options with classroom examples and record my choices. I wanted a simple instructor workflow and a student interface that works well on phones.
+
+What I received: Codex updated the [decision register](docs/agents/DECISIONS.md), [review guide](docs/FRAUD-DETECTION.md), [design notes](docs/design/README.md) and [verification criteria](docs/REQUIREMENTS.md). The work covered product decisions and documentation. The ledger and Git diff checks passed.
+
+What I did with it: I approved all seven engineering practices and settled offline attendance. Online students can submit an attempt while the instructor is offline. Validation waits for synchronization, with manual confirmation if recovery fails. When a student has no connection, the instructor records attendance manually and selects a reason. Two offline sessions for one meeting merge compatible records and leave contradictions for instructor review.
+
+I chose automatic authorized checks with fixed weights, four priority bands and a cap of 100. Instructors can expand several rows, see the points and read Romanian explanations from predefined templates without an AI service. The review filter starts at 20 points. Scores update live and are recalculated at closure. Automatic retries count once. After dismissal, only new signals count toward reopening the review. The instructor decides attendance.
+
+I approved editable false-positive selections on dismissal and a rate per signal based on verified eligible legitimate cases, including cases without alerts. Pilot results will appear in PILOT.md and optional instructor details. I chose voluntary location checks with a 100 m radius around the scheduled building. An uncertain estimate beyond the radius or a clear reading beyond it within campus earns 20 points. A conclusive outside-campus reading earns 50 instead. Network and geographic differences provide session context only. Instructors can propose buildings for administrator approval. A move to an unapproved venue skips location checks for that meeting.
+
+I chose a dashboard with attendance warnings, upcoming meetings and a mobile history with the newest dates first. Students can request an excuse from the history or “Motivări” for several absences in one course. They can attach up to three files of 10 MB each using the camera, gallery or PDF upload. Notes are optional. Reviewers can decide all dates together or individually and must explain rejections. Students can edit or cancel pending items and resubmit rejected dates with version history. I approved five colored status labels. Partial approval keeps the original total when remaining dates are resubmitted or canceled.
+
+I published the first decisions on main in 7d9b4fb and continued on docs/review-priority-bands with d83c27a, aa616ed and 9fb986d. The [open questions](docs/agents/OPEN-QUESTIONS.md) track pilot dates, university sign-in, data permissions, location comparisons, measurement eligibility, excuse rules and the official report.
+
 ## 2026-12-26 · Network evidence and divergence for [issue #23](https://github.com/AlexBarac7/CourseAttendance/issues/23)
 
 Tool used: Codex with the project plan and build workflows, Vercel documentation, Vitest, Playwright and local Supabase. Codex drafted this entry at my request.

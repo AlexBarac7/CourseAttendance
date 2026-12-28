@@ -7,7 +7,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-**53 decisions** · 50 approved · 0 proposed · 3 superseded
+**66 decisions** · 63 approved · 0 proposed · 3 superseded
 
 - [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
 - [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
@@ -62,6 +62,19 @@
 - [D-051 · Center the lab radius on the scheduled building](decisions/fraud-review.md#d-051--center-the-lab-radius-on-the-scheduled-building)
 - [D-052 · Let instructors propose buildings for administrator approval](decisions/fraud-review.md#d-052--let-instructors-propose-buildings-for-administrator-approval)
 - [D-053 · Skip location checks for a meeting moved to an unapproved building](decisions/fraud-review.md#d-053--skip-location-checks-for-a-meeting-moved-to-an-unapproved-building)
+- [D-054 · Show an attendance dashboard on the student home page](#d-054--show-an-attendance-dashboard-on-the-student-home-page)
+- [D-055 · Show attendance warnings against each course absence limit](#d-055--show-attendance-warnings-against-each-course-absence-limit)
+- [D-056 · Show student attendance history as a mobile list](#d-056--show-student-attendance-history-as-a-mobile-list)
+- [D-057 · Start an absence excuse request from either student view](#d-057--start-an-absence-excuse-request-from-either-student-view)
+- [D-058 · Require a supporting document and keep student notes optional](#d-058--require-a-supporting-document-and-keep-student-notes-optional)
+- [D-059 · Accept camera photos and files for absence excuses](#d-059--accept-camera-photos-and-files-for-absence-excuses)
+- [D-060 · Limit absence excuse requests to three files of up to 10 MB each](#d-060--limit-absence-excuse-requests-to-three-files-of-up-to-10-mb-each)
+- [D-061 · Group absences from one course in a single excuse request](#d-061--group-absences-from-one-course-in-a-single-excuse-request)
+- [D-062 · Review an excuse request as a whole or by absence](#d-062--review-an-excuse-request-as-a-whole-or-by-absence)
+- [D-063 · Explain rejected absence excuses to students](#d-063--explain-rejected-absence-excuses-to-students)
+- [D-064 · Revise and resubmit rejected absence excuses](#d-064--revise-and-resubmit-rejected-absence-excuses)
+- [D-065 · Let students edit or cancel pending absence excuse requests](#d-065--let-students-edit-or-cancel-pending-absence-excuse-requests)
+- [D-066 · Show five absence excuse request statuses](#d-066--show-five-absence-excuse-request-statuses)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
@@ -200,6 +213,126 @@
 - **Rule:** When two offline sessions synchronize for the same meeting, automatically combine compatible attendance records without counting a student twice. Send only contradictory records to the assigned instructor for resolution. Preserve the history of both sessions.
 - **Why:** Compatible records survive synchronization while the instructor decides ambiguous outcomes.
 - **Evidence:** Project owner approval of option C on 2026-12-28. See [T-04](../REQUIREMENTS.md).
+- **Source:** user · confidence high
+
+## D-054 · Show an attendance dashboard on the student home page
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Give students an overview of their attendance, highlight courses where they risk falling short of the attendance requirement, show upcoming meetings for their enrolled groups and provide access to their detailed attendance for each course. Preserve the active-session selection flow in D-014. Base warnings on confirmed course rules.
+- **Why:** Students can see which courses need attention and when their next meetings take place without opening every course.
+- **Evidence:** Project owner approval of student home page option C on 2026-12-28. See [Q-003](OPEN-QUESTIONS.md#q-003--which-attendance-rules-approvals-and-export-format-apply-to-the-real-course) for outstanding policy and warning criteria.
+- **Source:** user · confidence high
+
+## D-055 · Show attendance warnings against each course absence limit
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** On the D-054 dashboard, show the counted absences against the confirmed course allowance. Use “Situație bună” (green), “Atenție” (yellow), “Limită atinsă” (orange) at the limit and “Limită depășită” (red) above it. Always include the text label. Do not infer exam ineligibility while rules for excuses and makeup labs remain unresolved.
+- **Approved cases:** For allowances of two or more, show “Atenție” when exactly one permitted absence remains and “Situație bună” when more than one remains. With one allowed at Rețele locale under D-005, zero is green and the first absence reaches orange directly.
+- **Why:** Students can distinguish using their last permitted absence from exceeding the limit.
+- **Evidence:** Project owner approval of the four states and option A for the warning threshold on 2026-12-28.
+- **Source:** user · confidence high
+
+## D-056 · Show student attendance history as a mobile list
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** From the D-054 dashboard, show the student's attendance history for each course as a vertical list with the most recent meeting first. Show each meeting's date, scheduled time and attendance status without horizontal scrolling on a phone. Let students tap an entry to expand or collapse its details independently. Apply D-021 to check-in times, corrections and official reasons for changes.
+- **Why:** Students can scan recent attendance on a small screen and open just the meeting they need.
+- **Evidence:** Project owner approval of option A and the mobile usability requirement on 2026-12-28. See D-014 for student navigation.
+- **Source:** user · confidence high
+
+## D-057 · Start an absence excuse request from either student view
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Provide a dedicated “Motivări” page where students can select a course and absence, start a request and track their own submitted requests and statuses. Also offer “Solicită motivarea” directly on an absence in the D-056 attendance history. Open the same mobile-friendly form with the course and absence already selected when launched from history. Support document upload from either path.
+- **Why:** Students can act on an absence as they find it or manage requests across courses in one place.
+- **Evidence:** Project owner confirmation of both entry points on 2026-12-28. See [F-05](../REQUIREMENTS.md) and [Q-003](OPEN-QUESTIONS.md#q-003--which-attendance-rules-approvals-and-export-format-apply-to-the-real-course) for pending approval roles and attendance policy.
+- **Source:** user · confidence high
+
+## D-058 · Require a supporting document and keep student notes optional
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** In the shared D-057 form, require the course, the absence date and a supporting document. Offer optional notes and omit a separate reason field. Students can submit a complete request with blank notes from either entry point.
+- **Why:** The document can already explain the absence. Students should not have to repeat personal or medical details.
+- **Evidence:** Project owner approval of option C on 2026-12-28 for [F-05](../REQUIREMENTS.md).
+- **Source:** user · confidence high
+
+## D-059 · Accept camera photos and files for absence excuses
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** In the shared D-057 form, let students photograph a supporting document using the native camera on compatible devices, select an image from the gallery or upload a PDF. Accept JPEG, PNG and HEIC images. Keep file selection available when camera capture is unavailable. Store documents in private Supabase Storage under D-002 without a separate photo service.
+- **Why:** Students can submit a photo from their phone without first converting it to PDF.
+- **Evidence:** Project owner approval of option C on 2026-12-28 for [F-05](../REQUIREMENTS.md).
+- **Source:** user · confidence high
+
+## D-060 · Limit absence excuse requests to three files of up to 10 MB each
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Accept one to three supporting files per absence excuse request, each at most 10 MB. Apply these limits across all D-059 formats and both D-057 entry points.
+- **Why:** Students can submit separate photos of a multi-page document without combining them into a PDF.
+- **Evidence:** Project owner approval of option B on 2026-12-28 for [F-05](../REQUIREMENTS.md).
+- **Source:** user · confidence high
+
+## D-061 · Group absences from one course in a single excuse request
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Let students select one or more of their absences from a single course in the shared D-057 form. When starting from attendance history, preselect that absence and allow additional dates from the same course. Submit separate requests for different courses. Apply the D-060 attachment limits once per request.
+- **Why:** Students can submit supporting documents once for several dates while reviewing each course separately.
+- **Evidence:** Project owner approval of option B on 2026-12-28 for [F-05](../REQUIREMENTS.md).
+- **Source:** user · confidence high
+
+## D-062 · Review an excuse request as a whole or by absence
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Let an authorized reviewer approve all absences in a D-061 request in one action or reject them all in one action. Also allow the reviewer to approve or reject each absence individually within the same request.
+- **Why:** A reviewer can handle routine requests quickly and give different outcomes when a document covers only some dates.
+- **Evidence:** Project owner approval of option C on 2026-12-28 for [F-05](../REQUIREMENTS.md). Reviewer roles and effects on attendance eligibility remain open under Q-003.
+- **Source:** user · confidence high
+
+## D-063 · Explain rejected absence excuses to students
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Require the authorized reviewer to select a reason when rejecting a whole request or individual absences under D-062. Show the student which dates were rejected and the applicable reason and explanation. Allow optional notes for predefined reasons. Require an explanation for “Alt motiv”.
+- **Options:** Offer “Document ilizibil”, “Document incomplet”, “Documentul nu acoperă data absenței”, “Document necorespunzător” and “Alt motiv”. Offer “Cerere depusă în afara termenului permis” only when the applicable course rules establish a submission deadline.
+- **Why:** Students can identify the problem even when only some dates were rejected.
+- **Evidence:** Project owner approval of option C on 2026-12-28 for [F-05](../REQUIREMENTS.md).
+- **Source:** user · confidence high
+
+## D-064 · Revise and resubmit rejected absence excuses
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Let students revise and resubmit their own rejected requests within any applicable course deadline. They can add or replace supporting documents under D-059 and D-060 and edit optional notes. Preserve the version history and keep previous rejection reasons visible. On resubmission, return the request to “În așteptare” for the resubmitted dates only. After partial approval, only rejected absences can be resubmitted. Previously approved dates retain their decisions.
+- **Why:** Students can correct a submission without starting over or reopening approved absences.
+- **Evidence:** Project owner approval of option B on 2026-12-28 for [F-05](../REQUIREMENTS.md). Deadline rules remain open under Q-003.
+- **Source:** user · confidence high
+
+## D-065 · Let students edit or cancel pending absence excuse requests
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** While their request is pending, students can edit supporting documents, optional notes and selected absences within the same course under D-058 through D-061. Preserve the edit history. Require explicit confirmation before cancellation. Edits and cancellation apply only to pending items and leave prior decisions intact. Rejected absences follow the resubmission process in D-064.
+- **Why:** Students can correct mistakes or withdraw a pending request without disturbing decisions already made.
+- **Evidence:** Project owner approval of option C on 2026-12-28 for [F-05](../REQUIREMENTS.md).
+- **Source:** user · confidence high
+
+## D-066 · Show five absence excuse request statuses
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** On “Motivări”, show a text label with a status color. Use “În așteptare” (yellow) for requests awaiting review, “Aprobată” (green) when all absences are approved, “Aprobată parțial” (orange) when some are approved and the rest rejected, pending after resubmission under D-064 or canceled under D-065, “Respinsă” (red) when all are rejected and “Anulată” (gray) when the student cancels the request.
+- **Details:** For partial approval, show the approved count and total, for example “Aprobată parțial — 2 din 3 absențe motivate”. When a date is resubmitted, include the pending count in the summary, for example “Aprobată parțial — 2 din 3 absențe motivate, 1 în curs de verificare”. When the student cancels the remaining pending dates after partial approval, retain the original total and show the canceled count, for example “Aprobată parțial — 2 din 3 absențe motivate, 1 solicitare anulată”. Let students expand the request to see each absence's outcome and any rejection reasons under D-063.
+- **Why:** Students can see which dates still need attention.
+- **Evidence:** Project owner approval of five statuses, colors and option B for partial resubmission and option A for partial cancellation on 2026-12-28 for [F-05](../REQUIREMENTS.md).
 - **Source:** user · confidence high
 
 ## Finding and updating decisions
