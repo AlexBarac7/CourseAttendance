@@ -7,7 +7,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-**22 decisions** · 21 approved · 0 proposed · 1 superseded
+**35 decisions** · 34 approved · 0 proposed · 1 superseded
 
 - [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
 - [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
@@ -31,6 +31,19 @@
 - [D-020 · Ask for optional location per session and retain only the classification](decisions/fraud-review.md#d-020--ask-for-optional-location-per-session-and-retain-only-the-classification)
 - [D-021 · Restrict fraud review to assigned instructors and explain decisions to students](decisions/fraud-review.md#d-021--restrict-fraud-review-to-assigned-instructors-and-explain-decisions-to-students)
 - [D-022 · Require a reason and preserve history for manual attendance corrections](decisions/fraud-review.md#d-022--require-a-reason-and-preserve-history-for-manual-attendance-corrections)
+- [D-023 · Defer validation when only the instructor is offline](#d-023--defer-validation-when-only-the-instructor-is-offline)
+- [D-024 · Select a reason for manual attendance changes](decisions/fraud-review.md#d-024--select-a-reason-for-manual-attendance-changes)
+- [D-025 · Merge offline sessions and review conflicting attendance](#d-025--merge-offline-sessions-and-review-conflicting-attendance)
+- [D-026 · Keep scoring settings fixed for instructors and explain priority](decisions/fraud-review.md#d-026--keep-scoring-settings-fixed-for-instructors-and-explain-priority)
+- [D-027 · Generate accessible review explanations from predefined templates](decisions/fraud-review.md#d-027--generate-accessible-review-explanations-from-predefined-templates)
+- [D-028 · Organize instructor review information in progressive disclosure levels](decisions/fraud-review.md#d-028--organize-instructor-review-information-in-progressive-disclosure-levels)
+- [D-029 · Filter the instructor roster by attendance and review status](decisions/fraud-review.md#d-029--filter-the-instructor-roster-by-attendance-and-review-status)
+- [D-030 · Present review priorities and data availability with accessible semantic labels](decisions/fraud-review.md#d-030--present-review-priorities-and-data-availability-with-accessible-semantic-labels)
+- [D-031 · Change the absence filter when attendance closes](decisions/fraud-review.md#d-031--change-the-absence-filter-when-attendance-closes)
+- [D-032 · Filter unresolved reviews by priority and instructor outcome](decisions/fraud-review.md#d-032--filter-unresolved-reviews-by-priority-and-instructor-outcome)
+- [D-033 · Classify review availability by essential checks](decisions/fraud-review.md#d-033--classify-review-availability-by-essential-checks)
+- [D-034 · Start authorized review checks automatically for every session](decisions/fraud-review.md#d-034--start-authorized-review-checks-automatically-for-every-session)
+- [D-035 · Hide review controls when no checks are authorized](decisions/fraud-review.md#d-035--hide-review-controls-when-no-checks-are-authorized)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
@@ -151,6 +164,24 @@
 - **Rule:** Use the Midnight Indigo [design tokens](../../app/globals.css), Geist, Lucide, reusable components and role-specific responsive navigation. Use a dark sign-in screen, a navy instructor sidebar with a light workspace, mobile bottom navigation for students and a dedicated projection without global navigation. The student scan shortcut opens active sessions for explicit selection.
 - **Why:** Consistent controls and clear hierarchy keep attendance actions accessible across classroom and phone screens.
 - **Evidence:** Project owner approval of the [Academic Modern design](../design/README.md) and implementation plan on 2026-12-21.
+- **Source:** user · confidence high
+
+## D-023 · Defer validation when only the instructor is offline
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** When the instructor starts a session offline and displays locally generated rotating codes, store online students' check-in attempts on the server as pending validation. Automatically synchronize the session when the app on the original device can reach the server again, even after class, and validate the pending attempts. If synchronization becomes impossible, the assigned instructor can review the stored attempts and manually confirm attendance with a reason and history under D-022. Never automatically mark a student absent solely because the instructor was offline. Show students whether validation is pending, attendance is confirmed, or attendance was rejected with an explanation.
+- **Why:** Students can submit attempts during the outage and the instructor can review them even if the local session is lost.
+- **Evidence:** Project owner approval of deferred validation and manual fallback on 2026-12-28. See [Q-005](OPEN-QUESTIONS.md#q-005--what-should-student-check-in-do-while-the-instructor-is-offline) for remaining offline scenarios.
+- **Source:** user · confidence high
+
+## D-025 · Merge offline sessions and review conflicting attendance
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** When two offline sessions synchronize for the same meeting, automatically combine compatible attendance records without counting a student twice. Send only contradictory records to the assigned instructor for resolution. Preserve the history of both sessions.
+- **Why:** Compatible records survive synchronization while the instructor decides ambiguous outcomes.
+- **Evidence:** Project owner approval of option C on 2026-12-28. See [T-04](../REQUIREMENTS.md).
 - **Source:** user · confidence high
 
 ## Finding and updating decisions

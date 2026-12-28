@@ -13,9 +13,10 @@
 - Q-002 · Which stack and production hosting will the project use? · _answered_
 - Q-003 · Which attendance rules, approvals and export format apply to the real course? · _investigating_
 - Q-004 · Which fraud signals and data can the pilot collect? · _investigating_
-- Q-005 · What should student check-in do while the instructor is offline?
+- Q-005 · What should student check-in do while the instructor is offline? · _answered_
 - Q-006 · Which university identity provider can the pilot use?
 - Q-007 · What Excel roster layout will the pilot import? · _answered_
+- Q-008 · How should the instructor roster handle unresolved review states? · _answered_
 
 ---
 
@@ -55,13 +56,17 @@
 - **Owner preferences (2026-12-23):** Use session-specific browser and network prefix pseudonyms and optional location classification. Automatically delete technical evidence 30 days after session closure. Keep review decisions and necessary reasons until semester end, academic attendance under university policy and anonymous statistics for project evaluation. See [retention and limitations](../FRAUD-DETECTION.md#retention-and-deletion).
 - **Review sequence (2026-12-23):** The owner confirmed the design stage of #18 is complete for synthetic development. Build the [attempt journal](https://github.com/AlexBarac7/CourseAttendance/issues/19) first, then demonstrate the working review flow using [synthetic cases](../FRAUD-DETECTION.md#instructor-walkthrough). Keep #18 open for instructor feedback and pilot permissions.
 - **Owner input (2026-12-26):** [D-020](decisions/fraud-review.md#d-020--ask-for-optional-location-per-session-and-retain-only-the-classification) and [D-021](decisions/fraud-review.md#d-021--restrict-fraud-review-to-assigned-instructors-and-explain-decisions-to-students) settle the design for optional location, review outcomes, visibility and zero individual points for network divergence. Confirm the building zone, margin, campus boundary, accuracy criteria and a defensible comparison for divergent locations before pilot use. No real data collection is authorized by these choices.
+- **Owner input (2026-12-28):** [D-026](decisions/fraud-review.md#d-026--keep-scoring-settings-fixed-for-instructors-and-explain-priority) assigns weights and thresholds to the project team. Instructors see the breakdown and applicable priority range. Numerical values remain provisional.
+- **Scoring and detection:** D-027 through D-030 govern presentation only. Confirm numerical priority bands, signal weights, the repeated-failure rule and a defensible geographic comparison separately. See Q-008 for display questions.
 - **Still to confirm for [issue #18](https://github.com/AlexBarac7/CourseAttendance/issues/18):** Review permitted inputs, access, consent, deletion and backup handling with the instructor and university. Confirm the [eligible legitimate attempts](../FRAUD-DETECTION.md#proposed-false-positive-measurement) with the instructor. Prefix differences and campus classifications alone cannot establish distance. Define defensible comparisons before enabling those signals. Owner preferences alone do not authorize pilot data collection.
 
 ## Q-005 · What should student check-in do while the instructor is offline?
-- **Status:** open
-- **Blocks:** Offline session start, synchronization and conflict handling.
-- **Who answers:** Project owner and instructor
-- **Context:** The [instructor asked what happens if the network drops during scanning](../../INTERVIEW.md#other-suggestions-from-the-instructor). Confirm what students can do when the instructor is offline and when their own phones are also offline, and what feedback they see before synchronization.
+- **Status:** answered
+- **Answered:** 2026-12-28 by the project owner.
+- **Answer:** Follow D-023 and D-024 for check-in during outages. Apply [D-025](DECISIONS.md#d-025--merge-offline-sessions-and-review-conflicting-attendance) when two offline sessions synchronize for one meeting.
+- **Owner input (2026-12-28):** [D-023](DECISIONS.md#d-023--defer-validation-when-only-the-instructor-is-offline) covers online students, deferred validation and manual fallback if synchronization becomes impossible.
+- **Owner input (2026-12-28):** [D-024](decisions/fraud-review.md#d-024--select-a-reason-for-manual-attendance-changes) covers manual attendance for offline students, reason selection and notes.
+- **Context:** The [instructor asked what happens if the network drops during scanning](../../INTERVIEW.md#other-suggestions-from-the-instructor).
 
 ## Q-006 · Which university identity provider can the pilot use?
 - **Status:** open
@@ -74,3 +79,13 @@
 - **Answered:** 2026-12-10 by the project owner, who confirmed that the inspected workbook matches the third-year roster layout.
 - **Answer:** The third-year ISM roster for the pilot has one worksheet. Its columns, from A to E, are row number, matriculation number, full name, numeric subgroup, and university email. In the ISM group 31 workbook, subgroup values `1` and `2` identify 31/1 and 31/2. The full-name column includes the father's initials where shown. Student email addresses use `@ulbsibiu.ro`. See the import workflow in [D-007](DECISIONS.md#d-007--import-the-roster-and-export-the-attendance-report-in-excel-at-rețele-locale) and the [instructor's email answer 2](../../INTERVIEW.md#email-questions-and-answers).
 - **Context:** The inspected workbook uses fictitious student data. The project owner reported that first- and second-year rosters use other layouts, including a different matriculation-number column position.
+
+## Q-008 · How should the instructor roster handle unresolved review states?
+- **Status:** answered
+- **Answered:** 2026-12-28 by the project owner.
+- **Answer:** Apply D-031 through D-034 for attendance, review membership, availability and activation. Follow [D-035](decisions/fraud-review.md#d-035--hide-review-controls-when-no-checks-are-authorized) when the university authorizes no checks.
+- **Context:** [D-029](decisions/fraud-review.md#d-029--filter-the-instructor-roster-by-attendance-and-review-status) and [D-030](decisions/fraud-review.md#d-030--present-review-priorities-and-data-availability-with-accessible-semantic-labels) establish the presentation. Q-004 covers scoring, detection and pilot permissions.
+- **Owner input (2026-12-28):** [D-031](decisions/fraud-review.md#d-031--change-the-absence-filter-when-attendance-closes) resolves the third filter label, membership and count during and after a session.
+- **Owner input (2026-12-28):** [D-032](decisions/fraud-review.md#d-032--filter-unresolved-reviews-by-priority-and-instructor-outcome) resolves review filter membership, instructor outcomes and preservation of the original score and review history.
+- **Owner input (2026-12-28):** [D-033](decisions/fraud-review.md#d-033--classify-review-availability-by-essential-checks) defines complete, limited and inactive checks.
+- **Owner input (2026-12-28):** [D-034](decisions/fraud-review.md#d-034--start-authorized-review-checks-automatically-for-every-session) settles automatic activation and instructor controls.

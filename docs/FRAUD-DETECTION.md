@@ -340,21 +340,28 @@ classifications. The synthetic rule does not measure distance or authorize pilot
 
 ## Review and access
 
-Follow [D-015](agents/decisions/fraud-review.md#d-015--explain-advisory-scores-in-expandable-instructor-roster-rows).
-The assigned instructor sees name, time, status and review score by default.
-Expanding a row reveals authorized observations, reasons, possible explanations
-and points included or excluded. Keep technical identifiers out of the display.
-The instructor alone decides whether to change attendance. No score, missing
-permission or review action such as expanding a row changes attendance.
+For the assigned instructor's review flow, follow [D-015](agents/decisions/fraud-review.md#d-015--explain-advisory-scores-in-expandable-instructor-roster-rows), [D-021](agents/decisions/fraud-review.md#d-021--restrict-fraud-review-to-assigned-instructors-and-explain-decisions-to-students) and [D-026](agents/decisions/fraud-review.md#d-026--keep-scoring-settings-fixed-for-instructors-and-explain-priority).
+The [roster design](design/README.md#instructor-review-roster) covers layout, filters, badges and availability messages for #26. Pilot permissions and numerical calibration remain open in [Q-004](agents/OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect).
 
-For example, two accounts checked in from one browser profile 75 seconds apart.
-One student may have borrowed the phone after a battery failure. If the instructor
-independently confirms both students were present, a shared-profile alert is a
-false positive. Both check-ins remain valid. The interval alone cannot resolve it.
+### Instructor message templates
 
-The owner favors showing students their own attendance and official decisions
-affecting them. Confirm visibility of flags, notes and outcomes with the instructor
-before enabling review access. Numerical weights and priority bands remain provisional.
+These Romanian examples illustrate [D-027](agents/decisions/fraud-review.md#d-027--generate-accessible-review-explanations-from-predefined-templates) for future implementation. Use the actual count, elapsed time or confirmation time only when known, with appropriate Romanian grammar. Omit unsupported details. The first example illustrates two accounts. Do not infer the number of people or physical devices from account counts.
+
+| Heading | Observation | Possible explanation and suggested check |
+|---|---|---|
+| Posibil dispozitiv folosit în comun | Două conturi au înregistrat prezența în această sesiune. Este posibil ca studenții să fi folosit același dispozitiv. | Un student ar fi putut împrumuta telefonul unui coleg. Verificați dacă ambii sunt în sală. |
+| Prezențe înregistrate aproape simultan | Aplicația a primit două confirmări la {interval} una de alta, posibil de pe același dispozitiv. | Cererile pot ajunge aproape simultan chiar dacă au fost trimise la momente diferite. Verificați prezența celor implicați. |
+| Cod de prezență expirat | La {ora}, aplicația a respins un cod care expirase. | Introducerea codului sau transmiterea lui ar fi putut dura mai mult. Consultați încercările ulterioare. |
+| Mai multe încercări nereușite | Aplicația a înregistrat {număr} încercări nereușite în {interval}. | Codul proiectat ar fi putut fi greu de citit. Verificați dacă studentul a avut dificultăți la introducerea lui. |
+| Conexiuni la internet din zone diferite | Pentru același cod, conexiunile au fost asociate unor țări diferite. | O conexiune în roaming poate explica diferența. Datele despre conexiune nu arată unde se aflau studenții. |
+| Posibilă prezență din afara campusului | La {ora}, dispozitivul părea să se afle în afara campusului. | Localizarea poate fi imprecisă. Verificați dacă studentul este în sală. |
+| Prezențe înregistrate din zone îndepărtate | Pentru același cod, dispozitivele par să fi fost în zone îndepărtate una de alta. | Estimările de locație pot fi imprecise. Verificați prezența participanților implicați. |
+
+For a failed attempt followed by a known successful code submission, replace any suggestion to check later attempts with “Studentul și-a confirmat ulterior prezența cu un cod valid, la {ora}.” If the available history establishes no later success so far, use “Până la {ora}, nu apare o confirmare ulterioară cu un cod valid.” Omit the outcome when unknown.
+
+For shared and rapid check-ins, present one explanation about the possible shared device and one suggested check. Keep the two observations distinguishable in the breakdown. If the instructor confirms both students were present after one borrowed a phone, the shared-device alert is a false positive. Both check-ins remain valid.
+
+Show the network message once at session level under D-019. Use the outside-campus message only for a qualifying classification under D-020. Reserve the repeated-failure and geographic-distance templates pending their respective rules in Q-004. Connection differences or campus classifications alone cannot establish distance.
 
 ## Instructor walkthrough
 

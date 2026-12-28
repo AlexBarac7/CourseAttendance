@@ -6,58 +6,65 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-- PATTERN-001 · Verify database health with a bounded query · candidate
-- PATTERN-002 · Carry the verified user identity into course database operations · candidate
-- PATTERN-003 · Validate and commit a course import as one operation · candidate
-- PATTERN-004 · Gate application startup on migrations · candidate
-- PATTERN-005 · Coordinate concurrent attendance writes and closure · candidate
-- PATTERN-006 · Keep navigation separate from access enforcement · candidate
-- PATTERN-007 · Serialize production migrations and deployment · candidate
+- PATTERN-001 · Verify database health with a bounded query · approved
+- PATTERN-002 · Carry the verified user identity into course database operations · approved
+- PATTERN-003 · Validate and commit a course import as one operation · approved
+- PATTERN-004 · Gate application startup on migrations · approved
+- PATTERN-005 · Coordinate concurrent attendance writes and closure · approved
+- PATTERN-006 · Keep navigation separate from access enforcement · approved
+- PATTERN-007 · Serialize production migrations and deployment · approved
 
 ## PATTERN-001 · Verify database health with a bounded query
-- **Status:** candidate
+- **Status:** approved
+- **Confirmed:** 2026-12-28
 - **When:** A public health endpoint must report PostgreSQL availability.
 - **How:** Run a lightweight query against the configured database with a bounded wait. Prevent caching and return a generic failure status when the query fails.
 - **Why:** The check measures database connectivity on each request and keeps connection details private.
 - **Example:** [Health handler](../../app/api/health/route.ts) and [Playwright checks](../../tests/demo.spec.ts).
 
 ## PATTERN-002 · Carry the verified user identity into course database operations
-- **Status:** candidate
+- **Status:** approved
+- **Confirmed:** 2026-12-28
 - **When:** A Next.js Route Handler reads or writes data scoped to a course or group.
 - **How:** Verify the Supabase session and authorized scope on the server. Send database requests through the same user-scoped client so PostgreSQL applies row policies. Use an invoker function for an operation that needs an atomic write across several rows.
 - **Why:** Server responses can distinguish authentication and authorization failures, and database policies enforce the same access boundary for direct requests.
 - **Example:** [Scheduling access](../../app/api/courses/access.ts), [migration](../../supabase/migrations/20261211110817_course_scheduling.sql) and [integration tests](../../tests/scheduling.spec.ts).
 
 ## PATTERN-003 · Validate and commit a course import as one operation
-- **Status:** candidate
+- **Status:** approved
+- **Confirmed:** 2026-12-28
 - **When:** An assigned instructor imports a file that adds records for a course.
 - **How:** Authorize the course before reading the upload. Bound file and parser sizes, validate rows on the server, and recheck identity, scope, and persisted conflicts in PostgreSQL before the transaction writes. Report a row number without echoing its contents in errors.
 - **Why:** Partial imports, retries, and concurrent imports can otherwise leave a roster and its access grants out of sync.
 - **Example:** [Import route](../../app/api/courses/[courseId]/roster/route.ts), [migration](../../supabase/migrations/20261211122749_excel_roster_import.sql), and [integration tests](../../tests/scheduling.spec.ts).
 
 ## PATTERN-004 · Gate application startup on migrations
-- **Status:** candidate
+- **Status:** approved
+- **Confirmed:** 2026-12-28
 - **When:** A local Compose stack starts application services against a persistent database volume.
 - **How:** Wait for the database and authentication readiness checks, then apply the same versioned application migrations used by CI. Start the data API and app only after the migration service succeeds.
 - **Why:** The first reachable application process can use the expected schema, with the migration history making restarts repeatable.
 - **Example:** [Compose quickstart](../../compose.yaml) and [migration runner](../../docker/migrate.mjs).
 
 ## PATTERN-005 · Coordinate concurrent attendance writes and closure
-- **Status:** candidate
+- **Status:** approved
+- **Confirmed:** 2026-12-28
 - **When:** Multiple requests can record the same student's presence while the instructor closes the session.
 - **How:** Lock the session for shared reading during validation and for exclusive access on closure. Serialize retries for the same student and session with a transaction advisory lock, return the existing result and enforce uniqueness in PostgreSQL.
 - **Why:** Different students can check in concurrently while retries and closure have a consistent order.
 - **Example:** [Attendance transactions](../../app/attendance/server.ts) and [concurrency tests](../../tests/attendance.spec.ts).
 
 ## PATTERN-006 · Keep navigation separate from access enforcement
-- **Status:** candidate
+- **Status:** approved
+- **Confirmed:** 2026-12-28
 - **When:** Multiple authenticated pages share role-specific navigation.
 - **How:** Read the role on the server for presentation, pass it to the shared shell and keep authorization in the existing server handlers and database policies. Mount the shell only on pages that need it.
 - **Why:** The projection can omit navigation entirely while protected requests retain their checks.
 - **Example:** [Timetable](../../app/orar/page.tsx) and [shared shell](../../app/components/layout/app-shell.tsx).
 
 ## PATTERN-007 · Serialize production migrations and deployment
-- **Status:** candidate
+- **Status:** approved
+- **Confirmed:** 2026-12-28
 - **When:** An application release depends on hosted database migrations.
 - **How:** Wait for CI, serialize production jobs, check the current branch revision, apply pending migrations, deploy that checkout and test public endpoints.
 - **Why:** An older retry could replace a newer release or publish code before its schema is ready.

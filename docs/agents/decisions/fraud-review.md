@@ -74,3 +74,110 @@
 - **Why:** The instructor can correct an omission after class while preserving the original outcome and a traceable explanation.
 - **Evidence:** Project owner approval of section 3 on 2026-12-26 and the [manual correction proposal](../../../INTERVIEW.md#session-roster-and-manual-corrections). Course-specific rules remain under Q-003.
 - **Source:** user · confidence high
+
+## D-024 · Select a reason for manual attendance changes
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** For each manual attendance change under D-022, require the instructor to select a reason: student without internet access, technical problems, student without a phone, or other. Keep the notes field visible. Notes are optional for the first three choices. Require an explanation for other. Preserve the selected reason and any notes in the change history.
+- **Offline:** When the student has no internet access, the instructor records attendance manually. If the instructor is also offline, save the change locally and synchronize it later.
+- **Why:** Instructors can document common cases without typing while keeping a reason for every change.
+- **Evidence:** Project owner approval of manual attendance for offline students and option A for the reason field on 2026-12-28. See [F-06 and F-07](../../REQUIREMENTS.md).
+- **Source:** user · confidence high
+
+## D-026 · Keep scoring settings fixed for instructors and explain priority
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** The project team sets signal weights and review priority thresholds. Instructors cannot adjust them or select sensitivity presets. In the expandable row defined by D-015, show how each observation contributed to the total, why points were counted or excluded, and how the total maps to the displayed priority using the applicable score range. The instructor retains the review decision under D-021.
+- **Why:** Instructors can understand and question the priority of a case without having to configure the algorithm.
+- **Evidence:** Project owner approval of option A on 2026-12-28. Example values were illustrative. Numerical calibration and pilot permissions remain under [Q-004](../OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect).
+- **Source:** user · confidence high
+
+## D-027 · Generate accessible review explanations from predefined templates
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Generate short, non-accusatory messages from the [Romanian template catalog](../../FRAUD-DETECTION.md#instructor-message-templates) without an AI service. Fill in only authorized observations and known values. Distinguish observations from possible explanations. Where relevant, offer a plausible legitimate explanation and a practical check. For failed attempts, include whether a valid code subsequently confirmed attendance when known. Combine explanations for related observations where possible while preserving separate contributions under D-026.
+- **Scope:** Use everyday language in the main view. Reserve technical terminology for the optional detail in D-028. A label or example does not authorize detection, thresholds or data collection.
+- **Why:** Instructors need to understand what happened and what they can check without inferring intent from a signal.
+- **Evidence:** Project owner approval on 2026-12-28 for [issue #26](https://github.com/AlexBarac7/CourseAttendance/issues/26). Detection and pilot limits remain in Q-004.
+- **Source:** user · confidence high
+
+## D-028 · Organize instructor review information in progressive disclosure levels
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Extend the collapsed row in D-015 with review priority alongside the score and a visible expansion indicator. Keep independent expansion so multiple students can be reviewed at once. In the expanded row, present D-027 explanations and recommendations alongside the contributions, applicable score range and available histories defined by D-015 and D-026.
+- **Technical detail:** Within the expanded row offer an optional disclosure labeled “Cum a identificat aplicația această situație?” for the detection method and its limitations. The instructor can complete a review without opening it. Never expose raw identifiers, pseudonyms, cryptographic secrets or other sensitive technical data at any level.
+- **Why:** The first two levels support routine review while interested instructors can examine the method.
+- **Evidence:** Project owner approval on 2026-12-28 for issue #26. See the [roster design](../../design/README.md#instructor-review-roster).
+- **Source:** user · confidence high
+
+## D-029 · Filter the instructor roster by attendance and review status
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Above the session roster offer “Toți” (default), “Prezenți”, “Absenți” and “De verificat”. Include each category's student count in its label. Count late arrivals as present. Review membership is independent of attendance, so a present student may also need review. Use only approved review criteria.
+- **State:** Distinguish students who have yet to check in during an active session from final absences. Preserve pending validation under D-023. See [Q-008](../OPEN-QUESTIONS.md#q-008--how-should-the-instructor-roster-handle-unresolved-review-states) for unresolved filter behavior.
+- **Why:** Instructors can find students quickly without mistaking an outstanding check-in or a review flag for an absence.
+- **Evidence:** Project owner approval on 2026-12-28 for issue #26.
+- **Source:** user · confidence high
+
+## D-030 · Present review priorities and data availability with accessible semantic labels
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Label the advisory score “Prioritate de verificare”. It conveys review priority and has no statistical probability interpretation. Apply the [four named priorities and neutral availability treatment](../../design/README.md#instructor-review-roster) within D-014. Use compact text labels and distinguish the three evidence states specified there. Keep session context separate from individual scores under D-019 and D-021.
+- **Scope:** Preserve the zero contribution of missing optional data under D-015 and the indistinguishable unavailable outcomes under D-020. Numeric bands and weights remain open in Q-004. See Q-008 for availability criteria.
+- **Why:** Instructors need to tell what the application could evaluate before interpreting a score.
+- **Evidence:** Project owner approval on 2026-12-28 for issue #26.
+- **Source:** user · confidence high
+
+## D-031 · Change the absence filter when attendance closes
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** While check-in is open, label the third filter in D-029 “Neînregistrați” and count roster students who have yet to check in or be marked present. When the instructor closes the session or it expires, change that filter to “Absenți” and mark the remaining unregistered students absent. Keep attempts awaiting validation under D-023 separate from both counts. Closing the session alone cannot turn those attempts into absences.
+- **Why:** The instructor can see who still needs to check in and then see the resulting absences in the same place.
+- **Evidence:** Project owner approval of option A for the active-session filter in Q-008 on 2026-12-28.
+- **Source:** user · confidence high
+
+## D-032 · Filter unresolved reviews by priority and instructor outcome
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Under D-029, include unresolved cases with medium, high or very high review priority in “De verificat” and its count. Low priority alone does not qualify. Its observations remain accessible in “Toți”. Under D-021, remove the case from the filter when the instructor confirms or dismisses the suspicion. Keep a deferred case in the filter.
+- **History:** Preserve the original score and review history according to the applicable retention policy. Removing a case from the filter does not erase its record or extend its retention period.
+- **Why:** Instructors can focus on pending decisions and still consult the original basis for a completed review.
+- **Evidence:** Project owner approval of option B and all four review behaviors on 2026-12-28 under Q-008. Numerical thresholds and pilot retention remain under Q-004.
+- **Source:** user · confidence high
+
+## D-033 · Classify review availability by essential checks
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** When review is enabled, classify the evaluation as complete if all essential checks ran and limited if any essential check could not run. An unavailable session browser identifier or a technical failure preventing an essential check makes the evaluation limited. Optional location does not affect completeness, whether declined, unavailable or imprecise. Keep disabled checks distinct from limited checks under D-030.
+- **Privacy:** Do not reveal why location is unavailable. Missing information adds no points and limited availability alone does not raise review priority.
+- **Why:** The instructor can recognize gaps in essential checks without treating a student's privacy choice as a warning.
+- **Evidence:** Project owner approval of option B for availability in Q-008 on 2026-12-28. See D-015, D-016 and D-020.
+- **Source:** user · confidence high
+
+## D-034 · Start authorized review checks automatically for every session
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** Automatically start authorized fraud checks for every attendance session. Instructors cannot disable them. Defer checks that require synchronization until the necessary session data is available. Preserve per-session location consent under D-020 and the availability distinctions in D-033.
+- **Scope:** Automatic activation grants no permission to collect pilot data. Only mechanisms authorized for the current context may run under Q-004.
+- **Why:** Instructors can start attendance without configuring review checks or managing data permissions.
+- **Evidence:** Project owner approval of automatic activation without an instructor switch on 2026-12-28.
+- **Source:** user · confidence high
+
+## D-035 · Hide review controls when no checks are authorized
+- **Status:** approved
+- **Date:** 2026-12-28
+- **Confirmed:** 2026-12-28
+- **Rule:** If the university authorizes no fraud checks for a session, hide the score and review priority columns and the “De verificat” filter. Show the [inactive checks message](../../design/README.md#instructor-review-roster) once above the roster. Limited evidence under D-033 and deferred checks under D-034 do not trigger this exception.
+- **Why:** One session notice explains why scores are unavailable without implying that students were evaluated.
+- **Evidence:** Project owner approval of the remaining Q-008 display rule for [issue #26](https://github.com/AlexBarac7/CourseAttendance/issues/26) on 2026-12-28.
+- **Source:** user · confidence high
