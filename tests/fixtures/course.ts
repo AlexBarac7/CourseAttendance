@@ -14,6 +14,7 @@ function requiredEnv(name: string) {
 
 export async function setup(verify: (fixture: {
   authAdmin: ReturnType<typeof createClient>["auth"]["admin"];
+  addStudent: () => Promise<APIRequestContext>;
   accounts: Record<Role, {
     id: string;
     email: string;
@@ -42,7 +43,7 @@ export async function setup(verify: (fixture: {
   const contexts: APIRequestContext[] = [];
   const accounts = {} as Parameters<typeof verify>[0]["accounts"];
   try {
-    for (const role of roles) {
+    async function provision(role: Role) {
       const email = `scheduling-${randomUUID()}@${role === "student" ? "ulbsibiu.ro" : "example.com"}`;
       const password = randomBytes(32).toString("base64url");
       const { data: created, error } = await authAdmin.auth.admin.createUser({ email, password, email_confirm: true });
@@ -66,9 +67,9 @@ export async function setup(verify: (fixture: {
         extraHTTPHeaders: { cookie },
       });
       contexts.push(api);
-      accounts[role] = {
+      return {
         id, email, api, data, cookie,
-        signIn: async (page) => {
+        signIn: async (page: Page) => {
           await page.goto("/login");
           await page.getByLabel("Email").evaluate((input, value) => {
             (input as HTMLInputElement).value = value;
@@ -82,6 +83,13 @@ export async function setup(verify: (fixture: {
       };
     }
 
+    for (const role of roles) accounts[role] = await provision(role);
+    async function addStudent() {
+      const account = await provision("student");
+      await db.query("insert into account_roles(user_id,role) values ($1,'student')", [account.id]);
+      await db.query("insert into enrollments(course_id,group_id,student_id) values ($1,$2,$3)", [course,group,account.id]);
+      return account.api;
+    }
     await db.query("insert into public.courses (id, name) values ($1, 'Demo lab'), ($2, 'Other lab')", [course, otherCourse]);
     await db.query(
       "insert into public.course_groups (id, course_id, name) values ($1, $2, '31/1'), ($3, $2, '31/2'), ($4, $5, 'Other group')",
@@ -97,7 +105,7 @@ export async function setup(verify: (fixture: {
         [course, group, accounts.student.id],
       );
     }
-    await verify({ authAdmin: authAdmin.auth.admin, accounts, db, course, otherCourse, group, siblingGroup, otherGroup });
+    await verify({ addStudent, authAdmin: authAdmin.auth.admin, accounts, db, course, otherCourse, group, siblingGroup, otherGroup });
   } finally {
     try {
       await db.query("delete from public.courses where id = any($1::uuid[])", [[course, otherCourse]]);

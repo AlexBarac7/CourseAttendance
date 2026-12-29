@@ -15,7 +15,8 @@ type Session = {
   active: boolean;
   expires_at: string;
   checked_in_at: string | null;
-  status: "present" | "late" | null;
+  status: "present" | "late" | "absent" | null;
+  reason?: string;
 };
 
 export function useStudentSessions(enabled: boolean) {
@@ -54,6 +55,7 @@ export function useStudentSessions(enabled: boolean) {
 const clock = new Intl.DateTimeFormat("ro-RO", { timeStyle: "short", timeZone: "Europe/Bucharest" });
 
 function Confirmation({ session }: { session: Session }) {
+  if (session.status === "absent") return <strong>Absent{session.checked_in_at && " · " + clock.format(new Date(session.checked_in_at))} · {session.reason}</strong>;
   return (
     <AttendanceStatus status={session.status}>
       {session.status === "late" ? "Prezent cu întârziere" : "Prezent"}
@@ -128,9 +130,10 @@ export function AttendanceHistory({
   // A meeting can be reopened. Keep its earliest successful check-in.
   const attended = new Map<string, Session>();
   for (const session of sessions) {
-    if (!session.checked_in_at) continue;
-    const previous = attended.get(session.meeting)?.checked_in_at;
-    if (!previous || Date.parse(session.checked_in_at) < Date.parse(previous)) {
+    if (!session.checked_in_at && session.status !== "absent") continue;
+    const previous = attended.get(session.meeting);
+    if (!previous || (session.status !== "absent" && (previous.status === "absent" ||
+      Date.parse(session.checked_in_at!) < Date.parse(previous.checked_in_at!)))) {
       attended.set(session.meeting, session);
     }
   }
@@ -140,12 +143,13 @@ export function AttendanceHistory({
       <h2 id="history-heading"><History size={20} />Istoricul prezențelor</h2>
       {courses.map((course) => {
         const entries = meetings.filter((s) => s.course_id === course.id);
+        const count = entries.filter(s => s.status !== "absent").length;
         return (
           <details className={styles.history} key={course.id}>
             <summary>
               {course.name}
               <strong>
-                {entries.length} {entries.length === 1 ? "prezență" : "prezențe"}
+                {count} {count === 1 ? "prezență" : "prezențe"}
               </strong>
             </summary>
             {entries.length === 0 ? (

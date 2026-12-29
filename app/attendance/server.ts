@@ -5,11 +5,12 @@ import { serverPool } from "../api/database";
 import { browserPseudonym, prepareProfile, profileCookie, syntheticProfilesEnabled } from "./browser";
 import { networkPseudonyms, syntheticNetworkHeaders } from "./network";
 import { arrival, classifyCode, codeAt, rotation } from "./code";
+import { decide, evaluateSession } from "./review";
 
 let pool: ReturnType<typeof serverPool> | undefined;
 const closed = () => json({ error: "Session closed" }, 410);
 const invalid = () => json({ error: "Invalid input" }, 400);
-type Action = "open" | "details" | "code" | "roster" | "close" | "check-in";
+type Action = "open" | "details" | "code" | "roster" | "review" | "close" | "check-in";
 type Body = Record<string, unknown>;
 
 export function handler(action: Action) {
@@ -44,7 +45,7 @@ export function handler(action: Action) {
           ? await open(db, id, account.id, body)
           : action === "check-in"
             ? await checkIn(db, id, account.id, body, request)
-            : await manage(db, id, account.id, action);
+            : await manage(db, id, account.id, action, body);
       await db.query("commit");
       return result;
     } catch {
@@ -86,7 +87,11 @@ async function open(db: PoolClient, meeting: string, user: string, body: Body) {
   return json(inserted.rows[0], 201);
 }
 
-async function manage(db: PoolClient, id: string, user: string, action: Action) {
+async function manage(db: PoolClient, id: string, user: string, action: Action, body: Body) {
+  const enabled = syntheticProfilesEnabled() && !process.env.VERCEL;
+  const lock = action === "close" || action === "review" ? "for update of s for share of i" :
+    action === "roster" ? "for share of i" : "";
+  if (action === "review" && !enabled) return forbidden();
   const {
     rows: [s],
   } = await db.query(
@@ -95,7 +100,7 @@ async function manage(db: PoolClient, id: string, user: string, action: Action) 
     from attendance_sessions s join meetings m on m.id=s.meeting_id
     join course_instructors i on i.course_id=m.course_id
     join courses c on c.id=m.course_id join course_groups g on g.id=m.group_id
-    where s.id=$1 and i.instructor_id=$2 ${action === "close" ? "for update of s" : ""}`,
+    where s.id=$1 and i.instructor_id=$2 ${lock}`,
     [id, user],
   );
   if (!s) return forbidden();
@@ -121,7 +126,10 @@ async function manage(db: PoolClient, id: string, user: string, action: Action) 
       remaining: Math.min(rotation - (time % rotation), s.expires_at - time),
     });
   }
-  if (action === "roster") {
+  if (action === "roster" || action === "review") {
+    // At expiry wait for the last accepted check-in before the panel stops polling.
+    if (!active && action === "roster")
+      await db.query("select id from attendance_sessions where id=$1 for update", [id]);
     const { rows } = await db.query(
       `with people as (
       select student_id, full_name from roster_entries where course_id=$2 and group_id=$3
@@ -129,17 +137,24 @@ async function manage(db: PoolClient, id: string, user: string, action: Action) 
       select e.student_id, null from enrollments e where e.course_id=$2 and e.group_id=$3
       and not exists(select 1 from roster_entries r where r.course_id=$2 and r.group_id=$3 and r.student_id=e.student_id)
     )
-    select coalesce(p.full_name,'Student ' || left(p.student_id::text,8)) as name,
+    select p.student_id,coalesce(p.full_name,'Student ' || left(p.student_id::text,8)) as name,
       r.checked_in_at,r.status from people p left join attendance_records r
       on r.session_id=$1 and r.student_id=p.student_id order by name`,
       [id, s.course_id, s.group_id],
     );
-    return json({ rows, active });
+    const evaluation = enabled ? await evaluateSession(db, id) : null;
+    if (action === "review") return decide(db, id, user, rows, evaluation!.evaluate, body);
+    return json({ active, enabled, context: evaluation?.context,
+      rows: rows.map(({ student_id, ...row }) => ({
+        ...row, review: student_id ? evaluation?.evaluate(student_id) : undefined,
+      })),
+    });
   }
   return json({ ...s, active });
 }
 
 async function checkIn(db: PoolClient, id: string, user: string, body: Body, request: Request) {
+  if (body.attemptId !== undefined && !isId(body.attemptId)) return invalid();
   if (typeof body.code !== "string" || !/^\d{6}$/.test(body.code)) return invalid();
   // A shared lock permits independent students while excluding manual closure.
   const {
@@ -172,8 +187,8 @@ async function checkIn(db: PoolClient, id: string, user: string, body: Body, req
     await db.query(
       `insert into private.attendance_attempts
        (session_id,student_id,received_at,outcome,code_classification,matched_window,browser_pseudonym,
-        network_pseudonym,network_country_pseudonym)
-       select $1,$2,$3,$4,$5,$6,$8::bytea,$9::bytea,$10::bytea
+        network_pseudonym,network_country_pseudonym,submission_id)
+       select $1,$2,$3,$4,$5,$6,$8::bytea,$9::bytea,$10::bytea,$11::uuid
        where $7::timestamptz is null or not exists (
          select 1 from private.attendance_attempts
          where session_id=$1 and student_id=$2 and outcome=$4 and received_at >= $7
@@ -181,7 +196,7 @@ async function checkIn(db: PoolClient, id: string, user: string, body: Body, req
       [id, user, now, outcome, classification, matchedWindow, since,
         outcome === "accepted" && syntheticProfilesEnabled()
           ? browserPseudonym(s.secret, id, profileCookie(request)) : null,
-        evidence?.network ?? null, evidence?.country ?? null],
+        evidence?.network ?? null, evidence?.country ?? null, syntheticProfilesEnabled() && !process.env.VERCEL ? body.attemptId ?? null : null],
     );
   }
 
@@ -240,7 +255,10 @@ export async function studentSessions() {
     const { rows } = await pool.query(
       `select s.id, m.id as meeting, m.starts_at, c.id as course_id, c.name as course, g.name as subgroup,
               s.expires_at, s.closed_at is null and s.expires_at > now() as active,
-              r.status, r.checked_in_at
+              r.status, r.checked_in_at,
+              (select reason from private.attendance_reviews v
+                where v.session_id=s.id and v.student_id=e.student_id and v.outcome='confirm'
+                order by v.id desc limit 1) as reason
        from enrollments e
        join meetings m using (course_id, group_id)
        join courses c on c.id=m.course_id

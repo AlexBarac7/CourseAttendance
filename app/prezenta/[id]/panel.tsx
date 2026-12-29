@@ -2,13 +2,12 @@
 import { use, useEffect, useState } from "react";
 import { QrCode, Square } from "lucide-react";
 import { Button } from "../../components/ui/button";
-import { AttendanceStatus } from "../../components/ui/attendance-status";
-import { Table } from "../../components/ui/table";
+import { ReviewRoster, type Roster } from "./review-details";
+
 import ui from "../../components/ui/ui.module.css";
 import Link from "next/link";
 import styles from "../../attendance/attendance.module.css";
 
-type Row = { name: string; status: "late" | "present" | null; checked_in_at: string | null };
 type Details = { course: string; group: string; starts_at: string; expires_at: string };
 function time(date: string) {
   return new Date(date).toLocaleTimeString("ro-RO", {
@@ -21,7 +20,7 @@ export default function Panel({ params }: PageProps<"/prezenta/[id]">) {
   const { id } = use(params);
   const path = "/api/attendance/" + id;
   const [info, setInfo] = useState<Details>();
-  const [data, setData] = useState<{ rows: Row[]; active: boolean }>();
+  const [data, setData] = useState<Roster>();
   const [error, setError] = useState(false);
   const [closing, setClosing] = useState(false);
   const [closeFailed, setCloseFailed] = useState(false);
@@ -44,6 +43,7 @@ export default function Panel({ params }: PageProps<"/prezenta/[id]">) {
         if (!result.active) return;
       } catch {
         if (signal.aborted) return;
+        setData(undefined);
         setError(true);
       }
       timer = setTimeout(load, 4000);
@@ -96,23 +96,7 @@ export default function Panel({ params }: PageProps<"/prezenta/[id]">) {
           )}
           {closeFailed && <p role="alert">Închiderea a eșuat. Încearcă din nou.</p>}
           <section className={ui.panel}>
-            <h2>
-              {data.rows.filter((r) => r.status).length} / {data.rows.length} prezenți
-            </h2>
-            <p>Din care {data.rows.filter((r) => r.status === "late").length} cu întârziere</p>
-            <Table label="Prezențe" columns={["Student", "Ora", "Stare"]}>
-              {data.rows.map((r, i) => (
-                <tr key={i}>
-                  <td>{r.name}</td>
-                  <td>{r.checked_in_at ? time(r.checked_in_at) : "—"}</td>
-                  <td>
-                    <AttendanceStatus status={r.checked_in_at ? r.status : null}>
-                      {!r.checked_in_at ? "Neînregistrat" : r.status === "late" ? "Întârziat" : "Prezent"}
-                    </AttendanceStatus>
-                  </td>
-                </tr>
-              ))}
-            </Table>
+            <ReviewRoster data={data} path={path} refresh={() => refresh(n => n+1)} />
           </section>
         </>
       ) : (

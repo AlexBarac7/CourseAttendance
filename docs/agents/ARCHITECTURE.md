@@ -45,6 +45,14 @@ The timetable reads limited session metadata through Supabase RLS. The instructo
 panel and separate projection live under `/prezenta`. The student scanner at
 `/scaneaza` decodes QR images locally. See [timing and concurrency](../ATTENDANCE.md).
 
+For synthetic sessions the server groups private attempts before calculating
+[review priority](../../app/attendance/scoring.ts). The assigned instructor
+reads this through the existing roster handler. The [review endpoint](../../app/api/attendance/[id]/review/route.ts)
+checks the assignment and current version under the session lock. An explicit
+confirmation writes the absence and its audit entry in one transaction.
+The student endpoint projects the official reason only. The QR projection
+uses the separate code handler. See [local review](../FRAUD-DETECTION.md#local-review).
+
 ## Interface
 
 The [root layout](../../app/layout.tsx) loads Geist and global tokens. Authenticated workspaces render [AppShell](../../app/components/layout/app-shell.tsx) using the account role for navigation. The projection is a sibling of the instructor panel and has no workspace navigation. The student scan shortcut targets the active session list in the timetable. See [D-014](DECISIONS.md) and the [interface mockups](../design/README.md).

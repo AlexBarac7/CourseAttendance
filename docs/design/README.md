@@ -22,7 +22,9 @@ Use the palette and type scale in [globals.css](../../app/globals.css). Use the 
 
 ## Instructor review roster
 
-Future design for [issue #26](https://github.com/AlexBarac7/CourseAttendance/issues/26). Follow [D-028](../agents/decisions/fraud-review.md#d-028--organize-instructor-review-information-in-progressive-disclosure-levels), [D-029](../agents/decisions/fraud-review.md#d-029--filter-the-instructor-roster-by-attendance-and-review-status) and [D-030](../agents/decisions/fraud-review.md#d-030--present-review-priorities-and-data-availability-with-accessible-semantic-labels).
+The [local review panel](../../app/prezenta/[id]/review-details.tsx) implements the synthetic workflow for [issue #26](https://github.com/AlexBarac7/CourseAttendance/issues/26). Follow [D-028](../agents/decisions/fraud-review.md#d-028--organize-instructor-review-information-in-progressive-disclosure-levels), [D-029](../agents/decisions/fraud-review.md#d-029--filter-the-instructor-roster-by-attendance-and-review-status) and [D-030](../agents/decisions/fraud-review.md#d-030--present-review-priorities-and-data-availability-with-accessible-semantic-labels).
+
+Keep primary decision buttons white on indigo, including on hover. Scope the indigo text style to the expansion controls.
 
 Keep the selected filter indigo and the row background neutral. Place the count inside each filter label. In the collapsed row, group the score with its priority and keep the expansion control visible. Put the optional technical disclosure inside the expanded content, after the plain-language [observations](../FRAUD-DETECTION.md#instructor-message-templates). Present contextual observations in a separate session area.
 

@@ -3,6 +3,28 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-29 · Late enrollment and historical attendance
+
+The owner asked Codex to check whether keeping earlier meetings unresolved conflicts with P42. Codex checked the brief, requirements and instructor interview and recorded D-070. The synthetic review showed that the current roster displays a later addition as absent for a closed session without a saved absence. The approved rule separates these cases from absences while preserving the course requirement. Q-003 tracks final eligibility when cases remain unresolved. This update covers documentation only.
+
+## 2026-12-29 · Review button contrast
+
+The owner verified that the closed synthetic session updated as expected and reported poor contrast on “Salvează decizia”. Codex reproduced the indigo text in Chromium and limited the roster text color to the expansion controls. The mobile browser test now verifies white text before and during hover. The isolated build, 112 unit tests, targeted mobile test, lint and ledger check passed. The new session walkthrough remains unverified.
+
+## 2026-12-29 · Advisory scoring and instructor review
+
+Tool used: Codex, GitHub, Git and local project checks. Codex drafted this entry at my request.
+
+What I asked for (briefly): Reconcile issues #17 through #29 with approved decisions, plan the full scoring flow and implement it after approval. Keep location work limited to point definitions.
+
+What I received: Codex separated approved rules from delivery evidence in GitHub and recorded my confirmation of D-030, D-033, D-034 and D-042. I approved recomputing the final result on the first read after expiry.
+
+Implementation: Codex added submission IDs, deterministic scoring, a private decision history and instructor filters, explanations and decisions. The student sees the official reason for an absence. An evidence change invalidates a stale review. The [review guide](docs/FRAUD-DETECTION.md#local-review) explains the synthetic scope. Location has weights only. No radius calculation, location permission request or device classification was added.
+
+Verification: Initial scoring tests failed before implementation. Chromium also needed temporary Linux libraries. The final local run passed 112 unit tests and 75 integration, browser and load tests, plus lint, TypeScript, build and ledger checks. The [load results](docs/ATTENDANCE.md#synthetic-scoring-load) show one saved record for 200 retries and 200 records for 200 distinct accounts, without errors. Existing test assertions were preserved.
+
+What remains: Real collection and false positive measurements depend on Q-004. No pilot, deployment or hosted checks took place in this pass.
+
 ## 2026-12-28 · Offline attendance, fraud review and student absence excuses
 
 Tool used: Codex, Git, the project ledger checker and browser and Supabase documentation. Codex drafted this entry at my request.

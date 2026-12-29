@@ -32,8 +32,9 @@ The [private attempt journal](docs/FRAUD-DETECTION.md#attempt-journal) records
 outcomes without storing submitted codes or session secrets. The server
 rejects a code matching only the window two rotations back and records it
 separately from other invalid codes. The [code age explanation](docs/FRAUD-DETECTION.md#code-age-explanation)
-covers possible causes and limits. Scoring and the instructor review screen
-are still pending. Use synthetic data until pilot permissions are confirmed.
+covers possible causes and limits. The [synthetic review workflow](docs/FRAUD-DETECTION.md#local-review)
+shows priority, contributions, history and instructor decisions on the local roster.
+Pilot permissions remain open. Location has point definitions only.
 
 ## Hosted demo and deployment
 
@@ -165,6 +166,10 @@ The test runner reads the local Supabase configuration and starts temporary
 Next.js servers on ports 3100 and 3101. It creates and removes its own
 synthetic Auth users and course data. On Linux, if Chromium reports missing
 system libraries, use `npx playwright install --with-deps chromium`.
+
+Use `RUN_SCORING_LOAD=1 node scripts/test-local.mjs` to include two local
+scoring workloads with 200 submissions each. This creates temporary synthetic
+accounts in the CLI stack. The projection and student views exclude review data.
 
 The default integration run includes the attempt journal and skips the k6
 load test. With k6 on your PATH, include the 200 requests in 10 seconds

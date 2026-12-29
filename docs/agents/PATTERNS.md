@@ -13,6 +13,7 @@
 - PATTERN-005 · Coordinate concurrent attendance writes and closure · approved
 - PATTERN-006 · Keep navigation separate from access enforcement · approved
 - PATTERN-007 · Serialize production migrations and deployment · approved
+- PATTERN-008 · Check the evidence version before saving a review · candidate
 
 ## PATTERN-001 · Verify database health with a bounded query
 - **Status:** approved
@@ -69,3 +70,10 @@
 - **How:** Wait for CI, serialize production jobs, check the current branch revision, apply pending migrations, deploy that checkout and test public endpoints.
 - **Why:** An older retry could replace a newer release or publish code before its schema is ready.
 - **Example:** [Production job](../../.github/workflows/ci.yml) and [public checks](../../tests/demo.spec.ts).
+
+## PATTERN-008 · Check the evidence version before saving a review
+- **Status:** candidate
+- **When:** A decision may race with new evidence or a second instructor decision.
+- **How:** Return an opaque version derived from the session, subject, observations and history. Recompute it under the session lock after verifying assignment. Reject stale submissions and refresh the view.
+- **Why:** An instructor should decide on the evidence they saw. A delayed request must not overwrite a later decision.
+- **Example:** [Review handler](../../app/attendance/review.ts) and [concurrent dismissal test](../../tests/attendance.spec.ts).
