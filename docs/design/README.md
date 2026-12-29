@@ -20,9 +20,19 @@ The shared [footer](../../app/components/layout/footer.tsx) follows page content
 
 Use the palette and type scale in [globals.css](../../app/globals.css). Use the light indigo surface for selection and the darker indigo for actions. Labels and icons distinguish states without relying on color. On small screens the instructor menu becomes a modal drawer. The student scan shortcut targets the active sessions section so the student chooses the correct meeting.
 
+## Manual attendance
+
+Each roster row can expand even when scoring is disabled. Put **Modifică prezența**
+and its history outside the signal review form. Show the official reason selector
+and internal notes separately. Require a note for **Alt motiv**. On a closed
+session, show **Neînregistrați** only for unresolved later additions and explain
+why their status is pending. See [D-070](../agents/DECISIONS.md#d-070--keep-earlier-sessions-unresolved-for-students-added-after-closure).
+
 ## Instructor review roster
 
-Future design for [issue #26](https://github.com/AlexBarac7/CourseAttendance/issues/26). Follow [D-028](../agents/decisions/fraud-review.md#d-028--organize-instructor-review-information-in-progressive-disclosure-levels), [D-029](../agents/decisions/fraud-review.md#d-029--filter-the-instructor-roster-by-attendance-and-review-status) and [D-030](../agents/decisions/fraud-review.md#d-030--present-review-priorities-and-data-availability-with-accessible-semantic-labels).
+The [local review panel](../../app/prezenta/[id]/review-details.tsx) implements the synthetic workflow for [issue #26](https://github.com/AlexBarac7/CourseAttendance/issues/26). Follow [D-028](../agents/decisions/fraud-review.md#d-028--organize-instructor-review-information-in-progressive-disclosure-levels), [D-029](../agents/decisions/fraud-review.md#d-029--filter-the-instructor-roster-by-attendance-and-review-status) and [D-030](../agents/decisions/fraud-review.md#d-030--present-review-priorities-and-data-availability-with-accessible-semantic-labels).
+
+Keep primary decision buttons white on indigo, including on hover. Scope the indigo text style to the expansion controls.
 
 Keep the selected filter indigo and the row background neutral. Place the count inside each filter label. In the collapsed row, group the score with its priority and keep the expansion control visible. Put the optional technical disclosure inside the expanded content, after the plain-language [observations](../FRAUD-DETECTION.md#instructor-message-templates). Present contextual observations in a separate session area.
 
@@ -42,6 +52,7 @@ Gray communicates availability separately from the four priority levels. Use dis
 |---|---|
 | Complete checks, no signals | Nu au fost detectate semnale de suspiciune. |
 | Limited checks, no signals in available data | Nu au fost detectate semnale în datele disponibile. |
+| Waiting for synchronized evidence | În așteptarea sincronizării · Scor provizoriu |
 | Checks disabled | Verificările antifraudă nu sunt active pentru această sesiune. |
 
 [D-033](../agents/decisions/fraud-review.md#d-033--classify-review-availability-by-essential-checks) defines the evaluation states. [D-035](../agents/decisions/fraud-review.md#d-035--hide-review-controls-when-no-checks-are-authorized) defines the roster layout when no checks are authorized.

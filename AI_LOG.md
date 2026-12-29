@@ -3,6 +3,48 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-29 · Provisional scores and synthetic location evidence for #25
+
+Codex drafted this entry at my request using Git, local Supabase, Vitest and Playwright.
+
+I chose option A for both remaining scoring questions. The instructor sees a provisional score while checks await synchronization. A private test fixture supplies a single predefined location class per student and session. The breakdown explains its contribution, including zero, and excludes dismissed evidence on replay. Device location collection, radius calculations and offline synchronization remain outside this change.
+
+Seven new unit cases initially failed because the location contribution was missing from the breakdown and replay could restore dismissed points. The browser test initially found no synchronization state. After implementation, 121 unit tests and 83 local integration, browser and load tests passed. Both 200-request workloads completed without errors. After correcting optional location availability under D-033, Codex reran all unit tests and six review scenarios on the final build. An unavailable location left essential checks complete. A closed session refreshed from 10 to 60 points, rejected a stale decision and preserved attendance. Lint, TypeScript, build and ledger checks passed. These checks used synthetic data only.
+
+## 2026-12-29 · Membership dates and manual attendance
+
+Tool used: Codex, Git, local Supabase, Vitest and Playwright. Codex drafted this entry at my request.
+
+What I asked for (briefly): Save the scoring changes before implementing the approved late enrollment and manual correction plan. I chose option A to preserve historical attendance when enrollment time is unknown.
+
+What I received: Codex saved the previous work in local commit `8022de0`, recorded D-071 and added the [correction workflow](docs/ATTENDANCE.md#manual-corrections). The local migration preserved legacy enrollment dates as unknown. One verified demo session was marked as preceding membership without changing its saved attendance. Unresolved rows remain separate from absences. Manual changes keep the original check-in time and a private history.
+
+Verification: The first complete run exposed two missing redirects because the isolated build omitted `proxy.ts`, and an expiry regression that hid a recorded student's review. Codex included the proxy and restricted the exclusion to unresolved entries. All 114 unit tests and 82 local browser, integration and load tests passed on rerun. No existing assertion changed. The build, lint, TypeScript and ledger checks passed. The two load cases each completed 200 requests without errors. The review applies to local synthetic data only.
+
+Manual verification: I completed the correction flow in the local demo and confirmed the update. Codex checked the saved attendance and audit entry in a read-only transaction. Both showed the change from unregistered to late, with a recorded reason, timestamp and assigned instructor. The scan time remained empty.
+
+## 2026-12-29 · Late enrollment and historical attendance
+
+The owner asked Codex to check whether keeping earlier meetings unresolved conflicts with P42. Codex checked the brief, requirements and instructor interview and recorded D-070. The synthetic review showed that the current roster displays a later addition as absent for a closed session without a saved absence. The approved rule separates these cases from absences while preserving the course requirement. Q-003 tracks final eligibility when cases remain unresolved. This update covers documentation only.
+
+## 2026-12-29 · Review button contrast
+
+The owner verified that the closed synthetic session updated as expected and reported poor contrast on “Salvează decizia”. Codex reproduced the indigo text in Chromium and limited the roster text color to the expansion controls. The mobile browser test now verifies white text before and during hover. The isolated build, 112 unit tests, targeted mobile test, lint and ledger check passed. The new session walkthrough remains unverified.
+
+## 2026-12-29 · Advisory scoring and instructor review
+
+Tool used: Codex, GitHub, Git and local project checks. Codex drafted this entry at my request.
+
+What I asked for (briefly): Reconcile issues #17 through #29 with approved decisions, plan the full scoring flow and implement it after approval. Keep location work limited to point definitions.
+
+What I received: Codex separated approved rules from delivery evidence in GitHub and recorded my confirmation of D-030, D-033, D-034 and D-042. I approved recomputing the final result on the first read after expiry.
+
+Implementation: Codex added submission IDs, deterministic scoring, a private decision history and instructor filters, explanations and decisions. The student sees the official reason for an absence. An evidence change invalidates a stale review. The [review guide](docs/FRAUD-DETECTION.md#local-review) explains the synthetic scope. Location has weights only. No radius calculation, location permission request or device classification was added.
+
+Verification: Initial scoring tests failed before implementation. Chromium also needed temporary Linux libraries. The final local run passed 112 unit tests and 75 integration, browser and load tests, plus lint, TypeScript, build and ledger checks. The [load results](docs/ATTENDANCE.md#synthetic-scoring-load) show one saved record for 200 retries and 200 records for 200 distinct accounts, without errors. Existing test assertions were preserved.
+
+What remains: Real collection and false positive measurements depend on Q-004. No pilot, deployment or hosted checks took place in this pass.
+
 ## 2026-12-28 · Offline attendance, fraud review and student absence excuses
 
 Tool used: Codex, Git, the project ledger checker and browser and Supabase documentation. Codex drafted this entry at my request.

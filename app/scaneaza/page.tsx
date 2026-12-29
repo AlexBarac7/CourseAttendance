@@ -85,7 +85,7 @@ function Scanner() {
       const response = await fetch("/api/attendance/" + session.toLowerCase() + "/check-in", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ code, attemptId: crypto.randomUUID?.() }),
       });
       if (!response.ok) {
         const errors: Record<number, string> = {
@@ -99,6 +99,16 @@ function Scanner() {
         return;
       }
       const result = await response.json();
+      if (result.status === "absent") {
+        setMessage("Absență înregistrată. Consultă istoricul prezențelor.");
+        setDone(true);
+        return;
+      }
+      if (!result.checked_in_at) {
+        setMessage("Prezență înregistrată manual.");
+        setDone(true);
+        return;
+      }
       const time = new Date(result.checked_in_at).toLocaleTimeString("ro-RO", {
         timeZone: "Europe/Bucharest",
       });

@@ -32,8 +32,13 @@ The [private attempt journal](docs/FRAUD-DETECTION.md#attempt-journal) records
 outcomes without storing submitted codes or session secrets. The server
 rejects a code matching only the window two rotations back and records it
 separately from other invalid codes. The [code age explanation](docs/FRAUD-DETECTION.md#code-age-explanation)
-covers possible causes and limits. Scoring and the instructor review screen
-are still pending. Use synthetic data until pilot permissions are confirmed.
+covers possible causes and limits. The [synthetic review workflow](docs/FRAUD-DETECTION.md#local-review)
+shows priority, contributions, history and instructor decisions on the local roster.
+Pilot permissions remain open. Local fixtures exercise provisional scores and predefined location classes. The app does not collect device location.
+
+Assigned instructors can [correct attendance](docs/ATTENDANCE.md#manual-corrections)
+with a reason even when fraud checks are disabled. Students added after a session
+closed remain unregistered for that session until an instructor resolves it.
 
 ## Hosted demo and deployment
 
@@ -166,6 +171,10 @@ Next.js servers on ports 3100 and 3101. It creates and removes its own
 synthetic Auth users and course data. On Linux, if Chromium reports missing
 system libraries, use `npx playwright install --with-deps chromium`.
 
+Use `RUN_SCORING_LOAD=1 node scripts/test-local.mjs` to include two local
+scoring workloads with 200 submissions each. This creates temporary synthetic
+accounts in the CLI stack. The projection and student views exclude review data.
+
 The default integration run includes the attempt journal and skips the k6
 load test. With k6 on your PATH, include the 200 requests in 10 seconds
 scenario by running `RUN_ATTENDANCE_LOAD=1 node scripts/test-local.mjs`.
@@ -176,7 +185,7 @@ scenario by running `RUN_ATTENDANCE_LOAD=1 node scripts/test-local.mjs`.
   three real meetings with at least 20 students. Pilot permissions are pending.
 - Add university sign-in, PWA installation and offline session synchronization.
 - Support absence documents, approval by authorized staff and exam eligibility.
-- Add manual corrections with reasons and history, instructor reports and
+- Add instructor reports and
   semester Excel export. The instructor still needs to accept the export format.
 
 ## Project references

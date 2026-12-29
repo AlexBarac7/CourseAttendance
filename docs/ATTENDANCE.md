@@ -20,11 +20,45 @@ Use the demo instructor in one and the linked demo student in the other.
 4. After check-in, the timetable shows **Prezent** or **Prezent cu întârziere** and the
    recorded time. After closure, select the course and group to see the result under the
    meeting. Repeating a submission returns **Prezență deja înregistrată**.
-   The instructor panel refreshes every four seconds while active. Students without linked
-   accounts remain on the roster. A missing check-in is shown as unregistered.
+   The instructor panel refreshes every four seconds while active and while synthetic checks await synchronization after closure. Students without linked
+   accounts remain on the roster. At closure the roster distinguishes absences from [late enrollment](#manual-corrections).
    The count includes late students. Times use Europe/Bucharest.
 5. Select **Închide sesiunea** or let the deadline pass. Reopen the meeting in the timetable
    to consult the results. A new session after closure has its own secret and records.
+
+## Manual corrections
+
+1. As an assigned instructor, open a live session or its results. Expand the
+   student's row and choose **Modifică prezența**. This works independently
+   of scoring and before an imported student has a linked account.
+2. Select a different status and a reason. **Alt motiv** requires an explanation.
+   The reason category is visible to the student. The notes stay internal.
+3. Save and inspect **Istoricul modificărilor**. Each correction keeps the
+   previous and new state, instructor, student or pending roster identity, time,
+   reason and notes. The session identifies the meeting and course. A stale
+   submission returns HTTP 409. Refresh before deciding again.
+
+An instructor may change an absence to present or late and vice versa.
+A manual change keeps the original scan time if present. It creates no scan,
+attempt, or fraud signal and keeps earlier review decisions. The student sees
+the official changes and their reasons in the timetable history.
+
+### Membership at closure
+
+A linked student who joins during an active session can check in immediately.
+At manual closure or expiry, a missing check-in for an existing group member
+counts as absent. A later addition appears under **Neînregistrați** until
+resolved and contributes neither an absence nor a score. The heading excludes
+unresolved earlier memberships from its denominator. Reimporting the same
+roster and linking an account preserve the earliest membership date and
+pending corrections. The first import establishes membership even when the
+account is linked later.
+
+Under [D-071](agents/DECISIONS.md#d-071--preserve-historical-attendance-when-enrollment-time-is-unknown),
+legacy memberships without a timestamp keep their historical coverage.
+An independently verified exception can identify an earlier session without
+inventing an enrollment timestamp. The local demo has one such exception.
+Offline synchronization, semester eligibility and the Excel export are separate work.
 
 ## Student attendance history
 
@@ -34,13 +68,15 @@ time, group, attendance status and check-in time, newest meeting first. A late
 arrival counts as one presence. If several sessions recorded attendance for the
 same meeting, the history shows the first successful check-in and counts the
 meeting once. The list uses the same student data and refresh cycle as active
-sessions. It does not infer absences or exam eligibility.
+sessions. An absence explicitly recorded through [instructor review](FRAUD-DETECTION.md#local-review)
+shows the official reason and does not increase the attendance count. The
+history does not infer absences or exam eligibility.
 
 ## Integrity and timing
 
 The [server](../app/attendance/server.ts) verifies the authenticated identity. The instructor
 must be assigned to the course, and a student must have an enrollment for the meeting's group.
-The API accepts the student's code only. It derives identity, scheduled start and receipt
+The API accepts a code and an optional submission UUID for retry identification. It derives identity, scheduled start and receipt
 time independently of device input. A check-in at exactly ten minutes after the scheduled
 start is on time. Later valid check-ins count as present with a late marker.
 
@@ -69,7 +105,7 @@ access without a scheduled job. The next opening records the expired session's c
 The online implementation allows five well formed attempts per student and session in
 a minute starting with the first attempt. Further attempts return HTTP 429 until reset.
 A successful check-in clears the counter. This operational guard stores a count and
-window start, separate from any future fraud review. Failed counters and session secrets
+window start, separate from scoring. Failed counters and session secrets
 currently remain until their session is deleted. Review retention before a real pilot.
 
 ## Local verification
@@ -132,3 +168,21 @@ request returned 201, 199 returned 200 and none failed. Mean latency was
 12.87 ms, median 12.47 ms, p95 16.68 ms and maximum 23.71 ms.
 The integration test verified exactly one persisted record. The complete run
 passed all 38 Playwright cases including the load case. These figures describe local retries only.
+
+## Synthetic scoring load
+
+On 29 December 2026 the local working tree on `feature/attendance-scoring`
+based on `559052c` ran `RUN_SCORING_LOAD=1 node scripts/test-local.mjs`.
+The [Playwright workload](../tests/attendance.spec.ts) submitted one request
+every 50 ms for 10 seconds per session against the production build and local
+Supabase. It read the instructor roster at 1, 5 and 9 seconds and verified
+the final roster against PostgreSQL. Account provisioning precedes timing.
+
+| Workload | HTTP 201 | HTTP 200 | Failures | Saved records | Check-in p95 | Maximum | Elapsed |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| One submission repeated 200 times | 1 | 199 | 0 | 1 | 23.8 ms | 36.1 ms | 9.971 s |
+| 200 distinct enrolled accounts | 200 | 0 | 0 | 200 | 28.7 ms | 47.1 ms | 9.973 s |
+
+These are loopback measurements with synthetic accounts. They do not measure
+classroom connectivity, hosted latency or signal accuracy. The separate k6
+workload was not run in this pass.

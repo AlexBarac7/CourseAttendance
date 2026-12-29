@@ -126,6 +126,7 @@
 ## D-030 · Present review priorities and data availability with accessible semantic labels
 - **Status:** approved
 - **Date:** 2026-12-28
+- **Confirmed:** 2026-12-29
 - **Rule:** Label the advisory score “Prioritate de verificare”. It conveys review priority and has no statistical probability interpretation. Apply the [four named priorities and neutral availability treatment](../../design/README.md#instructor-review-roster) within D-014. Use compact text labels and distinguish the three evidence states specified there. Keep session context separate from individual scores under D-019 and D-021.
 - **Scope:** Preserve the zero contribution of missing optional data under D-015 and the indistinguishable unavailable outcomes under D-050. See D-036 for priority bands and D-033 for availability criteria.
 - **Why:** Instructors need to tell what the application could evaluate before interpreting a score.
@@ -133,9 +134,8 @@
 - **Source:** user · confidence high
 
 ## D-031 · Change the absence filter when attendance closes
-- **Status:** approved
+- **Status:** superseded-by D-070
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
 - **Rule:** While check-in is open, label the third filter in D-029 “Neînregistrați” and count roster students who have yet to check in or be marked present. When the instructor closes the session or it expires, change that filter to “Absenți” and mark the remaining unregistered students absent. Keep attempts awaiting validation under D-023 separate from both counts. Closing the session alone cannot turn those attempts into absences.
 - **Why:** The instructor can see who still needs to check in and then see the resulting absences in the same place.
 - **Evidence:** Project owner approval of option A for the active-session filter in Q-008 on 2026-12-28.
@@ -154,6 +154,7 @@
 ## D-033 · Classify review availability by essential checks
 - **Status:** approved
 - **Date:** 2026-12-28
+- **Confirmed:** 2026-12-29
 - **Rule:** When review is enabled, classify the evaluation as complete if all essential checks ran and limited if any essential check could not run. An unavailable session browser identifier or a technical failure preventing an essential check makes the evaluation limited. Optional location does not affect completeness, whether declined, unavailable or imprecise. Keep disabled checks distinct from limited checks under D-030.
 - **Privacy:** Do not reveal why location is unavailable. Missing information adds no points and limited availability alone does not raise review priority.
 - **Why:** The instructor can recognize gaps in essential checks without treating a student's privacy choice as a warning.
@@ -163,6 +164,7 @@
 ## D-034 · Start authorized review checks automatically for every session
 - **Status:** approved
 - **Date:** 2026-12-28
+- **Confirmed:** 2026-12-29
 - **Rule:** Automatically start authorized fraud checks for every attendance session. Instructors cannot disable them. Defer checks that require synchronization until the necessary session data is available. Preserve per-session location consent under D-050 and the availability distinctions in D-033.
 - **Scope:** Automatic activation grants no permission to collect pilot data. Only mechanisms authorized for the current context may run under Q-004.
 - **Why:** Instructors can start attendance without configuring review checks or managing data permissions.
@@ -235,6 +237,7 @@
 ## D-042 · Report geographic divergence as session context only
 - **Status:** approved
 - **Date:** 2026-12-28
+- **Confirmed:** 2026-12-29
 - **Rule:** When a reliable, approved comparison establishes that devices using the same code in a session were far apart, inform the assigned instructor at session level. Assign zero individual points for this observation. A qualifying outside-campus classification under D-050 still contributes 50 points without any geographic divergence bonus.
 - **Scope:** Keep this observation inactive until the comparison method and permissions are resolved under Q-004. D-050 still applies. Campus classifications and network differences alone cannot establish distance.
 - **Why:** Distance between devices cannot identify who attended class. Scoring the same underlying location evidence twice would inflate the review priority.

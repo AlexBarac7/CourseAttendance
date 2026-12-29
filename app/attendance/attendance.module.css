@@ -26,3 +26,31 @@
   .actions { display: grid; width: 100%; }
   .actions label { justify-content: space-between; }
 }
+
+.filters { display: flex; flex-wrap: wrap; gap: 6px; }
+.filters button { border-radius: var(--radius); min-height: 44px; padding: 8px 12px; font-size: .9rem; }
+.filters button[aria-pressed=true] { background: var(--accent-background); color: var(--primary-hover); font-weight: 600; }
+.roster { overflow-wrap: anywhere; }
+.roster td button[aria-expanded] { min-height: 44px; text-align: left; color: var(--primary-hover); }
+.roster small { display: block; color: #475569; }
+.priority { border: 1px solid; padding: 4px 8px; border-radius: var(--radius); font-size: .85rem; display: inline-block; }
+.priority[data-band="0"] { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+.priority[data-band="1"] { background: #fffbeb; color: #a16207; border-color: #fde68a; }
+.priority[data-band="2"] { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+.priority[data-band="3"] { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+.review, .review form { display: grid; gap: 12px; grid-template-columns: minmax(0,1fr); }
+.review { text-align: left; font-weight: 400; background: var(--background); padding: 16px; border-radius: var(--radius); }
+.review summary { cursor: pointer; color: var(--primary-hover); font-weight: 600; }
+.review fieldset { min-width: 0; border: var(--hairline); }
+.review fieldset label { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.review input[type=checkbox] { width: 18px; min-height: 18px; accent-color: var(--primary); }
+@media (max-width: 760px) {
+  .roster table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  .roster table tr { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; border-top: var(--hairline); }
+  .roster table tr td, .roster table tr td:last-child { padding: 6px 0; width: auto; border: 0; }
+  .roster table td:nth-child(2) { text-align: right; }
+  .roster td[colspan] { grid-column: 1 / -1; }
+}
+.review + .review { margin-top: 12px; }
+.review details form { margin-top: 12px; }
+.review p { overflow-wrap: anywhere; }

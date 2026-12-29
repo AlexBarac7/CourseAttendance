@@ -7,7 +7,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-**69 decisions** · 66 approved · 0 proposed · 3 superseded
+**71 decisions** · 67 approved · 0 proposed · 4 superseded
 
 - [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
 - [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
@@ -39,7 +39,7 @@
 - [D-028 · Organize instructor review information in progressive disclosure levels](decisions/fraud-review.md#d-028--organize-instructor-review-information-in-progressive-disclosure-levels)
 - [D-029 · Filter the instructor roster by attendance and review status](decisions/fraud-review.md#d-029--filter-the-instructor-roster-by-attendance-and-review-status)
 - [D-030 · Present review priorities and data availability with accessible semantic labels](decisions/fraud-review.md#d-030--present-review-priorities-and-data-availability-with-accessible-semantic-labels)
-- [D-031 · Change the absence filter when attendance closes](decisions/fraud-review.md#d-031--change-the-absence-filter-when-attendance-closes)
+- [D-031 · Change the absence filter when attendance closes](decisions/fraud-review.md#d-031--change-the-absence-filter-when-attendance-closes) · _superseded-by D-070_
 - [D-032 · Filter unresolved reviews by priority and instructor outcome](decisions/fraud-review.md#d-032--filter-unresolved-reviews-by-priority-and-instructor-outcome)
 - [D-033 · Classify review availability by essential checks](decisions/fraud-review.md#d-033--classify-review-availability-by-essential-checks)
 - [D-034 · Start authorized review checks automatically for every session](decisions/fraud-review.md#d-034--start-authorized-review-checks-automatically-for-every-session)
@@ -78,6 +78,8 @@
 - [D-067 · Count excused absences and makeup labs at Rețele locale](#d-067--count-excused-absences-and-makeup-labs-at-rețele-locale)
 - [D-068 · Reserve excuse decisions for the lab instructor at Rețele locale](#d-068--reserve-excuse-decisions-for-the-lab-instructor-at-rețele-locale)
 - [D-069 · Use one semester attendance workbook for both recipients](#d-069--use-one-semester-attendance-workbook-for-both-recipients)
+- [D-070 · Keep earlier sessions unresolved for students added after closure](#d-070--keep-earlier-sessions-unresolved-for-students-added-after-closure)
+- [D-071 · Preserve historical attendance when enrollment time is unknown](#d-071--preserve-historical-attendance-when-enrollment-time-is-unknown)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
@@ -364,6 +366,27 @@
 - **Rule:** At Rețele locale, use the same final Excel attendance workbook for the course instructor under D-007 and the secretariat under D-068. Adapt the shared workbook to requirements confirmed during the semester.
 - **Why:** A single report keeps the results consistent while the instructor clarifies the end-of-semester process.
 - **Evidence:** Project owner approval on 2026-12-29. See Q-003 for the official template and delivery process.
+- **Source:** user · confidence high
+
+## D-070 · Keep earlier sessions unresolved for students added after closure
+- **Status:** approved
+- **Date:** 2026-12-29
+- **Confirmed:** 2026-12-29
+- **Rule:** Show students on all group session rosters. Use the effective date and time they joined the group, including through roster import. Linking an account later or repeating an unchanged import preserves that membership date under D-010 and D-011. If membership began after manual closure or expiry, show “Neînregistrat” and explain that the student joined after the session closed. Only an assigned instructor may resolve this status as present, late or absent with a reason and audit history under D-022 and D-024.
+- **Open sessions:** Students who join while attendance is open can check in with a linked account under D-013, as in future sessions. Count those still awaiting check-in under “Neînregistrați”. At closure or expiry, count students already on the roster without a check-in or manual presence as absent. Keep attempts awaiting offline validation under D-023 separate from both counts.
+- **Closed sessions:** Keep “Absenți” and add “Neînregistrați” with its own count only while earlier sessions have unresolved late additions on that roster. Preserve the other filters under D-029, D-032 and D-035.
+- **Reporting:** Show unresolved earlier entries as “Neînregistrat” in Excel. Temporarily exclude them from absence counts, both sides of the attendance percentage, warnings, eligibility calculations and fraud scoring. Apply the instructor's recorded outcome once resolved. This does not lower the official attendance requirement under D-005 or grant exam eligibility by itself.
+- **Why:** Adding a student to a group must not create retroactive absences or award attendance automatically.
+- **Evidence:** Owner approval on 2026-12-29 after reviewing a synthetic session closed before a student joined. See [F-01, F-03 through F-07 and H-03](../REQUIREMENTS.md) and [Q-003](OPEN-QUESTIONS.md#q-003--which-attendance-rules-approvals-and-export-format-apply-to-the-real-course).
+- **Source:** user · confidence high
+
+## D-071 · Preserve historical attendance when enrollment time is unknown
+- **Status:** approved
+- **Date:** 2026-12-29
+- **Confirmed:** 2026-12-29
+- **Rule:** Treat existing group memberships with no recorded start as valid for earlier sessions. Preserve existing outcomes. Record exceptions only where evidence establishes that a student joined after a session closed. Apply D-070 to new memberships.
+- **Why:** The original enrollment and import tables did not record membership time. Using migration time would change past attendance.
+- **Evidence:** Project owner approved option A after the synthetic demo exposed a retroactive absence. See D-070.
 - **Source:** user · confidence high
 
 ## Finding and updating decisions

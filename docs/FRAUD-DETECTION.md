@@ -17,8 +17,68 @@ for synthetic development until the pilot permissions are confirmed.
 The local synthetic suite exercises [browser pseudonyms](#browser-pseudonyms).
 The [network evidence](#network-evidence) path accepts synthetic inputs only.
 The [network divergence evaluator](#network-divergence) runs on synthetic
-journal snapshots. Device location checks, scoring and automatic deletion remain
-planned work.
+journal snapshots. Device location checks and automatic deletion remain pending.
+
+## Local review
+
+For the synthetic walkthrough use the local Supabase CLI stack and set
+`SYNTHETIC_ATTENDANCE_PROFILES=1` on the local Next.js server. The Playwright
+server already does this. The feature requires a loopback Supabase URL and
+stays disabled on Vercel. When inactive, the roster hides review controls.
+
+The [review evaluator](../app/attendance/review.ts) groups the private journal
+by account within one session. The [score](../app/attendance/scoring.ts) counts
+one shared profile (40), one qualifying rapid match (20), one stale code (10)
+and one cluster of at least three distinct invalid submissions in a sliding
+60 seconds (15). A subsequent successful check-in preserves the observations.
+Network divergence is session context only. Each read recalculates both sides
+of a match. The panel polls every four seconds while active and recomputes
+on closure or expiry. While any check awaits synchronization, polling continues
+after closure. The instructor sees **În așteptarea sincronizării** and a
+provisional score from available evidence. Waiting adds no points. This state
+is independent of limited checks and instructor deferral. Updated evidence
+invalidates stale decisions. Reopening the panel recomputes from the journal.
+
+The [private fixture table](../supabase/migrations/20261229140000_synthetic_review_inputs.sql)
+accepts one row per session and student in local tests. The test updates
+`awaiting_sync` and evidence together to simulate synchronization. There is
+no client write route. Offline session synchronization remains pending under F-07.
+
+Priority bands are 0–19, 20–49, 50–74 and 75–100. The total is capped at 100.
+Browser and code observations contribute up to 85. A single predefined
+synthetic D-050 classification can bring the uncapped sum to 135.
+
+| Supplied class | Points | Explanation |
+|---|---:|---|
+| `unavailable`, `inside`, `uncertainNear` | 0 | Unavailable, inside the lab area or uncertain at or below 100 m |
+| `uncertainFar` | 20 | Uncertain estimate beyond 100 m |
+| `campusFar` | 20 | On campus beyond the lab radius |
+| `outside` | 50 | Conclusively outside campus |
+
+An omitted class contributes nothing. Optional location never changes check
+completeness. The application does not request location permission, collect
+coordinates, calculate distances or radii, classify readings or compare devices geographically.
+
+Only an assigned instructor may expand the [roster](../app/prezenta/[id]/review-details.tsx).
+Use **De verificat** for unresolved scores of 20 or more. Low scores remain
+available under **Toți**. A missing browser profile or insufficient submission
+identity limits the evaluation without adding points. The attempt timeline
+shows server times and outcomes. Session context has no individual attribution.
+
+Submitting a decision locks the session and checks the current assignment and
+evidence version. A stale decision returns 409. The private history keeps the
+instructor, timestamp, outcome, snapshot, previous and resulting status, reason,
+internal note and selected false positives. A deferral leaves the case open.
+A dismissal keeps attendance unchanged. Only a new individual signal can reopen
+a dismissed case. Its priority excludes all previously dismissed signals.
+An explicit confirmation records absence and preserves any original check-in
+time. The student sees the official reason. Internal notes, observations,
+scores and false positive labels stay private.
+
+The [unit suite](../tests/attendance-scoring.test.ts) tests the D-046 formula
+with synthetic cases. Dismissals alone cannot establish the denominator.
+The optional technical detail shows “Date indisponibile” until verified cases are available. No pilot rates have been measured. Q-004 still governs pilot eligibility,
+permissions and retention. Do not use real records or notes.
 
 ## Attempt journal
 
@@ -46,7 +106,11 @@ The database checks the combinations above. The journal stores neither codes nor
 
 ### Recording and limits
 
-[D-047](agents/decisions/fraud-review.md#d-047--identify-each-student-submission-across-automatic-retries) specifies planned retry handling. The current journal lacks a per-submission identifier. Verify that one invalid submission delivered three times counts once, while three deliberate invalid submissions within 60 seconds trigger D-040 even when the student entered the same code.
+[D-047](agents/decisions/fraud-review.md#d-047--identify-each-student-submission-across-automatic-retries) uses a fresh UUID per scanner action in secure browser contexts. The server persists this field only for local synthetic review. Replaying a request body keeps the same
+`attemptId`. Each evaluated request still consumes rate limit capacity. When
+scoring invalid attempts, the earliest occurrence of each submission counts
+once per student and session. Legacy requests without IDs still work. Unidentified
+attempts cannot establish distinct submissions and add no repeated-failure points.
 
 The handler records well-formed six-digit submissions only after verifying the
 student account and enrollment in the session's group. Malformed input,
@@ -248,7 +312,7 @@ The result contains at most one `network_divergence` observation per group.
 It reports the number of distinct eligible accounts and IP countries in the
 whole group, plus an explanation and limitations in Romanian. It omits account
 identifiers, country codes and network digests. It never writes attendance or
-assigns points. Instructor display remains in #26.
+assigns points. The roster displays session context separately.
 
 For example, 19 connections in one country and one through a foreign VPN
 exit can generate a single observation if the prefixes also differ. No account
@@ -290,8 +354,7 @@ from the network and database locks. They cannot establish how quickly
 someone changed accounts. Neither observation establishes who was present.
 The evaluator returns no browser identifiers and writes nothing. Re-evaluating
 after another acceptance can therefore explain the earlier account as well.
-Scoring (#25) must avoid counting correlated evidence twice. The instructor
-view (#26) and authorized pilot measurements (#28) remain pending.
+The instructor view counts each contribution once. Pilot measurements remain pending.
 
 The [unit tests](../tests/attendance-signals.test.ts) exercise exact time
 boundaries, simultaneous arrivals in either order, multiple accounts, missing
@@ -305,8 +368,7 @@ For [issue #20](https://github.com/AlexBarac7/CourseAttendance/issues/20),
 [`explainStaleCode`](../app/attendance/signals.ts) reads one journal outcome.
 Only `stale_code` produces an observation, possible causes and a limitation.
 Each such attempt remains separate. No extra data is stored. The function
-has no access to attendance writes. Scoring and the instructor view remain
-pending in #25 and #26.
+has no access to attendance writes. The roster counts this signal once per student and session.
 
 The classifier gives valid matches priority when two generations share
 the same digits. A retry of a successful check-in returns the existing
@@ -351,7 +413,7 @@ The [roster design](design/README.md#instructor-review-roster) covers layout, fi
 
 ### Instructor message templates
 
-These Romanian examples illustrate [D-027](agents/decisions/fraud-review.md#d-027--generate-accessible-review-explanations-from-predefined-templates) for future implementation. Use the actual count, elapsed time or confirmation time only when known, with appropriate Romanian grammar. Omit unsupported details. The first example illustrates two accounts. Do not infer the number of people or physical devices from account counts.
+These Romanian examples illustrate [D-027](agents/decisions/fraud-review.md#d-027--generate-accessible-review-explanations-from-predefined-templates) for instructor review. Use the actual count, elapsed time or confirmation time only when known, with appropriate Romanian grammar. Omit unsupported details. The first example illustrates two accounts. Do not infer the number of people or physical devices from account counts.
 
 | Heading | Observation | Possible explanation and suggested check |
 |---|---|---|
@@ -421,7 +483,7 @@ Confirm the following eligibility definitions with the instructor before the pil
 | Signal | Proposed eligible legitimate cases |
 |---|---|
 | N−2 match | Attempts for which the code was actually evaluated, including legitimate rejected attempts. |
-| Repeated failures | Evaluated submissions with sufficient history to apply D-040. Exclude duplicates and automatic retries. The journal alone cannot distinguish a replayed invalid submission from a new manual attempt. |
+| Repeated failures | Evaluated submissions with sufficient history to apply D-040. Exclude duplicates and automatic retries. Exclude legacy rows without a submission ID. |
 | Shared profile | First accepted check-ins per account in a session with a usable browser pseudonym and another account available for comparison. |
 | Rapid confirmations | The shared-profile comparison population with usable server times for both accounts. Include intervals longer than one second. |
 | Network divergence | One observation covers a generation. Confirm the eligible groups and review criteria under Q-004 before measurement. Never count each account in the group as flagged. |

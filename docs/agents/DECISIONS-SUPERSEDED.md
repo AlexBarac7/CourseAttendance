@@ -12,6 +12,7 @@
 
 ### [Fraud review](decisions/fraud-review.md)
 - D-020 · Ask for optional location per session and retain only the classification · _superseded-by D-050_
+- D-031 · Change the absence filter when attendance closes · _superseded-by D-070_
 - D-041 · Assign 50 points for an outside-campus classification · _superseded-by D-050_
 
 ---
