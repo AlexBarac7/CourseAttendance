@@ -53,6 +53,14 @@ confirmation writes the absence and its audit entry in one transaction.
 The student endpoint projects the official reason only. The QR projection
 uses the separate code handler. See [local review](../FRAUD-DETECTION.md#local-review).
 
+The instructor-only [history handler](../../app/api/attendance/[id]/history/route.ts)
+resolves a session-bound roster key after checking the course assignment.
+The [history query](../../app/attendance/history.ts) uses the authorized group
+and course and supports unlinked roster entries. It batches review evidence,
+then separates it by session before evaluating signals. The response omits
+decision tokens, profile identifiers and other students' records. Opening
+history does not write attendance or change review priority.
+
 The [membership migration](../../supabase/migrations/20261229130000_membership_corrections.sql)
 combines enrollment and roster dates in a private view. The
 [correction handler](../../app/attendance/roster.ts) locks the session against

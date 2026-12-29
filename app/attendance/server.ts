@@ -5,13 +5,14 @@ import { serverPool } from "../api/database";
 import { browserPseudonym, prepareProfile, profileCookie, syntheticProfilesEnabled } from "./browser";
 import { networkPseudonyms, syntheticNetworkHeaders } from "./network";
 import { arrival, classifyCode, codeAt, rotation } from "./code";
+import { instructorHistory } from "./history";
 import { correct, roster } from "./roster";
 import { decide, evaluateSession } from "./review";
 
 let pool: ReturnType<typeof serverPool> | undefined;
 const closed = () => json({ error: "Session closed" }, 410);
 const invalid = () => json({ error: "Invalid input" }, 400);
-type Action = "open" | "details" | "code" | "roster" | "correct" | "review" | "close" | "check-in";
+type Action = "open" | "details" | "code" | "history" | "roster" | "correct" | "review" | "close" | "check-in";
 type Body = Record<string, unknown>;
 
 export function handler(action: Action) {
@@ -91,7 +92,7 @@ async function open(db: PoolClient, meeting: string, user: string, body: Body) {
 async function manage(db: PoolClient, id: string, user: string, action: Action, body: Body) {
   const enabled = syntheticProfilesEnabled() && !process.env.VERCEL;
   const lock = action === "close" || action === "correct" || action === "review" ? "for update of s for share of i" :
-    action === "roster" ? "for share of i" : "";
+    action === "roster" || action === "history" ? "for share of i" : "";
   if (action === "review" && !enabled) return forbidden();
   const {
     rows: [s],
@@ -109,6 +110,11 @@ async function manage(db: PoolClient, id: string, user: string, action: Action, 
     rows: [{ now }],
   } = await db.query("select clock_timestamp() as now");
   const active = !s.closed_at && now < s.expires_at;
+  if (action === "history") {
+    const person = (await roster(db, id, active)).find(row => row.key === body.key);
+    if (!person) return forbidden();
+    return json(await instructorHistory(db, s, person, enabled));
+  }
   if (action === "close") {
     await db.query(
       "update attendance_sessions set closed_at=least(clock_timestamp(),expires_at) where id=$1 and closed_at is null",

@@ -60,6 +60,33 @@ An independently verified exception can identify an earlier session without
 inventing an enrollment timestamp. The local demo has one such exception.
 Offline synchronization, semester eligibility and the Excel export are separate work.
 
+## Instructor access to individual history
+
+Under [D-072](agents/DECISIONS.md#d-072--open-individual-course-history-from-the-instructor-roster),
+an assigned instructor can choose **Istoricul studentului** beside a name in
+**Toți**, even with no pending cases. **Vezi detalii** remains specific to the
+current session. History opens on the right or fills a phone screen. Close
+with **Închide** or Escape to return to the same roster filter.
+
+Choose **Toate**, **Absențe**, **Întârzieri** or **Cazuri semnalate** and expand
+a meeting. Each session keeps its check-in time, corrections and authorized
+review history. **Deschide sesiunea** links to an earlier session. The flagged
+filter includes dismissed cases. **De verificat** counts pending reviews only.
+Disabled review removes review data and controls. Student visibility is unchanged.
+
+Only meetings with attendance sessions in this course and group appear.
+A reopened meeting counts once. The earliest successful presence takes precedence,
+including a late arrival. A second session without a scan does not cancel it.
+An open meeting without a result and unresolved late enrollments do not count
+as absences. These totals do not determine exam eligibility.
+
+The [private terms table](../supabase/migrations/20261229170000_attendance_terms.sql)
+holds confirmed periods and allowances keyed by course. A single term matching
+the selected meeting's scheduled date in Europe/Bucharest scopes the history
+and enables the allowance indicator. With no unique match the panel shows
+available course history without a limit. The migration seeds no policy or dates.
+Open the panel again to refresh its data.
+
 ## Student attendance history
 
 In **Vezi orarul**, open a subject under **Istoricul prezențelor**. Each enrolled

@@ -3,6 +3,14 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-29 · Instructor access to individual history for #26
+
+Codex drafted this entry at my request using Git, Supabase, Playwright and Vitest.
+
+I chose option A for [D-072](docs/agents/DECISIONS.md#d-072--open-individual-course-history-from-the-instructor-roster) and kept the student view unchanged. The instructor can open the [course history](docs/ATTENDANCE.md#instructor-access-to-individual-history) in a side panel or a full-screen phone view. The panel groups reopened sessions and separates confirmed, dismissed and deferred decisions. A private table supports confirmed course periods and absence limits. No real dates or allowances were seeded.
+
+The first regression tests found a missing endpoint and link. An initial build failed because TypeScript inferred a general string for attendance states. Explicit types fixed the build. Visual inspection exposed a confusing absence label on a second session with no scan. A regression test now covers the clarification. All 121 unit tests and 89 browser and integration tests passed locally, including three new history scenarios. Build, TypeScript, lint and ledger checks passed. The local demo had three meetings per student and nine decisions in total. The history check was read-only. No instructor walkthrough or pilot evidence is claimed.
+
 ## 2026-12-29 · Local review walkthrough
 
 Codex drafted this entry at my request. After I reviewed all pending demo cases, Codex added a separate closed session in local Supabase. The application evaluator verified three pending synthetic scores of 25, 60 and 85. The five existing decisions were preserved. No pilot data or production services were involved.

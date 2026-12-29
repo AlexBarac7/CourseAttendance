@@ -417,7 +417,12 @@ The [roster design](design/README.md#instructor-review-roster) covers layout, fi
 
 > Cele cinci observații însumează 135 de puncte (40 + 20 + 10 + 15 + 50). Scorul maxim este 100, deci scorul afișat este 100/100. Prioritatea de verificare este foarte ridicată.
 
-### Instructor review acceptance
+#See [individual history](ATTENDANCE.md#instructor-access-to-individual-history)
+for cross-session lookup by assigned instructors. Earlier cases never add
+points to a later session. History uses existing records and does not extend
+retention or authorize pilot collection.
+
+## Instructor review acceptance
 
 Local verification for [#26](https://github.com/AlexBarac7/CourseAttendance/issues/26)
 on 29 December 2026 used synthetic fixtures and the [attendance tests](../tests/attendance.spec.ts).

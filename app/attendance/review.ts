@@ -39,26 +39,44 @@ type Person = {
   name: string;
 };
 
+type StoredDecision = Decision & { session_id: string; student_id: string };
+type Input = {
+  session_id: string;
+  student_id: string;
+  awaiting_sync: boolean;
+  classification: LocationClass | null;
+};
+
 export async function evaluateSession(db: PoolClient, session: string) {
+  const forSession = await sessionEvaluators(db, [session]);
+  return forSession(session);
+}
+
+// Batch the history read, then isolate the evidence before computing any signals.
+export async function sessionEvaluators(db: PoolClient, sessions: string[]) {
   const { rows } = await db.query<Attempt>(
     `select id,session_id,student_id,received_at,outcome,submission_id,matched_window,
       browser_pseudonym,network_pseudonym,network_country_pseudonym
-     from private.attendance_attempts where session_id=$1 order by received_at,id`,
-    [session],
+     from private.attendance_attempts where session_id=any($1::uuid[]) order by received_at,id`,
+    [sessions],
   );
-  const { rows: decisions } = await db.query<Decision & { student_id: string }>(
-    `select student_id, outcome, reason, note, decided_at as at, snapshot, false_positives as "falsePositives"
-     from private.attendance_reviews where session_id=$1 order by id`,
-    [session],
+  const { rows: decisions } = await db.query<StoredDecision>(
+    `select session_id,student_id, outcome, reason, note, decided_at as at, snapshot, false_positives as "falsePositives"
+     from private.attendance_reviews where session_id=any($1::uuid[]) order by id`,
+    [sessions],
   );
+  const { rows: inputs } = await db.query<Input>(
+    "select session_id,student_id, awaiting_sync, classification from private.synthetic_review_inputs where session_id=any($1::uuid[])",
+    [sessions],
+  );
+  const journals = Map.groupBy(rows, (r) => r.session_id);
+  const histories = Map.groupBy(decisions, (r) => r.session_id);
+  const fixtures = Map.groupBy(inputs, (r) => r.session_id);
+  return (session: string) =>
+    buildSession(session, journals.get(session) ?? [], histories.get(session) ?? [], fixtures.get(session) ?? []);
+}
 
-  const { rows: inputs } = await db.query<{
-    student_id: string;
-    awaiting_sync: boolean;
-    classification: LocationClass | null;
-  }>("select student_id, awaiting_sync, classification from private.synthetic_review_inputs where session_id=$1", [
-    session,
-  ]);
+function buildSession(session: string, rows: Attempt[], decisions: StoredDecision[], inputs: Input[]) {
   const fixtures = new Map(inputs.map((row) => [row.student_id, row]));
 
   // No independently verified pilot cases are available under Q-004.

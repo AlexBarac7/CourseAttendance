@@ -36,6 +36,8 @@ The session mockup predates the review controls. See the [acceptance checks](../
 
 On phones, filters wrap into two columns. Each instructor row pairs the student name with **Vezi detalii** or **Ascunde detaliile**. Keep the observation and suggested check above the decision form. Put technical timing inside the optional disclosure. Explain the effect of the selected action before saving. Keep the separate **Modifică prezența** control below the review. Return focus to the result message after saving, including when a case leaves the current filter.
 
+[Individual history](../ATTENDANCE.md#instructor-access-to-individual-history) has its own link beside each student's name. The modal uses a right-hand panel on desktop and a full screen on phones. Keep the close button visible while scrolling. The panel filters meetings independently of the roster filter.
+
 Keep primary decision buttons white on indigo, including on hover. Scope the indigo text style to the expansion controls.
 
 Keep the selected filter indigo and the row background neutral. Place the count inside each filter label. In the collapsed row, group the score with its priority and keep the expansion control visible. Put the optional technical disclosure inside the expanded content, after the plain-language [observations](../FRAUD-DETECTION.md#instructor-message-templates). Present contextual observations in a separate session area.

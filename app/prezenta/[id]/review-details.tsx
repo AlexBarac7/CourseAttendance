@@ -1,5 +1,6 @@
-import { useRef, useState } from "react";
-import { ChevronDown, ChevronRight } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { StudentHistory } from "./student-history";
+import { ChevronDown, ChevronRight, History } from "lucide-react";
 import type { Review } from "../../attendance/review";
 import { labels, locationPoints } from "../../attendance/scoring";
 import { Button } from "../../components/ui/button";
@@ -260,12 +261,26 @@ function Student({ row, data, ...props }: ReviewProps & { row: Row; data: Roster
       <tr>
         <td>
           {row.version ? (
-            <button aria-expanded={open} aria-label={"Detalii pentru " + row.name} onClick={() => setOpen(!open)}>
-              <span>{row.name}</span>
-              <span className={styles.expand}>
-                <Icon size={16} aria-hidden /> {open ? "Ascunde detaliile" : "Vezi detalii"}
-              </span>
-            </button>
+            <>
+              <button
+                aria-expanded={open}
+                aria-label={"Detalii pentru " + row.name}
+                onClick={() => setOpen(!open)}
+              >
+                <span>{row.name}</span>
+                <span className={styles.expand}>
+                  <Icon size={16} aria-hidden /> {open ? "Ascunde detaliile" : "Vezi detalii"}
+                </span>
+              </button>
+              <a
+                className={styles.historyLink}
+                href={"#istoric-" + row.key}
+                aria-haspopup="dialog"
+                aria-label={"Istoricul studentului " + row.name}
+              >
+                <History size={16} aria-hidden /> Istoricul studentului
+              </a>
+            </>
           ) : (
             row.name
           )}
@@ -317,6 +332,19 @@ function Student({ row, data, ...props }: ReviewProps & { row: Row; data: Roster
 
 export function ReviewRoster({ data, ...props }: Props & { data: Roster }) {
   const [filter, setFilter] = useState("Toți");
+  const [historyKey, setHistoryKey] = useState("");
+  useEffect(() => {
+    function readHash() {
+      setHistoryKey(location.hash.startsWith("#istoric-") ? location.hash.slice(9) : "");
+    }
+    readHash();
+    window.addEventListener("hashchange", readHash);
+    return () => window.removeEventListener("hashchange", readHash);
+  }, []);
+  function closeHistory() {
+    window.history.replaceState(window.history.state, "", location.pathname + location.search);
+    setHistoryKey("");
+  }
   const [message, setMessage] = useState("");
   const feedback = useRef<HTMLParagraphElement>(null);
   function report(message: string) {
@@ -338,6 +366,9 @@ export function ReviewRoster({ data, ...props }: Props & { data: Roster }) {
   const rows = selected.rows;
   return (
     <>
+      {historyKey && data.rows.some((row) => row.key === historyKey) && (
+        <StudentHistory key={historyKey} studentKey={historyKey} path={props.path} close={closeHistory} />
+      )}
       <h2>
         {filters[1].rows.length} / {data.rows.length - unresolved.length} prezenți
       </h2>
