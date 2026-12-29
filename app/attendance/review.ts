@@ -15,7 +15,13 @@ type Decision = {
   snapshot: Snapshot;
   falsePositives: Signal[];
 };
-type Person = { student_id: string | null; status: string | null; checked_in_at: Date | null; name: string };
+type Person = {
+  version: string;
+  student_id: string | null;
+  status: string | null;
+  checked_in_at: Date | null;
+  name: string;
+};
 
 export async function evaluateSession(db: PoolClient, session: string) {
   const { rows } = await db.query<Attempt>(
@@ -40,7 +46,7 @@ export async function evaluateSession(db: PoolClient, session: string) {
     [observation, possibleCauses, limitation].join(" "),
   );
 
-  function evaluate(student: string) {
+  function evaluate(student: string, version: string) {
     const journal = attempts.get(student) ?? [];
     const history = (historyByStudent.get(student) ?? []).map((row) => ({
       outcome: row.outcome,
@@ -81,12 +87,9 @@ export async function evaluateSession(db: PoolClient, session: string) {
     const snapshot = resolved ? last.snapshot : { ...result, observations };
     // Bind a decision to the exact evidence and review version seen by the instructor.
     const token = createHash("sha256")
-      .update(JSON.stringify([session, student, history.length, snapshot, journal.map((r) => r.id)]))
+      .update(JSON.stringify([session, student, version, history.length, snapshot, journal.map((r) => r.id)]))
       .digest("hex");
     return {
-      key: createHash("sha256")
-        .update(session + student)
-        .digest("hex"),
       ...snapshot,
       limited,
       history,
@@ -108,7 +111,7 @@ export async function decide(
   session: string,
   instructor: string,
   people: Person[],
-  evaluate: (student: string) => Review,
+  evaluate: (student: string, version: string) => Review,
   body: Record<string, unknown>,
 ) {
   const { outcome, token, reason = "", note = "", falsePositives = [] } = body;
@@ -128,7 +131,7 @@ export async function decide(
   for (const person of people) {
     const student = person.student_id;
     if (!student) continue;
-    const review = evaluate(student);
+    const review = evaluate(student, person.version);
     if (review.token !== token) continue;
     if (
       review.resolved ||

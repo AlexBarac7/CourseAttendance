@@ -104,6 +104,11 @@ function Scanner() {
         setDone(true);
         return;
       }
+      if (!result.checked_in_at) {
+        setMessage("Prezență înregistrată manual.");
+        setDone(true);
+        return;
+      }
       const time = new Date(result.checked_in_at).toLocaleTimeString("ro-RO", {
         timeZone: "Europe/Bucharest",
       });

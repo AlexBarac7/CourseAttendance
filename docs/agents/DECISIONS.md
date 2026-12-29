@@ -7,7 +7,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-**70 decisions** · 66 approved · 0 proposed · 4 superseded
+**71 decisions** · 67 approved · 0 proposed · 4 superseded
 
 - [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
 - [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
@@ -79,6 +79,7 @@
 - [D-068 · Reserve excuse decisions for the lab instructor at Rețele locale](#d-068--reserve-excuse-decisions-for-the-lab-instructor-at-rețele-locale)
 - [D-069 · Use one semester attendance workbook for both recipients](#d-069--use-one-semester-attendance-workbook-for-both-recipients)
 - [D-070 · Keep earlier sessions unresolved for students added after closure](#d-070--keep-earlier-sessions-unresolved-for-students-added-after-closure)
+- [D-071 · Preserve historical attendance when enrollment time is unknown](#d-071--preserve-historical-attendance-when-enrollment-time-is-unknown)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
@@ -367,18 +368,6 @@
 - **Evidence:** Project owner approval on 2026-12-29. See Q-003 for the official template and delivery process.
 - **Source:** user · confidence high
 
-## Finding and updating decisions
-
-The index links each ID and title to its full entry. Some entries appear above.
-Others live in topic files under [decisions/](decisions/), such as
-[Fraud review](decisions/fraud-review.md). Only approved decisions apply.
-The [superseded archive](DECISIONS-SUPERSEDED.md) explains earlier choices.
-Follow the replacement ID to find the current rule.
-
-After adding or moving an entry, run `python3 docs/agents/tools/ledger-lint.py --fix`
-from the repository root. It rebuilds the links and counts from the entries.
-Keep each description in one place and leave this guide at the end of the file.
-
 ## D-070 · Keep earlier sessions unresolved for students added after closure
 - **Status:** approved
 - **Date:** 2026-12-29
@@ -390,3 +379,24 @@ Keep each description in one place and leave this guide at the end of the file.
 - **Why:** Adding a student to a group must not create retroactive absences or award attendance automatically.
 - **Evidence:** Owner approval on 2026-12-29 after reviewing a synthetic session closed before a student joined. See [F-01, F-03 through F-07 and H-03](../REQUIREMENTS.md) and [Q-003](OPEN-QUESTIONS.md#q-003--which-attendance-rules-approvals-and-export-format-apply-to-the-real-course).
 - **Source:** user · confidence high
+
+## D-071 · Preserve historical attendance when enrollment time is unknown
+- **Status:** approved
+- **Date:** 2026-12-29
+- **Confirmed:** 2026-12-29
+- **Rule:** Treat existing group memberships with no recorded start as valid for earlier sessions. Preserve existing outcomes. Record exceptions only where evidence establishes that a student joined after a session closed. Apply D-070 to new memberships.
+- **Why:** The original enrollment and import tables did not record membership time. Using migration time would change past attendance.
+- **Evidence:** Project owner approved option A after the synthetic demo exposed a retroactive absence. See D-070.
+- **Source:** user · confidence high
+
+## Finding and updating decisions
+
+The index links each ID and title to its full entry. Some entries appear above.
+Others live in topic files under [decisions/](decisions/), such as
+[Fraud review](decisions/fraud-review.md). Only approved decisions apply.
+The [superseded archive](DECISIONS-SUPERSEDED.md) explains earlier choices.
+Follow the replacement ID to find the current rule.
+
+After adding or moving an entry, run `python3 docs/agents/tools/ledger-lint.py --fix`
+from the repository root. It rebuilds the links and counts from the entries.
+Keep each description in one place and leave this guide at the end of the file.

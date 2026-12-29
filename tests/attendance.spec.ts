@@ -1255,3 +1255,219 @@ test("instructor sees inactive controls hidden and no simulated scores when chec
     await expect(page.getByText(/De verificat|Prioritate de verificare/)).toHaveCount(0);
   });
 });
+
+test("late membership stays unresolved until an audited correction, independent of review", async ({ page }) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await f.teacher.post(f.path + "/close", { data: {} });
+    const second = await c.addStudent();
+    const roster = async () => (await (await f.teacher.get(f.path + "/roster")).json()).rows;
+    const rows = await roster();
+    const row = rows.find((r: { unregistered: boolean }) => r.unregistered);
+    expect(row).toBeDefined();
+    expect(row.review).toBeUndefined();
+    const mine = async () => (await (await second.get("/api/attendance/mine")).json()).sessions[0];
+    expect((await mine()).unregistered).toBe(true);
+    await page.setViewportSize({ width: 375, height: 812 });
+    await c.accounts.instructor.signIn(page);
+    await page.goto("/prezenta/" + f.id);
+    await page.getByRole("button", { name: "Neînregistrați (1)" }).click();
+    await page.getByRole("button", { name: /Detalii pentru/ }).click();
+    await expect(page.getByText(/adăugat în grupă după/)).toBeVisible();
+    const endpoint = f.path + "/correct";
+    const data = { version: row.version, status: "present", reason: "other", note: "Clarificare internă" };
+    expect((await second.post(endpoint, { data })).status()).toBe(403);
+    for (const bad of [{ reason: "" }, { reason: "other", note: " " }, { status: "invented" }])
+      expect((await f.teacher.post(endpoint, { data: { ...data, ...bad } })).status()).toBe(400);
+    const results = await Promise.all([1, 2].map(() => f.teacher.post(endpoint, { data })));
+    expect(results.map((r) => r.status()).sort()).toEqual([200, 409]);
+    const entry = await mine();
+    expect(entry).toMatchObject({ status: "present", checked_in_at: null, unregistered: false });
+    expect(JSON.stringify(entry)).not.toContain(data.note);
+    const current = async () => (await roster()).find((r: { key: string }) => r.key === row.key);
+    for (const status of ["late", "absent", "present"]) {
+      const version = (await current()).version;
+      expect((await f.teacher.post(endpoint, { data: { status, version, reason: "technical" } })).status()).toBe(
+        200,
+      );
+      expect((await mine()).status).toBe(status);
+    }
+    const updated = await current();
+    expect(updated.corrections).toHaveLength(4);
+    expect(updated.corrections[0]).toMatchObject({ previous: "unregistered", status: "present", note: data.note });
+    expect(await journal(c, f.id)).toHaveLength(0);
+    await c.db.query("delete from course_instructors where course_id=$1", [c.course]);
+    expect((await f.teacher.post(endpoint, { data })).status()).toBe(403);
+  });
+});
+
+test("correction races with check-in safely and preserves the original scan and score", async () => {
+  await setup(async (c) => {
+    const f = await active(c);
+    const current = async () => (await (await f.teacher.get(f.path + "/roster")).json()).rows[0];
+    const correct = (version: string, status: string) =>
+      f.teacher.post(f.path + "/correct", { data: { version, status, reason: "no_phone" } });
+    const before = await current();
+    const [scan, edit] = await Promise.all([f.submit(), correct(before.version, "present")]);
+    expect([
+      [201, 409],
+      [200, 200],
+    ]).toContainEqual([scan.status(), edit.status()]);
+    const original = await current();
+    const status = original.status === "late" ? "present" : "late";
+    expect((await correct(original.version, status)).status()).toBe(200);
+    const after = await current();
+    expect(after.checked_in_at).toBe(original.checked_in_at);
+    expect(after.review.total).toBe(original.review.total);
+    expect(after.status).toBe(status);
+  });
+});
+
+test("pending roster corrections and membership survive account linking and repeat import", async () => {
+  await setup(
+    async (c) => {
+      const f = await active(c);
+      const args = [c.course, c.group, c.accounts.student.email];
+      await c.db.query(
+        "insert into roster_entries(course_id,group_id,matriculation_number,full_name,email) values($1,$2,'A','Pending',$3)",
+        args,
+      );
+      await f.teacher.post(f.path + "/close", { data: {} });
+      const current = async () => (await (await f.teacher.get(f.path + "/roster")).json()).rows[0];
+      const before = await current();
+      expect(before.unregistered).toBe(false);
+      expect(
+        (
+          await f.teacher.post(f.path + "/correct", {
+            data: { version: before.version, status: "late", reason: "no_internet" },
+          })
+        ).status(),
+      ).toBe(200);
+      for (let i = 0; i < 2; i++) {
+        await c.db.query("select set_config('request.jwt.claim.sub',$1,false)", [c.accounts.instructor.id]);
+        await c.db.query("select public.import_course_roster($1,$2::jsonb)", [
+          c.course,
+          JSON.stringify([
+            { source_row: 2, matriculation_number: "A", full_name: "Pending", email: args[2], subgroup: 1 },
+          ]),
+        ]);
+      }
+      const row = await current();
+      expect(row).toMatchObject({ status: "late", unregistered: false, checked_in_at: null });
+      expect(row.corrections).toHaveLength(1);
+      expect((await (await f.student.get("/api/attendance/mine")).json()).sessions[0].status).toBe("late");
+    },
+    { enrollStudent: false },
+  );
+});
+
+test("expiry distinguishes legacy, active and subsequent enrollments", async () => {
+  await setup(async (c) => {
+    const f = await active(c);
+    const during = await c.addStudent();
+    const submit = await during.post(f.path + "/check-in", { data: { code: f.code } });
+    expect(submit.status()).toBe(201);
+    await c.db.query("update enrollments set joined_at=null where course_id=$1 and student_id=$2", [
+      c.course,
+      c.accounts.student.id,
+    ]);
+    await c.db.query("update attendance_sessions set expires_at=clock_timestamp() where id=$1", [f.id]);
+    const after = await c.addStudent();
+    const rows = (await (await f.teacher.get(f.path + "/roster")).json()).rows;
+    expect(rows.filter((r: { unregistered: boolean }) => r.unregistered)).toHaveLength(1);
+    const future = await active(c);
+    expect((await after.post(future.path + "/check-in", { data: { code: future.code } })).status()).toBe(201);
+  });
+});
+
+test("mobile correction records a reason without creating a scan or revealing internal notes", async ({
+  page,
+}) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await f.teacher.post(f.path + "/close", { data: {} });
+    await page.setViewportSize({ width: 375, height: 812 });
+    await c.accounts.instructor.signIn(page);
+    await page.goto("/prezenta/" + f.id);
+    await page.getByRole("button", { name: /Detalii pentru/ }).click();
+    await page.getByText("Modifică prezența", { exact: true }).click();
+    await page.getByLabel("Stare nouă").selectOption("present");
+    await page.getByLabel("Motiv vizibil studentului").selectOption("other");
+    const notes = page.getByLabel(/Observații interne/);
+    await expect(notes).toHaveAttribute("required", "");
+    await notes.fill("Notă privată de test");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.getByRole("button", { name: "Salvează modificarea" }).click();
+    await expect(page.getByText("1 / 1 prezenți")).toBeVisible();
+    await expect(page.getByText(/Absent → Prezent/)).toBeVisible();
+    await page.context().clearCookies();
+    await c.accounts.student.signIn(page);
+    await page.goto("/orar");
+    const history = page.getByRole("region", { name: "Istoricul prezențelor" });
+    await history.locator("summary").click();
+    await expect(history).toContainText("1 prezență");
+    await expect(history).toContainText("Absent → Prezent");
+    await expect(history).toContainText("Alt motiv");
+    await expect(history).not.toContainText("Notă privată");
+    expect((await journal(c, f.id)).length).toBe(0);
+  });
+});
+
+test("manual corrections preserve resolved review evidence and replace obsolete absence reasons", async () => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await f.submit();
+    await c.db.query(
+      `insert into private.attendance_attempts(session_id,student_id,outcome,code_classification,matched_window)
+      values ($1,$2,'stale_code','stale',1)`,
+      [f.id, c.accounts.student.id],
+    );
+    const current = async () => (await (await f.teacher.get(f.path + "/roster")).json()).rows[0];
+    const original = await current();
+    const data = { token: original.review.token, outcome: "confirm", reason: "Verificare în sală" };
+    expect((await f.teacher.post(f.path + "/review", { data })).status()).toBe(200);
+    const confirmed = await current();
+    expect(
+      (
+        await f.teacher.post(f.path + "/correct", {
+          data: { status: "present", reason: "technical", version: confirmed.version },
+        })
+      ).status(),
+    ).toBe(200);
+    const updated = await current();
+    expect(updated).toMatchObject({
+      status: "present",
+      checked_in_at: original.checked_in_at,
+      review: { total: 10, resolved: true, pending: false },
+    });
+    expect(updated.review.history).toEqual(confirmed.review.history);
+    const mine = await (await f.student.get("/api/attendance/mine")).json();
+    expect(mine.sessions[0].reason).toBeNull();
+    expect(mine.sessions[0].corrections[0]).toMatchObject({
+      previous: "absent",
+      status: "present",
+      reason: "technical",
+    });
+  });
+});
+
+test("a verified legacy exception affects only its closed session and excludes scoring until resolved", async () => {
+  await setup(async (c) => {
+    const earlier = await active(c);
+    await earlier.teacher.post(earlier.path + "/close", { data: {} });
+    const later = await active(c);
+    await c.db.query("update enrollments set joined_at=null where course_id=$1", [c.course]);
+    await c.db.query("insert into private.pre_enrollment_sessions values ($1,$2)", [earlier.id, c.accounts.student.id]);
+    const read = async () => (await (await earlier.teacher.get(earlier.path + "/roster")).json()).rows[0];
+    const before = await read();
+    expect(before.unregistered).toBe(true);
+    expect(before.review).toBeUndefined();
+    expect((await later.submit()).status()).toBe(201);
+    expect((await earlier.teacher.post(earlier.path + "/correct", {
+      data: { version: before.version, status: "absent", reason: "technical" },
+    })).status()).toBe(200);
+    const after = await read();
+    expect(after).toMatchObject({ status: "absent", unregistered: false, review: { total: 0 } });
+    expect((await (await later.teacher.get(later.path + "/roster")).json()).rows[0].status).toBe("late");
+  });
+});

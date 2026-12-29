@@ -53,6 +53,15 @@ confirmation writes the absence and its audit entry in one transaction.
 The student endpoint projects the official reason only. The QR projection
 uses the separate code handler. See [local review](../FRAUD-DETECTION.md#local-review).
 
+The [membership migration](../../supabase/migrations/20261229130000_membership_corrections.sql)
+combines enrollment and roster dates in a private view. The
+[correction handler](../../app/attendance/roster.ts) locks the session against
+check-ins and verifies assignment and row version. A course lock serializes
+pending corrections with Excel imports. Pending rows use the course roster
+number until the first account link transfers their history and latest status
+in the import transaction. The private audit table keeps internal notes out of
+student responses. See D-070 and D-071.
+
 ## Interface
 
 The [root layout](../../app/layout.tsx) loads Geist and global tokens. Authenticated workspaces render [AppShell](../../app/components/layout/app-shell.tsx) using the account role for navigation. The projection is a sibling of the instructor panel and has no workspace navigation. The student scan shortcut targets the active session list in the timetable. See [D-014](DECISIONS.md) and the [interface mockups](../design/README.md).

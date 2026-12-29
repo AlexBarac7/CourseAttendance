@@ -21,10 +21,44 @@ Use the demo instructor in one and the linked demo student in the other.
    recorded time. After closure, select the course and group to see the result under the
    meeting. Repeating a submission returns **Prezență deja înregistrată**.
    The instructor panel refreshes every four seconds while active. Students without linked
-   accounts remain on the roster. A missing check-in is shown as unregistered until closure and absent afterwards.
+   accounts remain on the roster. At closure the roster distinguishes absences from [late enrollment](#manual-corrections).
    The count includes late students. Times use Europe/Bucharest.
 5. Select **Închide sesiunea** or let the deadline pass. Reopen the meeting in the timetable
    to consult the results. A new session after closure has its own secret and records.
+
+## Manual corrections
+
+1. As an assigned instructor, open a live session or its results. Expand the
+   student's row and choose **Modifică prezența**. This works independently
+   of scoring and before an imported student has a linked account.
+2. Select a different status and a reason. **Alt motiv** requires an explanation.
+   The reason category is visible to the student. The notes stay internal.
+3. Save and inspect **Istoricul modificărilor**. Each correction keeps the
+   previous and new state, instructor, student or pending roster identity, time,
+   reason and notes. The session identifies the meeting and course. A stale
+   submission returns HTTP 409. Refresh before deciding again.
+
+An instructor may change an absence to present or late and vice versa.
+A manual change keeps the original scan time if present. It creates no scan,
+attempt, or fraud signal and keeps earlier review decisions. The student sees
+the official changes and their reasons in the timetable history.
+
+### Membership at closure
+
+A linked student who joins during an active session can check in immediately.
+At manual closure or expiry, a missing check-in for an existing group member
+counts as absent. A later addition appears under **Neînregistrați** until
+resolved and contributes neither an absence nor a score. The heading excludes
+unresolved earlier memberships from its denominator. Reimporting the same
+roster and linking an account preserve the earliest membership date and
+pending corrections. The first import establishes membership even when the
+account is linked later.
+
+Under [D-071](agents/DECISIONS.md#d-071--preserve-historical-attendance-when-enrollment-time-is-unknown),
+legacy memberships without a timestamp keep their historical coverage.
+An independently verified exception can identify an earlier session without
+inventing an enrollment timestamp. The local demo has one such exception.
+Offline synchronization, semester eligibility and the Excel export are separate work.
 
 ## Student attendance history
 

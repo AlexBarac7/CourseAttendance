@@ -3,6 +3,18 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-29 · Membership dates and manual attendance
+
+Tool used: Codex, Git, local Supabase, Vitest and Playwright. Codex drafted this entry at my request.
+
+What I asked for (briefly): Save the scoring changes before implementing the approved late enrollment and manual correction plan. I chose option A to preserve historical attendance when enrollment time is unknown.
+
+What I received: Codex saved the previous work in local commit `8022de0`, recorded D-071 and added the [correction workflow](docs/ATTENDANCE.md#manual-corrections). The local migration preserved legacy enrollment dates as unknown. One verified demo session was marked as preceding membership without changing its saved attendance. Unresolved rows remain separate from absences. Manual changes keep the original check-in time and a private history.
+
+Verification: The first complete run exposed two missing redirects because the isolated build omitted `proxy.ts`, and an expiry regression that hid a recorded student's review. Codex included the proxy and restricted the exclusion to unresolved entries. All 114 unit tests and 82 local browser, integration and load tests passed on rerun. No existing assertion changed. The build, lint, TypeScript and ledger checks passed. The two load cases each completed 200 requests without errors. The review applies to local synthetic data only.
+
+Manual verification: I completed the correction flow in the local demo and confirmed the update. Codex checked the saved attendance and audit entry in a read-only transaction. Both showed the change from unregistered to late, with a recorded reason, timestamp and assigned instructor. The scan time remained empty.
+
 ## 2026-12-29 · Late enrollment and historical attendance
 
 The owner asked Codex to check whether keeping earlier meetings unresolved conflicts with P42. Codex checked the brief, requirements and instructor interview and recorded D-070. The synthetic review showed that the current roster displays a later addition as absent for a closed session without a saved absence. The approved rule separates these cases from absences while preserving the course requirement. Q-003 tracks final eligibility when cases remain unresolved. This update covers documentation only.

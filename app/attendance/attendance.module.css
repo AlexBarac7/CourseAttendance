@@ -51,3 +51,6 @@
   .roster table td:nth-child(2) { text-align: right; }
   .roster td[colspan] { grid-column: 1 / -1; }
 }
+.review + .review { margin-top: 12px; }
+.review details form { margin-top: 12px; }
+.review p { overflow-wrap: anywhere; }

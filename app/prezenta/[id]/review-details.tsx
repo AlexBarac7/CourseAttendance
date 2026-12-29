@@ -6,8 +6,14 @@ import { Button } from "../../components/ui/button";
 import { Table } from "../../components/ui/table";
 import { AttendanceStatus } from "../../components/ui/attendance-status";
 import styles from "../../attendance/attendance.module.css";
+import { AttendanceCorrection } from "./attendance-correction";
+import { countsAsPresent, type Correction } from "../../attendance/correction";
 
 type Row = {
+  key: string;
+  version: string;
+  unregistered: boolean;
+  corrections: Correction[];
   name: string;
   status: "late" | "present" | "absent" | null;
   checked_in_at: string | null;
@@ -28,7 +34,7 @@ const outcomes: Record<string, string> = {
 };
 const clock = new Intl.DateTimeFormat("ro-RO", { timeStyle: "medium", timeZone: "Europe/Bucharest" });
 const time = (at: string) => clock.format(new Date(at));
-const present = (row: Row) => row.status === "present" || row.status === "late";
+const present = (row: Row) => countsAsPresent(row.status);
 
 type Props = { path: string; refresh: () => void };
 function Decision({ review, path, refresh }: Props & { review: Review }) {
@@ -200,7 +206,7 @@ function Student({ row, data, ...props }: Props & { row: Row; data: Roster }) {
     <>
       <tr>
         <td>
-          {review ? (
+          {row.version ? (
             <button aria-expanded={open} aria-label={"Detalii pentru " + row.name} onClick={() => setOpen(!open)}>
               <Icon size={16} aria-hidden /> {row.name}
             </button>
@@ -215,7 +221,7 @@ function Student({ row, data, ...props }: Props & { row: Row; data: Roster }) {
               ? status === "late"
                 ? "Întârziat"
                 : "Prezent"
-              : !status && data.active
+              : row.unregistered || (!status && data.active)
                 ? "Neînregistrat"
                 : "Absent"}
           </AttendanceStatus>
@@ -240,10 +246,11 @@ function Student({ row, data, ...props }: Props & { row: Row; data: Roster }) {
           </td>
         )}
       </tr>
-      {open && review && (
+      {open && (
         <tr>
-          <td colSpan={4}>
-            <Details review={review} {...props} />
+          <td colSpan={data.enabled ? 4 : 3}>
+            <AttendanceCorrection key={row.version} row={row} active={data.active} {...props} />
+            {review && <Details review={review} {...props} />}
           </td>
         </tr>
       )}
@@ -252,21 +259,24 @@ function Student({ row, data, ...props }: Props & { row: Row; data: Roster }) {
 }
 
 export function ReviewRoster({ data, ...props }: Props & { data: Roster }) {
-  const [filter, setFilter] = useState(0);
+  const [filter, setFilter] = useState("Toți");
   const filters = [
     { label: "Toți", rows: data.rows },
     { label: "Prezenți", rows: data.rows.filter(present) },
     {
       label: data.active ? "Neînregistrați" : "Absenți",
-      rows: data.rows.filter((row) => !present(row) && (!data.active || !row.status)),
+      rows: data.rows.filter((row) => !present(row) && !row.unregistered && (!data.active || !row.status)),
     },
   ];
+  const unresolved = data.rows.filter((row) => row.unregistered);
+  if (!data.active && unresolved.length) filters.push({ label: "Neînregistrați", rows: unresolved });
   if (data.enabled) filters.push({ label: "De verificat", rows: data.rows.filter((row) => row.review?.pending) });
-  const rows = (filters[filter] ?? filters[0]).rows;
+  const selected = filters.find((item) => item.label === filter) ?? filters[0];
+  const rows = selected.rows;
   return (
     <>
       <h2>
-        {filters[1].rows.length} / {data.rows.length} prezenți
+        {filters[1].rows.length} / {data.rows.length - unresolved.length} prezenți
       </h2>
       <p>Din care {data.rows.filter((r) => r.status === "late").length} cu întârziere</p>
       {!data.enabled && <p>Verificările antifraudă nu sunt active pentru această sesiune.</p>}
@@ -275,7 +285,7 @@ export function ReviewRoster({ data, ...props }: Props & { data: Roster }) {
       ))}
       <div className={styles.filters} role="group" aria-label="Filtre">
         {filters.map(({ label, rows }, i) => (
-          <button key={i} aria-pressed={i === filter} onClick={() => setFilter(i)}>
+          <button key={i} aria-pressed={label === selected.label} onClick={() => setFilter(label)}>
             {label} ({rows.length})
           </button>
         ))}
@@ -286,7 +296,7 @@ export function ReviewRoster({ data, ...props }: Props & { data: Roster }) {
           columns={["Student", "Ora", "Stare", ...(data.enabled ? ["Prioritate de verificare"] : [])]}
         >
           {rows.map((row, i) => (
-            <Student key={row.review?.key ?? row.name + i} row={row} data={data} {...props} />
+            <Student key={row.key ?? row.name + i} row={row} data={data} {...props} />
           ))}
         </Table>
         {!rows.length && <p>Nu există studenți pentru acest filtru.</p>}

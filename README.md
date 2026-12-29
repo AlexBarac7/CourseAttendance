@@ -36,6 +36,10 @@ covers possible causes and limits. The [synthetic review workflow](docs/FRAUD-DE
 shows priority, contributions, history and instructor decisions on the local roster.
 Pilot permissions remain open. Location has point definitions only.
 
+Assigned instructors can [correct attendance](docs/ATTENDANCE.md#manual-corrections)
+with a reason even when fraud checks are disabled. Students added after a session
+closed remain unregistered for that session until an instructor resolves it.
+
 ## Hosted demo and deployment
 
 Open the [hosted demo](https://courseattendance.vercel.app/). On pushes to
@@ -181,7 +185,7 @@ scenario by running `RUN_ATTENDANCE_LOAD=1 node scripts/test-local.mjs`.
   three real meetings with at least 20 students. Pilot permissions are pending.
 - Add university sign-in, PWA installation and offline session synchronization.
 - Support absence documents, approval by authorized staff and exam eligibility.
-- Add manual corrections with reasons and history, instructor reports and
+- Add instructor reports and
   semester Excel export. The instructor still needs to accept the export format.
 
 ## Project references

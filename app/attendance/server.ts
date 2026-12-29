@@ -5,12 +5,13 @@ import { serverPool } from "../api/database";
 import { browserPseudonym, prepareProfile, profileCookie, syntheticProfilesEnabled } from "./browser";
 import { networkPseudonyms, syntheticNetworkHeaders } from "./network";
 import { arrival, classifyCode, codeAt, rotation } from "./code";
+import { correct, roster } from "./roster";
 import { decide, evaluateSession } from "./review";
 
 let pool: ReturnType<typeof serverPool> | undefined;
 const closed = () => json({ error: "Session closed" }, 410);
 const invalid = () => json({ error: "Invalid input" }, 400);
-type Action = "open" | "details" | "code" | "roster" | "review" | "close" | "check-in";
+type Action = "open" | "details" | "code" | "roster" | "correct" | "review" | "close" | "check-in";
 type Body = Record<string, unknown>;
 
 export function handler(action: Action) {
@@ -89,7 +90,7 @@ async function open(db: PoolClient, meeting: string, user: string, body: Body) {
 
 async function manage(db: PoolClient, id: string, user: string, action: Action, body: Body) {
   const enabled = syntheticProfilesEnabled() && !process.env.VERCEL;
-  const lock = action === "close" || action === "review" ? "for update of s for share of i" :
+  const lock = action === "close" || action === "correct" || action === "review" ? "for update of s for share of i" :
     action === "roster" ? "for share of i" : "";
   if (action === "review" && !enabled) return forbidden();
   const {
@@ -126,27 +127,23 @@ async function manage(db: PoolClient, id: string, user: string, action: Action, 
       remaining: Math.min(rotation - (time % rotation), s.expires_at - time),
     });
   }
-  if (action === "roster" || action === "review") {
+  if (action === "roster" || action === "review" || action === "correct") {
     // At expiry wait for the last accepted check-in before the panel stops polling.
     if (!active && action === "roster")
       await db.query("select id from attendance_sessions where id=$1 for update", [id]);
-    const { rows } = await db.query(
-      `with people as (
-      select student_id, full_name from roster_entries where course_id=$2 and group_id=$3
-      union all
-      select e.student_id, null from enrollments e where e.course_id=$2 and e.group_id=$3
-      and not exists(select 1 from roster_entries r where r.course_id=$2 and r.group_id=$3 and r.student_id=e.student_id)
-    )
-    select p.student_id,coalesce(p.full_name,'Student ' || left(p.student_id::text,8)) as name,
-      r.checked_in_at,r.status from people p left join attendance_records r
-      on r.session_id=$1 and r.student_id=p.student_id order by name`,
-      [id, s.course_id, s.group_id],
-    );
+    // Serialize pending-account corrections with the existing import transaction.
+    if (action === "correct")
+      await db.query("select id from courses where id=$1 for share", [s.course_id]);
+    const rows = await roster(db, id, active);
+    if (action === "correct") return correct(db, id, user, rows, active, body);
     const evaluation = enabled ? await evaluateSession(db, id) : null;
-    if (action === "review") return decide(db, id, user, rows, evaluation!.evaluate, body);
+    if (action === "review")
+      return decide(db, id, user, rows.filter(p => !p.unregistered), evaluation!.evaluate, body);
     return json({ active, enabled, context: evaluation?.context,
-      rows: rows.map(({ student_id, ...row }) => ({
-        ...row, review: student_id ? evaluation?.evaluate(student_id) : undefined,
+      rows: rows.map(p => ({
+        key: p.key, version: p.version, name: p.name, checked_in_at: p.checked_in_at,
+        status: p.status, unregistered: p.unregistered, corrections: p.corrections,
+        review: p.student_id && !p.unregistered ? evaluation?.evaluate(p.student_id, p.version) : undefined,
       })),
     });
   }
@@ -256,16 +253,26 @@ export async function studentSessions() {
       `select s.id, m.id as meeting, m.starts_at, c.id as course_id, c.name as course, g.name as subgroup,
               s.expires_at, s.closed_at is null and s.expires_at > now() as active,
               r.status, r.checked_in_at,
+              r.status is null and (coalesce(e.joined_at>least(s.closed_at,s.expires_at),false)
+                or x.session_id is not null) as unregistered,
               (select reason from private.attendance_reviews v
                 where v.session_id=s.id and v.student_id=e.student_id and v.outcome='confirm'
-                order by v.id desc limit 1) as reason
-       from enrollments e
+                and not exists(select 1 from private.attendance_corrections a
+                  where a.session_id=s.id and a.student_id=e.student_id and a.changed_at>v.decided_at)
+                order by v.id desc limit 1) as reason,
+              (select jsonb_agg(jsonb_build_object('at',a.changed_at,'previous',a.previous_status,
+                'status',a.status,'reason',a.reason) order by a.id)
+                from private.attendance_corrections a where a.session_id=s.id and a.student_id=e.student_id) as corrections
+       from enrollments e0
+       join private.attendance_members e using(course_id,group_id,student_id)
        join meetings m using (course_id, group_id)
        join courses c on c.id=m.course_id
        join course_groups g on g.id=m.group_id
        join attendance_sessions s on s.meeting_id=m.id
        left join attendance_records r on r.session_id=s.id and r.student_id=e.student_id
-       where e.student_id=$1 and ((s.closed_at is null and s.expires_at>now()) or r.status is not null)
+       left join private.pre_enrollment_sessions x on x.session_id=s.id and x.student_id=e.student_id
+       where e.student_id=$1 and ((s.closed_at is null and s.expires_at>now()) or r.status is not null
+         or e.joined_at>least(s.closed_at,s.expires_at) or x.session_id is not null)
        order by s.expires_at, s.id`,
       [account.id],
     );
