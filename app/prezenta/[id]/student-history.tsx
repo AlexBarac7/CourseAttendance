@@ -25,8 +25,9 @@ const time = (v: string) =>
 function verdict(s: Session) {
   const r = s.review;
   if (!r) return null;
-  if (r.reopened) return "Caz redeschis";
+  if (r.reopened && r.history.at(-1)?.outcome !== "defer") return "Caz redeschis";
   const last = r.history.at(-1);
+  if (!r.total && !last) return null;
   return last ? decisions[last.outcome] : r.pending ? "De verificat" : "Observații";
 }
 
@@ -48,7 +49,9 @@ function SessionDetails({
       </strong>
       {s.checked && <p>Prezență înregistrată la {time(s.checked)}</p>}
       {s.status === "unregistered" && <p>Studentul a intrat în grupă după încheierea sesiunii.</p>}
-      {review && !review.resolved && (
+      {review?.awaitingSync && <p>În așteptarea sincronizării · Scor provizoriu</p>}
+      {review?.limited && <p>Informații limitate</p>}
+      {review && !review.resolved && review.total > 0 && (
         <>
           <strong>
             {verdict(s)} · {review.total}/100
@@ -66,6 +69,8 @@ function SessionDetails({
           <span>
             {date(item.at)}, {time(item.at)}
           </span>
+          {item.awaitingSync && <p>Scor provizoriu la momentul deciziei · În așteptarea sincronizării</p>}
+          {item.limited && <p>Informații limitate la momentul deciziei</p>}
           {item.reason && <p>Motiv · {item.reason}</p>}
           {item.note && <p>Notă internă · {item.note}</p>}
           {item.observations.length > 0 && (
@@ -116,7 +121,10 @@ function HistoryContent({ history: h, path }: { history: InstructorHistory; path
     { label: "Întârzieri", items: h.meetings.filter((m) => m.status === "late") },
   ];
   if (h.enabled)
-    filters.push({ label: "Cazuri semnalate", items: h.meetings.filter((m) => m.sessions.some((s) => s.review)) });
+    filters.push({
+      label: "Cazuri semnalate",
+      items: h.meetings.filter((m) => m.sessions.some((s) => s.review?.total || s.review?.history.length)),
+    });
   const visible = filters.find((f) => f.label === filter)!.items;
   const remaining = limit ? limit.allowed - t.absent : null;
   return (
@@ -186,6 +194,7 @@ function HistoryContent({ history: h, path }: { history: InstructorHistory; path
               <strong data-status={m.status}>{labels[m.status]}</strong>
               <ChevronDown size={18} aria-hidden />
               {m.sessions.length > 1 && <small>{m.sessions.length} sesiuni</small>}
+              {m.sessions.some((s) => s.review?.awaitingSync) && <small>Scor provizoriu</small>}
               {Array.from(new Set(m.sessions.map(verdict))).map((v) => v && <small key={v}>{v}</small>)}
             </summary>
             {m.sessions.map((session) => (

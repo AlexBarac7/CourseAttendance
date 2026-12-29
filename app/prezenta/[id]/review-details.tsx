@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { StudentHistory } from "./student-history";
-import { ChevronDown, ChevronRight, History } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronRight, History, Search, X } from "lucide-react";
 import type { Review } from "../../attendance/review";
 import { labels, locationPoints } from "../../attendance/scoring";
 import { Button } from "../../components/ui/button";
@@ -35,10 +35,11 @@ const outcomes: Record<string, string> = {
 };
 const clock = new Intl.DateTimeFormat("ro-RO", { timeStyle: "medium", timeZone: "Europe/Bucharest" });
 const time = (at: string) => clock.format(new Date(at));
+const searchable = (text: string) => text.toLocaleLowerCase("ro-RO").normalize("NFD").replace(/\p{M}/gu, "");
 const present = (row: Row) => countsAsPresent(row.status);
 
 type Props = { path: string; refresh: () => void };
-type ReviewProps = Props & { report: (message: string) => void };
+type ReviewProps = Props & { report: (message: string, saved?: boolean) => void };
 function Decision({ review, path, refresh, report }: ReviewProps & { review: Review }) {
   const [outcome, setOutcome] = useState("");
   const [saving, setSaving] = useState(false);
@@ -76,6 +77,7 @@ function Decision({ review, path, refresh, report }: ReviewProps & { review: Rev
                 : outcome === "dismiss"
                   ? "Suspiciunea a fost respinsă. Prezența a rămas neschimbată."
                   : "Verificarea a fost amânată. Prezența a rămas neschimbată.",
+              true,
             );
             refresh();
           }
@@ -228,6 +230,7 @@ function Details({ review: r, ...props }: ReviewProps & { review: Review }) {
           <summary>
             {time(item.at)} · {outcomes[item.outcome]} · {item.snapshot.total}/100
             {item.snapshot.awaitingSync && " · Scor provizoriu"}
+            {item.snapshot.limited && " · Informații limitate"}
           </summary>
           {item.reason && <p>{item.reason}</p>}
           {item.note && <p>Notă internă · {item.note}</p>}
@@ -252,8 +255,13 @@ function Details({ review: r, ...props }: ReviewProps & { review: Review }) {
   );
 }
 
-function Student({ row, data, ...props }: ReviewProps & { row: Row; data: Roster }) {
-  const [open, setOpen] = useState(false);
+function Student({
+  row,
+  data,
+  open,
+  toggle,
+  ...props
+}: ReviewProps & { row: Row; data: Roster; open: boolean; toggle: () => void }) {
   const { review, status } = row;
   const Icon = open ? ChevronDown : ChevronRight;
   return (
@@ -263,9 +271,10 @@ function Student({ row, data, ...props }: ReviewProps & { row: Row; data: Roster
           {row.version ? (
             <>
               <button
+                id={"details-" + row.key}
                 aria-expanded={open}
                 aria-label={"Detalii pentru " + row.name}
-                onClick={() => setOpen(!open)}
+                onClick={toggle}
               >
                 <span>{row.name}</span>
                 <span className={styles.expand}>
@@ -345,11 +354,50 @@ export function ReviewRoster({ data, ...props }: Props & { data: Roster }) {
     window.history.replaceState(window.history.state, "", location.pathname + location.search);
     setHistoryKey("");
   }
+  const [query, setQuery] = useState("");
+  const search = useRef<HTMLInputElement>(null);
+  const words = searchable(query).trim().split(/\s+/);
+  const matches = (row: Row) => {
+    if (!words[0]) return true;
+    const name = searchable(row.name);
+    return words.every((word) => name.includes(word));
+  };
+  const [expanded, setExpanded] = useState<Set<string>>(new Set());
+  function toggle(key: string) {
+    setExpanded((current) => {
+      const copy = new Set(current);
+      if (!copy.delete(key)) copy.add(key);
+      return copy;
+    });
+  }
   const [message, setMessage] = useState("");
+  const [afterSave, setAfterSave] = useState<{ key: string; next?: string }>();
   const feedback = useRef<HTMLParagraphElement>(null);
-  function report(message: string) {
+  const pending = data.rows.filter((row) => row.review?.pending).sort((a, b) => b.review!.total - a.review!.total);
+  const queue = pending.filter(matches);
+  function report(message: string, key?: string) {
     setMessage(message);
+    const index = queue.findIndex((row) => row.key === key);
+    setAfterSave(key ? { key, next: queue[index + 1]?.key } : undefined);
     requestAnimationFrame(() => feedback.current?.focus());
+  }
+  const next =
+    afterSave &&
+    message &&
+    (queue.find((row) => row.key === afterSave.next) ?? queue.find((row) => row.key !== afterSave.key));
+  function openNext(key: string) {
+    setMessage("");
+    setFilter("De verificat");
+    setExpanded((current) => new Set(current).add(key));
+    requestAnimationFrame(() => {
+      const button = document.getElementById("details-" + key);
+      button?.focus({ preventScroll: true });
+      button?.scrollIntoView({ block: "start" });
+    });
+  }
+  function changeQuery(value: string) {
+    setQuery(value);
+    setMessage("");
   }
   const filters = [
     { label: "Toți", rows: data.rows },
@@ -361,9 +409,9 @@ export function ReviewRoster({ data, ...props }: Props & { data: Roster }) {
   ];
   const unresolved = data.rows.filter((row) => row.unregistered);
   if (!data.active && unresolved.length) filters.push({ label: "Neînregistrați", rows: unresolved });
-  if (data.enabled) filters.push({ label: "De verificat", rows: data.rows.filter((row) => row.review?.pending) });
+  if (data.enabled) filters.push({ label: "De verificat", rows: pending });
   const selected = filters.find((item) => item.label === filter) ?? filters[0];
-  const rows = selected.rows;
+  const rows = selected.rows.filter(matches);
   return (
     <>
       {historyKey && data.rows.some((row) => row.key === historyKey) && (
@@ -378,6 +426,28 @@ export function ReviewRoster({ data, ...props }: Props & { data: Roster }) {
         <p key={i}>Contextul sesiunii · 0 puncte individuale. {message}</p>
       ))}
       <div>
+        <div className={styles.search}>
+          <Search size={18} aria-hidden />
+          <input
+            ref={search}
+            type="search"
+            aria-label="Caută student"
+            placeholder="Caută student după nume"
+            value={query}
+            onChange={(event) => changeQuery(event.target.value)}
+          />
+          {query && (
+            <button
+              aria-label="Șterge căutarea"
+              onClick={() => {
+                changeQuery("");
+                search.current?.focus();
+              }}
+            >
+              <X size={18} aria-hidden />
+            </button>
+          )}
+        </div>
         <div className={styles.filters} role="group" aria-label="Filtre">
           {filters.map(({ label, rows }, i) => (
             <button
@@ -392,33 +462,54 @@ export function ReviewRoster({ data, ...props }: Props & { data: Roster }) {
             </button>
           ))}
         </div>
-        {rows.length > 0 && (
-          <p className={styles.guide}>
-            {selected.label === "De verificat"
-              ? "Deschide detaliile studentului, verifică observațiile și alege o decizie."
-              : data.enabled
-                ? "Alege „De verificat” pentru cazurile care cer atenție. Apasă pe numele unui student pentru detalii."
-                : "Apasă pe numele unui student pentru a consulta sau modifica prezența."}
+        {query.trim() ? (
+          <p className={styles.guide} role="status">
+            {rows.length} din {selected.rows.length} · {selected.label}
           </p>
+        ) : (
+          rows.length > 0 && (
+            <p className={styles.guide}>
+              {selected.label === "De verificat"
+                ? "Cazurile cu scor mai mare apar primele. Deschide detaliile studentului și alege o decizie."
+                : data.enabled
+                  ? "Alege „De verificat” pentru cazurile care cer atenție. Apasă pe numele unui student pentru detalii."
+                  : "Apasă pe numele unui student pentru a consulta sau modifica prezența."}
+            </p>
+          )
         )}
       </div>
       <p role="status" tabIndex={-1} ref={feedback} className={styles.feedback}>
         {message}
       </p>
+      {next && (
+        <button className={styles.nextCase} onClick={() => openNext(next.key)}>
+          Următorul caz · {next.name} <ArrowRight size={18} aria-hidden />
+        </button>
+      )}
       <div className={styles.roster}>
         <Table
           label="Prezențe"
           columns={["Student", "Ora", "Stare", ...(data.enabled ? ["Prioritate de verificare"] : [])]}
         >
           {rows.map((row, i) => (
-            <Student key={row.key ?? row.name + i} row={row} data={data} report={report} {...props} />
+            <Student
+              key={row.key ?? row.name + i}
+              row={row}
+              data={data}
+              open={expanded.has(row.key)}
+              toggle={() => toggle(row.key)}
+              report={(text, saved) => report(text, saved ? row.key : undefined)}
+              {...props}
+            />
           ))}
         </Table>
         {!rows.length && (
           <p>
-            {selected.label === "De verificat"
-              ? "Nu mai sunt cazuri de verificat."
-              : "Nu există studenți pentru acest filtru."}
+            {query.trim()
+              ? "Niciun student nu corespunde căutării în acest filtru."
+              : selected.label === "De verificat"
+                ? "Nu mai sunt cazuri de verificat."
+                : "Nu există studenți pentru acest filtru."}
           </p>
         )}
       </div>

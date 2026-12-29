@@ -3,6 +3,14 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-29 · Reopened attendance and instructor navigation for #26
+
+Codex drafted this entry at my request using Git, Supabase, Playwright and Vitest.
+
+I requested a separate commit for the existing instructor history (`c4c87bb`) before implementing option B. Under D-073 both histories count the latest instructor attendance change across reopened sessions. D-074 adds name search, descending priority and an optional next case. Deferred low scores stay pending. New decision snapshots retain limited information and synchronization flags. Older decisions show only the flags recorded at the time.
+
+Three regression tests initially failed on the committed version. A 10-point deferral disappeared, an earlier late scan hid a correction and the roster started with a lower score. Explicit status typing fixed a TypeScript indexing error. Four new tests passed, including a confirmed absence followed by a correction in a different session. The local production build passed 93 browser and integration tests with synthetic data. All 121 unit tests, TypeScript, lint and ledger checks passed. The mobile check used a 375-pixel viewport. Demo records were unchanged. Instructor walkthrough and pilot evidence remain pending.
+
 ## 2026-12-29 · Instructor access to individual history for #26
 
 Codex drafted this entry at my request using Git, Supabase, Playwright and Vitest.

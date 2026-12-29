@@ -22,6 +22,7 @@ type Snapshot = ReturnType<typeof score> & {
   observations: string[];
   technical?: string[];
   awaitingSync?: boolean;
+  limited?: boolean;
 };
 type Decision = {
   outcome: "defer" | "dismiss" | "confirm";
@@ -162,7 +163,7 @@ function buildSession(session: string, rows: Attempt[], decisions: StoredDecisio
       history,
       token,
       resolved,
-      pending: !resolved && snapshot.pending,
+      pending: !resolved && (snapshot.pending || last?.outcome === "defer"),
       rates: snapshot.contributions
         .filter((item) => item.points > 0)
         .map(({ key }) => ({ key, label: rateLabel(pilotRates.get(key) ?? []) })),
@@ -208,8 +209,18 @@ export async function decide(
       falsePositives.some((key) => !review.contributions.some((item) => item.key === key && item.points))
     )
       return invalid();
-    const { contributions, raw, total, band, pending, observations, technical, awaitingSync } = review;
-    const snapshot: Snapshot = { contributions, raw, total, band, pending, observations, technical, awaitingSync };
+    const { contributions, raw, total, band, pending, observations, technical, awaitingSync, limited } = review;
+    const snapshot: Snapshot = {
+      contributions,
+      raw,
+      total,
+      band,
+      pending,
+      observations,
+      technical,
+      awaitingSync,
+      limited,
+    };
     await db.query(
       `insert into private.attendance_reviews
        (session_id,student_id,instructor_id,outcome,reason,note,snapshot,false_positives,previous_status,resulting_status)

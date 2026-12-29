@@ -66,8 +66,8 @@ completeness. The application does not request location permission, collect
 coordinates, calculate distances or radii, classify readings or compare devices geographically.
 
 Only an assigned instructor may expand the [roster](../app/prezenta/[id]/review-details.tsx).
-Use **De verificat** for unresolved scores of 20 or more. Low scores remain
-available under **Toți**. A missing browser profile or insufficient submission
+Use **De verificat** for unresolved scores of 20 or more and any explicitly
+deferred case, even below 20. Other low scores remain available under **Toți**. A missing browser profile or insufficient submission
 identity limits the evaluation without adding points. The attempt timeline
 shows server times and outcomes. Session context has no individual attribution.
 
@@ -417,7 +417,11 @@ The [roster design](design/README.md#instructor-review-roster) covers layout, fi
 
 > Cele cinci observații însumează 135 de puncte (40 + 20 + 10 + 15 + 50). Scorul maxim este 100, deci scorul afișat este 100/100. Prioritatea de verificare este foarte ridicată.
 
-#See [individual history](ATTENDANCE.md#instructor-access-to-individual-history)
+Individual history distinguishes current limited information and pending sync
+from what the instructor saw when deciding. Older snapshots show only recorded
+flags. Limited information alone does not make a meeting a flagged case.
+
+See [individual history](ATTENDANCE.md#instructor-access-to-individual-history)
 for cross-session lookup by assigned instructors. Earlier cases never add
 points to a later session. History uses existing records and does not extend
 retention or authorize pilot collection.
@@ -426,7 +430,7 @@ retention or authorize pilot collection.
 
 Local verification for [#26](https://github.com/AlexBarac7/CourseAttendance/issues/26)
 on 29 December 2026 used synthetic fixtures and the [attendance tests](../tests/attendance.spec.ts).
-The production build passed 86 Playwright and PostgreSQL cases. The unit suite
+The production build passed 93 Playwright and PostgreSQL cases. The unit suite
 passed 121 cases. Repeat the review checks as follows.
 
 1. **Access and privacy.** Use two courses and different assigned instructors.
@@ -448,6 +452,12 @@ passed 121 cases. Repeat the review checks as follows.
    and desktop. The browser test substitutes an inactive roster response.
    A separate server on port 3102 verifies that disabled checks omit review data
    and reject decisions against the same local database.
+
+5. **Follow-up.** Defer a 10-point case and verify that it remains pending.
+   Compare the saved availability with the current state after synchronization.
+   On a phone, find a name without entering diacritics, clear the search and
+   check descending priority. Save a decision and open the next case. Verify
+   keyboard focus and the remaining count.
 
 The [panel](../app/prezenta/[id]/review-details.tsx) clears the reason when
 switching between confirmation and dismissal. Timings and technical observations

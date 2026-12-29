@@ -7,7 +7,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-**72 decisions** · 68 approved · 0 proposed · 4 superseded
+**74 decisions** · 70 approved · 0 proposed · 4 superseded
 
 - [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
 - [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
@@ -81,6 +81,8 @@
 - [D-070 · Keep earlier sessions unresolved for students added after closure](#d-070--keep-earlier-sessions-unresolved-for-students-added-after-closure)
 - [D-071 · Preserve historical attendance when enrollment time is unknown](#d-071--preserve-historical-attendance-when-enrollment-time-is-unknown)
 - [D-072 · Open individual course history from the instructor roster](#d-072--open-individual-course-history-from-the-instructor-roster)
+- [D-073 · Count the latest instructor attendance change across reopened sessions](#d-073--count-the-latest-instructor-attendance-change-across-reopened-sessions)
+- [D-074 · Help instructors find and continue pending reviews](#d-074--help-instructors-find-and-continue-pending-reviews)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
@@ -398,6 +400,24 @@
 - **Details:** Filter by all meetings, absences, late arrivals or flagged cases. Expand a meeting for attendance times, available observations, review outcomes, instructor notes, corrections and links to the original sessions. Keep dismissed and confirmed cases distinct. History does not affect scores or change student visibility under D-021. Preserve access and retention limits under Q-004.
 - **Why:** The instructor needs to consult earlier sessions while reviewing a student's attendance without losing the current roster.
 - **Evidence:** Instructor interview answer 10 and project owner approval of option A for #26 on 2026-12-29.
+- **Source:** user · confidence high
+
+## D-073 · Count the latest instructor attendance change across reopened sessions
+- **Status:** approved
+- **Date:** 2026-12-29
+- **Confirmed:** 2026-12-29
+- **Rule:** Count a meeting once in both histories. Use the most recent explicit attendance correction or confirmed absence across its sessions. Without one, keep the earliest successful check-in. Dismissal and deferral do not change attendance. Preserve the underlying scans, corrections and instructor-only evidence.
+- **Why:** A scan in a different session of the same meeting could hide a later manual correction.
+- **Evidence:** Project owner selected option B for #26 on 2026-12-29.
+- **Source:** user · confidence high
+
+## D-074 · Help instructors find and continue pending reviews
+- **Status:** approved
+- **Date:** 2026-12-29
+- **Confirmed:** 2026-12-29
+- **Rule:** Keep an explicit deferral pending even below the automatic review threshold. Show limited or provisional information in individual history and preserve availability at decision time where recorded. Allow name search across roster filters. Sort pending reviews by descending score, preserving roster order for ties. After saving, offer an optional jump to the next matching pending case.
+- **Why:** Instructors need to find a student quickly and resume unfinished reviews without losing low-scoring deferrals.
+- **Evidence:** Project owner approved the instructor workflow improvements for #26 on 2026-12-29.
 - **Source:** user · confidence high
 
 ## Finding and updating decisions

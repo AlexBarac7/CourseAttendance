@@ -36,6 +36,8 @@ The session mockup predates the review controls. See the [acceptance checks](../
 
 On phones, filters wrap into two columns. Each instructor row pairs the student name with **Vezi detalii** or **Ascunde detaliile**. Keep the observation and suggested check above the decision form. Put technical timing inside the optional disclosure. Explain the effect of the selected action before saving. Keep the separate **Modifică prezența** control below the review. Return focus to the result message after saving, including when a case leaves the current filter.
 
+Under [D-074](../agents/DECISIONS.md#d-074--help-instructors-find-and-continue-pending-reviews), **Caută student** matches name fragments in any order, ignoring case and diacritics. Show matching results separately from filter totals. **Șterge căutarea** restores the current filter. **De verificat** lists higher scores first and keeps roster order for ties. After a decision, **Următorul caz** names the next matching pending student and opens their details on request. Move keyboard focus to their details control.
+
 [Individual history](../ATTENDANCE.md#instructor-access-to-individual-history) has its own link beside each student's name. The modal uses a right-hand panel on desktop and a full screen on phones. Keep the close button visible while scrolling. The panel filters meetings independently of the roster filter.
 
 Keep primary decision buttons white on indigo, including on hover. Scope the indigo text style to the expansion controls.

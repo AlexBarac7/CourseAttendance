@@ -9,6 +9,7 @@ import styles from "./schedule.module.css";
 type Session = {
   id: string;
   meeting: string;
+  in_history: boolean;
   course_id: string;
   starts_at: string;
   course: string;
@@ -112,15 +113,17 @@ export function ActiveSessions({ sessions }: { sessions: Session[] | null | unde
 }
 
 export function MeetingAttendance({ sessions }: { sessions: Session[] }) {
-  return sessions.map((session) => (
-    <p key={session.id}>
-      {session.status || session.unregistered ? (
-        <Confirmation session={session} />
-      ) : (
-        <Link href={"/scaneaza?session=" + session.id}>Sesiune activă · Deschide</Link>
-      )}
-    </p>
-  ));
+  return sessions
+    .filter((session) => session.active || session.in_history)
+    .map((session) => (
+      <p key={session.id}>
+        {session.status || session.unregistered ? (
+          <Confirmation session={session} />
+        ) : (
+          <Link href={"/scaneaza?session=" + session.id}>Sesiune activă · Deschide</Link>
+        )}
+      </p>
+    ));
 }
 
 const meetingDate = new Intl.DateTimeFormat("ro-RO", {
@@ -136,23 +139,9 @@ export function AttendanceHistory({
   courses: { id: string; name: string }[];
   sessions: Session[];
 }) {
-  // A meeting can be reopened. Keep its earliest successful check-in.
-  const attended = new Map<string, Session>();
-  for (const session of sessions) {
-    if (!session.status && !session.unregistered) continue;
-    const previous = attended.get(session.meeting);
-    const rank = (s: Session) => (s.unregistered ? 0 : s.status === "absent" ? 1 : 2);
-    if (
-      !previous ||
-      rank(session) > rank(previous) ||
-      (rank(session) === rank(previous) &&
-        Date.parse(session.checked_in_at ?? session.starts_at) <
-          Date.parse(previous.checked_in_at ?? previous.starts_at))
-    ) {
-      attended.set(session.meeting, session);
-    }
-  }
-  const meetings = [...attended.values()].sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at));
+  const meetings = sessions
+    .filter((s) => s.in_history && (s.status || s.unregistered))
+    .sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at));
   return (
     <section className={ui.panel} aria-labelledby="history-heading">
       <h2 id="history-heading">

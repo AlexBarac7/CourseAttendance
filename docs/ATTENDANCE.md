@@ -75,8 +75,10 @@ filter includes dismissed cases. **De verificat** counts pending reviews only.
 Disabled review removes review data and controls. Student visibility is unchanged.
 
 Only meetings with attendance sessions in this course and group appear.
-A reopened meeting counts once. The earliest successful presence takes precedence,
-including a late arrival. A second session without a scan does not cancel it.
+A reopened meeting counts once under [D-073](agents/DECISIONS.md#d-073--count-the-latest-instructor-attendance-change-across-reopened-sessions).
+The latest manual correction or confirmed absence across its sessions determines
+the result in both histories. Without one, the earliest successful scan counts.
+A dismissal, deferral or session without a scan does not cancel that result.
 An open meeting without a result and unresolved late enrollments do not count
 as absences. These totals do not determine exam eligibility.
 
@@ -93,8 +95,8 @@ In **Vezi orarul**, open a subject under **Istoricul prezențelor**. Each enroll
 subject shows its total, including zero. Expand it to see the scheduled date and
 time, group, attendance status and check-in time, newest meeting first. A late
 arrival counts as one presence. If several sessions recorded attendance for the
-same meeting, the history shows the first successful check-in and counts the
-meeting once. The list uses the same student data and refresh cycle as active
+same meeting, the history uses the [same rule as instructor totals](#instructor-access-to-individual-history)
+and counts the meeting once. The list uses the same student data and refresh cycle as active
 sessions. An absence explicitly recorded through [instructor review](FRAUD-DETECTION.md#local-review)
 shows the official reason and does not increase the attendance count. The
 history does not infer absences or exam eligibility.
