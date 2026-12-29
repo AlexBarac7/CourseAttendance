@@ -7,7 +7,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-**66 decisions** · 63 approved · 0 proposed · 3 superseded
+**69 decisions** · 66 approved · 0 proposed · 3 superseded
 
 - [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
 - [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
@@ -75,6 +75,9 @@
 - [D-064 · Revise and resubmit rejected absence excuses](#d-064--revise-and-resubmit-rejected-absence-excuses)
 - [D-065 · Let students edit or cancel pending absence excuse requests](#d-065--let-students-edit-or-cancel-pending-absence-excuse-requests)
 - [D-066 · Show five absence excuse request statuses](#d-066--show-five-absence-excuse-request-statuses)
+- [D-067 · Count excused absences and makeup labs at Rețele locale](#d-067--count-excused-absences-and-makeup-labs-at-rețele-locale)
+- [D-068 · Reserve excuse decisions for the lab instructor at Rețele locale](#d-068--reserve-excuse-decisions-for-the-lab-instructor-at-rețele-locale)
+- [D-069 · Use one semester attendance workbook for both recipients](#d-069--use-one-semester-attendance-workbook-for-both-recipients)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
@@ -333,6 +336,34 @@
 - **Details:** For partial approval, show the approved count and total, for example “Aprobată parțial — 2 din 3 absențe motivate”. When a date is resubmitted, include the pending count in the summary, for example “Aprobată parțial — 2 din 3 absențe motivate, 1 în curs de verificare”. When the student cancels the remaining pending dates after partial approval, retain the original total and show the canceled count, for example “Aprobată parțial — 2 din 3 absențe motivate, 1 solicitare anulată”. Let students expand the request to see each absence's outcome and any rejection reasons under D-063.
 - **Why:** Students can see which dates still need attention.
 - **Evidence:** Project owner approval of five statuses, colors and option B for partial resubmission and option A for partial cancellation on 2026-12-28 for [F-05](../REQUIREMENTS.md).
+- **Source:** user · confidence high
+
+## D-067 · Count excused absences and makeup labs at Rețele locale
+- **Status:** approved
+- **Date:** 2026-12-29
+- **Confirmed:** 2026-12-29
+- **Rule:** Allow students to request excuses as often as needed without a semester cap. The lab instructor decides each case under D-062. The instructor verifies the exercise submission in Classroom before approving the excuse. Approval alone confirms submission in the app and records an excused absence without a separate checkbox. Count it toward the attendance requirement and exclude it from the single absence allowance in D-005 and the warning count in D-055.
+- **Makeup:** When the student completes the lab with the other subgroup, record presence for the missed meeting once. Both subgroups meet on the same day, which can make this difficult.
+- **Why:** Students can satisfy the lab requirement through an accepted excuse with coursework or by attending a makeup lab.
+- **Evidence:** Project owner clarification on 2026-12-29. The instructor described one past case in [answer 5](../../INTERVIEW.md#email-questions-and-answers).
+- **Source:** user · confidence high
+
+## D-068 · Reserve excuse decisions for the lab instructor at Rețele locale
+- **Status:** approved
+- **Date:** 2026-12-29
+- **Confirmed:** 2026-12-29
+- **Rule:** The assigned lab instructor alone manages and decides absence excuse requests at Rețele locale under D-062 and D-067. The secretariat receives a final report. See Q-003 for its content and delivery.
+- **Why:** The instructor handles each student's case and the secretariat receives the final results.
+- **Evidence:** Project owner clarification on 2026-12-29 for [F-05](../REQUIREMENTS.md).
+- **Source:** user · confidence high
+
+## D-069 · Use one semester attendance workbook for both recipients
+- **Status:** approved
+- **Date:** 2026-12-29
+- **Confirmed:** 2026-12-29
+- **Rule:** At Rețele locale, use the same final Excel attendance workbook for the course instructor under D-007 and the secretariat under D-068. Adapt the shared workbook to requirements confirmed during the semester.
+- **Why:** A single report keeps the results consistent while the instructor clarifies the end-of-semester process.
+- **Evidence:** Project owner approval on 2026-12-29. See Q-003 for the official template and delivery process.
 - **Source:** user · confidence high
 
 ## Finding and updating decisions
