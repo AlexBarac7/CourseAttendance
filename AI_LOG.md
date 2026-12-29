@@ -3,6 +3,28 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-29 · Local review walkthrough
+
+Codex drafted this entry at my request. After I reviewed all pending demo cases, Codex added a separate closed session in local Supabase. The application evaluator verified three pending synthetic scores of 25, 60 and 85. The five existing decisions were preserved. No pilot data or production services were involved.
+
+I tested all three outcomes. A read-only audit confirmed four decisions across three cases, including a deferral followed by dismissal. All three cases were resolved. Recalculation matched the saved scores, and the student query returned the official absence reason only for the confirmed case.
+
+## 2026-12-29 · Instructor review and privacy for #26
+
+Codex drafted this entry at my request using Git, local Supabase, Playwright and Vitest.
+
+I approved the plan and asked for a review flow that instructors with little technical experience can navigate. The panel now labels expandable rows, explains the selected decision before saving and reports what changed. Technical explanations are optional. Manual corrections remain separate.
+
+Testing reproduced a private dismissal reason carrying into the student-visible absence field. The form now clears that field when changing actions. The review also distinguishes failed attempts on both sides of a successful check-in. The server denied access across courses and after revocation. A new local test server verifies review-disabled responses without simulated data.
+
+One new test initially matched two alerts. Its selector now targets the access message. TypeScript rejected an overly narrow inferred type for observations, fixed with an explicit string array. One focused run reported six passing tests but exited with code 143. The final full run exited successfully with 86 integration and browser tests and 121 unit tests passed separately. Four integration tests were added. Existing assertions were unchanged. Lint, TypeScript, build and ledger checks passed. The instructor walkthrough, pilot data and #27 load work remain separate.
+
+## 2026-12-29 · Instructor review plan for #26
+
+Codex drafted this entry at my request using Git, GitHub and the project planning workflow.
+
+I asked for a plan for #26 before continuing with #27 on the same branch. Codex checked the merged code and tests, marked #25 complete in [#29](https://github.com/AlexBarac7/CourseAttendance/issues/29) and recorded partial progress on #26 and #27. The [proposed checks](docs/FRAUD-DETECTION.md#instructor-review-acceptance) cover course isolation, private and official reasons, attempt ordering, filters and accessibility. Implementation and verification remain pending.
+
 ## 2026-12-29 · Provisional scores and synthetic location evidence for #25
 
 Codex drafted this entry at my request using Git, local Supabase, Vitest and Playwright.

@@ -18,7 +18,11 @@ const locationExplanation: Record<LocationClass, string> = {
 
 type Attempt = Parameters<typeof evaluateBrowserSignals>[0][number] &
   Parameters<typeof evaluateNetworkSignals>[0][number] & { submission_id: string | null; received_at: Date };
-type Snapshot = ReturnType<typeof score> & { observations: string[]; awaitingSync?: boolean };
+type Snapshot = ReturnType<typeof score> & {
+  observations: string[];
+  technical?: string[];
+  awaitingSync?: boolean;
+};
 type Decision = {
   outcome: "defer" | "dismiss" | "confirm";
   reason: string;
@@ -79,7 +83,12 @@ export async function evaluateSession(db: PoolClient, session: string) {
     }));
     const shared = browser.get(student) ?? [];
     const signals: BaseSignal[] = shared.map((item) => item.type);
-    const observations = shared.map((item) => item.observation);
+    const technical = shared.map((item) => item.observation);
+    const observations: string[] = shared.map((item) =>
+      item.type === "shared_browser"
+        ? "Este posibil ca studenții să fi folosit același dispozitiv pentru a confirma prezența."
+        : "Două confirmări au ajuns aproape simultan. O întârziere a conexiunii poate explica acest lucru.",
+    );
     if (shared.length)
       observations.push(
         shared[0].possibleCauses + " " + shared[0].limitation + " Verificați prezența celor implicați.",
@@ -88,7 +97,10 @@ export async function evaluateSession(db: PoolClient, session: string) {
     if (stale) {
       const explanation = explainStaleCode(stale.outcome)!;
       signals.push("stale_code");
-      observations.push([explanation.observation, explanation.possibleCauses, explanation.limitation].join(" "));
+      technical.push(explanation.observation);
+      observations.push(
+        "Aplicația a respins un cod expirat. " + explanation.possibleCauses + " Verificați ora încercării.",
+      );
     }
     if (repeatedInvalid(journal)) {
       signals.push("invalid_code");
@@ -102,15 +114,14 @@ export async function evaluateSession(db: PoolClient, session: string) {
     const location = input?.classification ?? undefined;
     if (location) observations.push("Scenariu sintetic. " + locationExplanation[location]);
     const limited =
-      !accepted?.browser_pseudonym ||
-      journal.some((row) => row.outcome === "invalid_code" && !row.submission_id);
+      !accepted?.browser_pseudonym || journal.some((row) => row.outcome === "invalid_code" && !row.submission_id);
     const dismissed = history
       .filter((d) => d.outcome === "dismiss")
       .flatMap((d) => d.snapshot.contributions.filter((item) => item.points > 0).map((item) => item.key));
     const result = score(signals, dismissed, location);
     const last = history.at(-1);
     const resolved = last?.outcome === "confirm" || (last?.outcome === "dismiss" && !result.total);
-    const snapshot = resolved ? last.snapshot : { ...result, observations };
+    const snapshot = resolved ? last.snapshot : { ...result, observations, technical };
     // Bind a decision to the exact evidence and review version seen by the instructor.
     const token = createHash("sha256")
       .update(
@@ -179,8 +190,8 @@ export async function decide(
       falsePositives.some((key) => !review.contributions.some((item) => item.key === key && item.points))
     )
       return invalid();
-    const { contributions, raw, total, band, pending, observations, awaitingSync } = review;
-    const snapshot: Snapshot = { contributions, raw, total, band, pending, observations, awaitingSync };
+    const { contributions, raw, total, band, pending, observations, technical, awaitingSync } = review;
+    const snapshot: Snapshot = { contributions, raw, total, band, pending, observations, technical, awaitingSync };
     await db.query(
       `insert into private.attendance_reviews
        (session_id,student_id,instructor_id,outcome,reason,note,snapshot,false_positives,previous_status,resulting_status)

@@ -14,6 +14,11 @@ export default defineConfig({
     { command: "npm start -- --hostname 127.0.0.1 --port 3100", url: localUrl,
       env: { SYNTHETIC_ATTENDANCE_PROFILES: "1", SYNTHETIC_ATTENDANCE_NETWORK: "1" } },
     {
+      command: "npm start -- --hostname 127.0.0.1 --port 3102",
+      url: "http://127.0.0.1:3102",
+      env: { SYNTHETIC_ATTENDANCE_PROFILES: "0" },
+    },
+    {
       command: "npm start -- --hostname 127.0.0.1 --port 3101",
       url: "http://127.0.0.1:3101",
       env: { DATABASE_URL: "postgresql://127.0.0.1:1/postgres" },

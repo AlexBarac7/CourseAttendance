@@ -30,7 +30,11 @@ why their status is pending. See [D-070](../agents/DECISIONS.md#d-070--keep-earl
 
 ## Instructor review roster
 
-The [local review panel](../../app/prezenta/[id]/review-details.tsx) implements the synthetic workflow for [issue #26](https://github.com/AlexBarac7/CourseAttendance/issues/26). Follow [D-028](../agents/decisions/fraud-review.md#d-028--organize-instructor-review-information-in-progressive-disclosure-levels), [D-029](../agents/decisions/fraud-review.md#d-029--filter-the-instructor-roster-by-attendance-and-review-status) and [D-030](../agents/decisions/fraud-review.md#d-030--present-review-priorities-and-data-availability-with-accessible-semantic-labels).
+The [local review panel](../../app/prezenta/[id]/review-details.tsx) provides the synthetic workflow for [issue #26](https://github.com/AlexBarac7/CourseAttendance/issues/26). Follow [D-028](../agents/decisions/fraud-review.md#d-028--organize-instructor-review-information-in-progressive-disclosure-levels), [D-029](../agents/decisions/fraud-review.md#d-029--filter-the-instructor-roster-by-attendance-and-review-status) and [D-030](../agents/decisions/fraud-review.md#d-030--present-review-priorities-and-data-availability-with-accessible-semantic-labels).
+
+The session mockup predates the review controls. See the [acceptance checks](../FRAUD-DETECTION.md#instructor-review-acceptance) for the current panel.
+
+On phones, filters wrap into two columns. Each instructor row pairs the student name with **Vezi detalii** or **Ascunde detaliile**. Keep the observation and suggested check above the decision form. Put technical timing inside the optional disclosure. Explain the effect of the selected action before saving. Keep the separate **Modifică prezența** control below the review. Return focus to the result message after saving, including when a case leaves the current filter.
 
 Keep primary decision buttons white on indigo, including on hover. Scope the indigo text style to the expansion controls.
 

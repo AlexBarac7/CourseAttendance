@@ -28,10 +28,10 @@
 }
 
 .filters { display: flex; flex-wrap: wrap; gap: 6px; }
-.filters button { border-radius: var(--radius); min-height: 44px; padding: 8px 12px; font-size: .9rem; }
-.filters button[aria-pressed=true] { background: var(--accent-background); color: var(--primary-hover); font-weight: 600; }
+.filters button { border-radius: var(--radius); min-height: 44px; padding: 8px 14px; font-size: .9rem; border: 1px solid var(--border); }
+.filters button[aria-pressed=true] { background: var(--accent-background); color: var(--primary-hover); font-weight: 600; border-color: var(--primary); }
 .roster { overflow-wrap: anywhere; }
-.roster td button[aria-expanded] { min-height: 44px; text-align: left; color: var(--primary-hover); }
+.roster td button[aria-expanded] { min-height: 44px; text-align: left; display: grid; gap: 2px; color: var(--text-primary); }
 .roster small { display: block; color: #475569; }
 .priority { border: 1px solid; padding: 4px 8px; border-radius: var(--radius); font-size: .85rem; display: inline-block; }
 .priority[data-band="0"] { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
@@ -54,3 +54,21 @@
 .review + .review { margin-top: 12px; }
 .review details form { margin-top: 12px; }
 .review p { overflow-wrap: anywhere; }
+.filters button:hover { border-color: var(--primary-hover); }
+.guide, .guidance { color: #475569; font-size: .9375rem; }
+.guide { margin-top: 10px; }
+.feedback { background: var(--accent-background); padding: 12px; border-radius: var(--radius); }
+.feedback:empty { position: absolute; padding: 0; }
+.expand { color: var(--primary-hover); font-size: .875rem; }
+.roster td button[aria-expanded]:hover .expand { text-decoration: underline; }
+.roster td[colspan] { text-align: left; }
+.review summary { padding-block: 10px; }
+.review .decision { background: var(--surface); border: var(--hairline); padding: 16px; border-radius: var(--radius); }
+.decision label > :is(select, input:not([type=checkbox])) { margin-top: 5px; }
+.decision fieldset { margin: 0; }
+.decision legend { font-weight: 600; }
+@media (max-width: 540px) {
+  .filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .filters button { padding-inline: 3px; overflow-wrap: anywhere; }
+  .review, .review .decision { padding: 12px; font-size: 1rem; }
+}

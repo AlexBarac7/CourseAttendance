@@ -1529,3 +1529,125 @@ test("closed roster refreshes a provisional score when synthetic checks synchron
     expect(JSON.stringify(mine)).not.toMatch(/outside|awaitingSync/);
   });
 });
+
+test("review panel separates private reasons, shows consequences and keeps deferred cases visible", async ({
+  page,
+}) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    expect((await f.submit()).status()).toBe(201);
+    await c.db.query(
+      "insert into private.synthetic_review_inputs(session_id,student_id,classification) values ($1,$2,'campusFar')",
+      [f.id, c.accounts.student.id],
+    );
+    await c.accounts.instructor.signIn(page);
+    await page.goto("/prezenta/" + f.id);
+    await expect(page.getByRole("button", { name: "Prezenți (1)" })).toBeVisible();
+    const pending = page.getByRole("button", { name: "De verificat (1)" });
+    await pending.click();
+    const details = page.getByRole("button", { name: /Detalii pentru/ });
+    await details.press("Enter");
+    await expect(details).toHaveAttribute("aria-expanded", "true");
+    const decision = page.getByLabel("Decizie");
+    await decision.selectOption("dismiss");
+    await page.getByLabel("Motivul respingerii").fill("Motiv privat");
+    await decision.selectOption("confirm");
+    await expect(page.getByLabel(/Motivul absenței/)).toHaveValue("");
+    await expect(page.getByText(/Studentul va vedea motivul absenței/)).toBeVisible();
+    await decision.selectOption("defer");
+    await page.getByLabel(/Notă internă/).fill("Notă privată");
+    await page.getByRole("button", { name: "Salvează decizia" }).click();
+    await expect(page.getByText("Verificare amânată", { exact: true })).toBeVisible();
+    await expect(pending).toBeVisible();
+    await decision.selectOption("dismiss");
+    await page.getByLabel("Motivul respingerii").fill("Verificat");
+    await page.getByRole("button", { name: "Salvează decizia" }).click();
+    await expect(page.getByText("Nu mai sunt cazuri de verificat.")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: /Prezența a rămas neschimbată/ })).toBeVisible();
+    const mine = await (await f.student.get("/api/attendance/mine")).json();
+    expect(mine.sessions[0].status).toBe("late");
+    expect(JSON.stringify(mine)).not.toMatch(/Notă privată|Verificat|Motiv privat|campusFar/);
+  });
+});
+
+test("review panel describes failed attempts on both sides of a valid check-in", async ({ page }) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    expect((await f.submit()).status()).toBe(201);
+    await c.db.query(
+      `insert into private.attendance_attempts(session_id,student_id,outcome,code_classification,matched_window,received_at)
+       select session_id,student_id,'stale_code','stale',1,received_at + offset_seconds * interval '1 second'
+       from private.attendance_attempts cross join (values (-1),(1)) offsets(offset_seconds)
+       where session_id=$1 and outcome='accepted'`,
+      [f.id],
+    );
+    await c.accounts.instructor.signIn(page);
+    await page.goto("/prezenta/" + f.id);
+    await page.getByRole("button", { name: /Detalii pentru/ }).click();
+    await expect(page.getByText(/înainte și după confirmarea prezenței/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "De verificat (0)" })).toBeVisible();
+    await page.getByText("Cum a identificat aplicația această situație?").click();
+    await expect(page.getByText(/· Cod expirat/)).toHaveCount(2);
+    await expect(page.getByText(/Date indisponibile/)).toBeVisible();
+    expect(
+      (await c.db.query("select * from private.attendance_reviews where session_id=$1", [f.id])).rowCount,
+    ).toBe(0);
+    expect((await (await f.student.get("/api/attendance/mine")).json()).sessions[0].status).toBe("late");
+  });
+});
+
+test("review panel enforces course isolation, revocation and disabled checks on the server", async ({ page }) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await f.submit();
+    const roster = f.path + "/roster";
+    const review = f.path + "/review";
+    const row = (await (await f.teacher.get(roster)).json()).rows[0];
+    const data = { outcome: "defer", token: row.review.token };
+    const inactive = "http://127.0.0.1:3102";
+    const headers = { cookie: c.accounts.instructor.cookie };
+    const result = await (await page.request.get(inactive + roster, { headers })).json();
+    expect(result.enabled).toBe(false);
+    expect(result.rows[0].review).toBeUndefined();
+    expect((await page.request.post(inactive + review, { data, headers })).status()).toBe(403);
+    await c.accounts.instructor.signIn(page);
+    await page.goto("/prezenta/" + f.id);
+    await page.getByRole("button", { name: /Detalii pentru/ }).click();
+    await setup(async (other) => {
+      expect((await other.accounts.instructor.api.get(roster)).status()).toBe(403);
+      expect((await other.accounts.instructor.api.post(review, { data })).status()).toBe(403);
+    });
+    await c.db.query("delete from course_instructors where course_id=$1", [c.course]);
+    expect((await f.teacher.post(review, { data })).status()).toBe(403);
+    await expect(page.getByRole("button", { name: /Detalii pentru/ })).toHaveCount(0, { timeout: 9000 });
+    await expect(page.getByRole("alert").filter({ hasText: "acces" })).toContainText(
+      "Nu mai ai acces la această sesiune",
+    );
+  });
+});
+
+test("review panel explains the cap and possible phone sharing without technical terms", async ({ page }) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    const second = await c.addStudent();
+    await f.submit();
+    await second.post(f.path + "/check-in", { data: { code: f.code } });
+    await c.db.query(
+      "update private.attendance_attempts set browser_pseudonym=decode(repeat('aa',32),'hex'),received_at=statement_timestamp() where session_id=$1",
+      [f.id],
+    );
+    await c.db.query(
+      "insert into private.synthetic_review_inputs(session_id,student_id,classification) values ($1,$2,'outside')",
+      [f.id, c.accounts.student.id],
+    );
+    await c.accounts.instructor.signIn(page);
+    await page.goto("/prezenta/" + f.id);
+    await page.getByRole("row").filter({ hasText: "100 · Foarte ridicată" }).getByRole("button").click();
+    await expect(page.getByText("Totalul de 110 puncte este plafonat la 100.")).toBeVisible();
+    await expect(page.getByText(/100 \/ 100 · Foarte ridicată/)).toBeVisible();
+    await expect(page.getByText(/același dispozitiv/).first()).toBeVisible();
+    await expect(page.getByText(/Serverul|0 ms|profil de browser/i).filter({ visible: true })).toHaveCount(0);
+    await page.getByText("Cum a identificat aplicația această situație?").click();
+    await expect(page.getByText(/0 ms/)).toBeVisible();
+  });
+});

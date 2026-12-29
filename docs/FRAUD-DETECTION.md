@@ -21,6 +21,12 @@ journal snapshots. Device location checks and automatic deletion remain pending.
 
 ## Local review
 
+[PR #39](https://github.com/AlexBarac7/CourseAttendance/pull/39) closed
+[#25](https://github.com/AlexBarac7/CourseAttendance/issues/25) and delivered
+the initial instructor panel. [CI on main](https://github.com/AlexBarac7/CourseAttendance/actions/runs/52535279361)
+passed, including production smoke checks. Scoring remains local and synthetic.
+[Instructor review acceptance](#instructor-review-acceptance) covers local synthetic checks.
+
 For the synthetic walkthrough use the local Supabase CLI stack and set
 `SYNTHETIC_ATTENDANCE_PROFILES=1` on the local Next.js server. The Playwright
 server already does this. The feature requires a loopback Supabase URL and
@@ -410,6 +416,42 @@ The [roster design](design/README.md#instructor-review-roster) covers layout, fi
 [D-043](agents/decisions/fraud-review.md#d-043--sum-eligible-contributions-and-explain-score-capping) governs aggregation. With all five eligible contributions, the expanded row can explain the cap as follows.
 
 > Cele cinci observații însumează 135 de puncte (40 + 20 + 10 + 15 + 50). Scorul maxim este 100, deci scorul afișat este 100/100. Prioritatea de verificare este foarte ridicată.
+
+### Instructor review acceptance
+
+Local verification for [#26](https://github.com/AlexBarac7/CourseAttendance/issues/26)
+on 29 December 2026 used synthetic fixtures and the [attendance tests](../tests/attendance.spec.ts).
+The production build passed 86 Playwright and PostgreSQL cases. The unit suite
+passed 121 cases. Repeat the review checks as follows.
+
+1. **Access and privacy.** Use two courses and different assigned instructors.
+   Test roster reads and decision writes across courses and after revocation.
+   Verify that viewing details leaves attendance and history unchanged. Check
+   student responses and the projection for internal notes, reasons for dismissal,
+   scores and identifiers. Only the official absence reason belongs in the student view.
+2. **Decision form.** Switch between dismissal and confirmation before saving.
+   Verify that a private dismissal reason cannot carry over to the official reason.
+   Check required reasons, optional notes, per-signal selection and stale submissions.
+   Verify attendance and history after deferral, dismissal, confirmation and reopening.
+3. **Explanations.** Compare failed attempts before and after a successful check-in.
+   Verify that the summary describes the actual order. Check counted and excluded
+   points, the cap, priority range, unavailable rates and separate session context.
+4. **Roster.** Exercise overlapping filters and counts before and after closure,
+   including late arrivals, unresolved late additions and deferred reviews.
+   Verify complete, limited, waiting and inactive states against the server.
+   Check keyboard navigation, independent expansion and readability on mobile
+   and desktop. The browser test substitutes an inactive roster response.
+   A separate server on port 3102 verifies that disabled checks omit review data
+   and reject decisions against the same local database.
+
+The [panel](../app/prezenta/[id]/review-details.tsx) clears the reason when
+switching between confirmation and dismissal. Timings and technical observations
+are available in the optional disclosure. If a [server check](../app/attendance/server.ts)
+returns 403, the panel clears the roster and points back to the timetable.
+An active panel detects revocation on its next refresh. A closed panel with
+no pending synchronization checks access again on the next request.
+The instructor walkthrough for [X-02](REQUIREMENTS.md) and pilot permissions
+remain pending. Concurrency and load verification follow separately in #27.
 
 ### Instructor message templates
 
