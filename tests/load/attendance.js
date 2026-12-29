@@ -28,7 +28,7 @@ export default function run() {
   if (exec.scenario.iterationInTest >= 200) return;
   const result = http.post(
     "http://127.0.0.1:3100" + __ENV.ENDPOINT,
-    JSON.stringify({ code: __ENV.ATTENDANCE_CODE }),
+    JSON.stringify({ code: __ENV.ATTENDANCE_CODE, attemptId: __ENV.ATTEMPT_ID }),
     {
       headers: { "Content-Type": "application/json", Cookie: __ENV.STUDENT_COOKIE },
     },

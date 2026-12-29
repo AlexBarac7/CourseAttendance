@@ -466,7 +466,25 @@ returns 403, the panel clears the roster and points back to the timetable.
 An active panel detects revocation on its next refresh. A closed panel with
 no pending synchronization checks access again on the next request.
 The instructor walkthrough for [X-02](REQUIREMENTS.md) and pilot permissions
-remain pending. Concurrency and load verification follow separately in #27.
+remain pending. See the [issue 27 concurrency and load results](ATTENDANCE.md#issue-27-concurrency-and-load).
+
+## Issue 27 concurrent scoring
+
+The [integration tests](../tests/attendance.spec.ts) replayed one invalid
+submission three times concurrently. The score stayed at zero. Two more
+distinct invalid submissions within 60 seconds contributed 15 points once.
+Two accounts using one synthetic browser profile earned 40 points each
+when scans were more than one second apart and 60 each within a second.
+The independent account stayed at zero. Five requests produced three
+accepted scans and two duplicates. Closing preserved all three attendance
+records and both final reads returned identical scores.
+
+The manual closure tests forced both lock orders. A scan that acquired
+the session lock first was saved. Closure first returned HTTP 410 for
+the waiting scan. The expiry test held a second student's request until
+the database deadline passed. The final roster waited for that transaction.
+The journal recorded expiry, no second attendance record appeared and the
+first student's manual correction and scan time survived recomputation.
 
 ### Instructor message templates
 
