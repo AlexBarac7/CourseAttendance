@@ -33,6 +33,21 @@ async function active(c: Course) {
   return { ...f, id, path, code, submit };
 }
 
+async function reviewRoster(f: Awaited<ReturnType<typeof active>>) {
+  const response = await f.teacher.get(f.path + "/roster");
+  expect(response.status()).toBe(200);
+  const roster = await response.json();
+  expect(roster.enabled).toBe(true);
+  return roster;
+}
+
+async function finalRoster(f: Awaited<ReturnType<typeof active>>) {
+  const roster = await reviewRoster(f);
+  expect(roster.active).toBe(false);
+  expect(await reviewRoster(f)).toEqual(roster);
+  return roster.rows;
+}
+
 test("restrict opening and reject invalid durations", async ({ request }) => {
   await setup(async (c) => {
     const { open, start, student } = await fixture(c);
@@ -174,6 +189,7 @@ if (process.env.RUN_ATTENDANCE_LOAD === "1") {
   test("k6 sends 200 requests in ten seconds and persists exactly one record", async () => {
     await setup(async (c) => {
       const f = await active(c);
+      const attemptId = randomUUID();
       const run = spawnSync("k6", ["run", "--quiet", "tests/load/attendance.js"], {
         stdio: "inherit",
         env: {
@@ -184,9 +200,18 @@ if (process.env.RUN_ATTENDANCE_LOAD === "1") {
           ENDPOINT: f.path + "/check-in",
           STUDENT_COOKIE: c.accounts.student.cookie,
           ATTENDANCE_CODE: f.code,
+          ATTEMPT_ID: attemptId,
         },
       });
       expect(run.status).toBe(0);
+      const attempts = await c.db.query(
+        "select outcome,submission_id from private.attendance_attempts where session_id=$1 order by received_at,id",
+        [f.id],
+      );
+      expect(attempts.rows).toEqual([
+        { outcome: "accepted", submission_id: attemptId },
+        { outcome: "duplicate", submission_id: attemptId },
+      ]);
       expect(
         (await c.db.query("select 1 from attendance_records where session_id=$1", [f.id])).rowCount,
       ).toBe(1);
@@ -837,6 +862,10 @@ for (const first of ["check-in", "close"] as const) {
       expect(timing.rows).toEqual(first === "check-in"
         ? [{ ordered: true, same_time: true }]
         : [{ ordered: true, same_time: null }]);
+      expect(await finalRoster(f)).toMatchObject([{
+        status: first === "check-in" ? "late" : null,
+        review: { total: 0, contributions: [], pending: false, band: { label: "Redusă" } },
+      }]);
     });
   });
 }
@@ -1023,11 +1052,15 @@ test("review counts submissions once and preserves attendance on dismissal", asy
     const invalid = (attemptId = randomUUID()) =>
       f.student.post(f.path + "/check-in", { data: { code, attemptId } });
     const id = randomUUID();
-    await Promise.all([invalid(id), invalid(id), invalid(id)]);
+    const copies = await Promise.all([invalid(id), invalid(id), invalid(id)]);
+    expect(copies.map(r => r.status())).toEqual([400, 400, 400]);
+    expect((await journal(c, f.id)).map(r => r.outcome)).toEqual(Array(3).fill("invalid_code"));
     expect((await roster()).review.total).toBe(0);
-    await invalid();
-    await invalid();
-    expect((await roster()).review.total).toBe(15);
+    const separate = await Promise.all([invalid(), invalid()]);
+    expect(separate.map(r => r.status())).toEqual([400, 400]);
+    expect((await roster()).review).toMatchObject({
+      total: 15, pending: false, contributions: [{ key: "invalid_code", points: 15 }],
+    });
     await c.db.query("delete from private.attendance_limits where session_id=$1", [f.id]);
     expect((await f.submit()).status()).toBe(201);
     await c.db.query(
@@ -1137,40 +1170,235 @@ test("late evidence reopens only new signals and survives expiry without changin
   });
 });
 
+test("#27 expiry separates accepted scans from queued submissions and preserves a manual correction", async () => {
+  await setup(async (c) => {
+    const waiting = await c.addStudentAccount();
+    const f = await active(c);
+    const endpoint = f.path + "/check-in";
+    expect((await f.submit()).status()).toBe(201);
+    const original = (await reviewRoster(f)).rows.find((r: { status: string }) => r.status === "late");
+    const data = { version: original.version, status: "present", reason: "technical" };
+    expect((await f.teacher.post(f.path + "/correct", { data })).status()).toBe(200);
+    const before = (await reviewRoster(f)).rows.find((r: { key: string }) => r.key === original.key);
+    expect(before.status).toBe("present");
+    const lock = await c.db.connect();
+    let queued: Promise<APIResponse> | undefined;
+    let expiredRoster: Promise<APIResponse> | undefined;
+    try {
+      await lock.query(
+        "update attendance_sessions set expires_at=clock_timestamp()+interval '1 second' where id=$1",
+        [f.id],
+      );
+      await lock.query("begin");
+      const {
+        rows: [{ pid }],
+      } = await lock.query<{ pid: number }>("select pg_backend_pid() as pid");
+      await lock.query("select pg_advisory_xact_lock(hashtext($1),hashtext($2))", [f.id, waiting.id]);
+      queued = waiting.api.post(endpoint, { data: { code: f.code, attemptId: randomUUID() } });
+      const checking = await waitForBlockedRequest(lock, pid, "pg_advisory_xact_lock");
+      await lock.query(
+        "select pg_sleep(greatest(0,extract(epoch from expires_at-clock_timestamp()))+0.01) from attendance_sessions where id=$1",
+        [f.id],
+      );
+      expiredRoster = f.teacher.get(f.path + "/roster");
+      await waitForBlockedRequest(lock, checking, "for update");
+    } finally {
+      await lock.query("rollback");
+      lock.release();
+      await Promise.allSettled([queued, expiredRoster]);
+    }
+    expect((await queued!).status()).toBe(410);
+    const { rows } = await c.db.query(
+      `select a.outcome, a.received_at < s.expires_at as before_expiry, r.status
+       from private.attendance_attempts a join attendance_sessions s on s.id=a.session_id
+       left join attendance_records r on r.session_id=a.session_id and r.student_id=a.student_id
+       where a.session_id=$1 order by a.received_at`,
+      [f.id],
+    );
+    expect(rows).toEqual([
+      { outcome: "accepted", before_expiry: true, status: "present" },
+      { outcome: "session_expired", before_expiry: false, status: null },
+    ]);
+    const final = await finalRoster(f);
+    expect(await (await expiredRoster!).json()).toMatchObject({ active: false, rows: final });
+    expect(final.find((r: { key: string }) => r.key === original.key)).toMatchObject({
+      status: "present",
+      checked_in_at: before.checked_in_at,
+      corrections: before.corrections,
+      review: { total: 0, pending: false, contributions: [] },
+    });
+  });
+});
+
+for (const rapid of [false, true]) {
+  test(`#27 shared profile with ${rapid ? "rapid" : "separated"} scans and concurrent retries`, async () => {
+    await setup(async (c) => {
+      const second = await c.addStudentAccount();
+      const control = await c.addStudentAccount();
+      const f = await active(c);
+      const endpoint = f.path + "/check-in";
+      const sharedHeaders = (cookie: string) => ({ Cookie: cookie + "; attendance_profile=" + "a".repeat(64) });
+      const headers = sharedHeaders(c.accounts.student.cookie);
+      const data = { code: f.code, attemptId: randomUUID() };
+      const first = await Promise.all([
+        f.student.post(endpoint, { headers, data }),
+        f.student.post(endpoint, { headers, data }),
+      ]);
+      expect(first.map((r) => r.status()).sort()).toEqual([200, 201]);
+      expect((await journal(c, f.id)).map((r) => r.outcome)).toEqual(["accepted", "duplicate"]);
+      const initial = await reviewRoster(f);
+      expect(initial.rows).toHaveLength(3);
+      for (const row of initial.rows) expect(row.review.total).toBe(0);
+      if (!rapid) await new Promise((resolve) => setTimeout(resolve, 1100));
+      const other = { code: f.code, attemptId: randomUUID() };
+      const responses = await Promise.all([
+        second.api.post(endpoint, { headers: sharedHeaders(second.cookie), data: other }),
+        second.api.post(endpoint, { headers: sharedHeaders(second.cookie), data: other }),
+        control.api.post(endpoint, {
+          headers: { Cookie: control.cookie + "; attendance_profile=" + "b".repeat(64) },
+          data: { code: f.code, attemptId: randomUUID() },
+        }),
+      ]);
+      expect(responses.map((r) => r.status()).sort()).toEqual([200, 201, 201]);
+      const scans = await c.db.query(
+        `select a.received_at, a.browser_pseudonym, r.status, r.checked_in_at, r.student_id
+         from private.attendance_attempts a join attendance_records r using(session_id,student_id)
+         where a.session_id=$1 and a.outcome='accepted' order by a.received_at`,
+        [f.id],
+      );
+      expect(scans.rows).toHaveLength(3);
+      expect((await c.db.query("select 1 from attendance_records where session_id=$1", [f.id])).rowCount).toBe(3);
+      expect(
+        (
+          await c.db.query(
+            "select outcome,count(*)::int as count from private.attendance_attempts where session_id=$1 group by outcome order by outcome",
+            [f.id],
+          )
+        ).rows,
+      ).toEqual([
+        { outcome: "accepted", count: 3 },
+        { outcome: "duplicate", count: 2 },
+      ]);
+      const firstScan = scans.rows.find((r) => r.student_id === c.accounts.student.id);
+      const secondScan = scans.rows.find((r) => r.student_id === second.id);
+      const independentScan = scans.rows.find((r) => r.student_id === control.id);
+      expect(firstScan.browser_pseudonym).toBeInstanceOf(Buffer);
+      expect(secondScan.browser_pseudonym).toBeInstanceOf(Buffer);
+      expect(independentScan.browser_pseudonym).toBeInstanceOf(Buffer);
+      expect(secondScan.browser_pseudonym.equals(firstScan.browser_pseudonym)).toBe(true);
+      expect(independentScan.browser_pseudonym.equals(firstScan.browser_pseudonym)).toBe(false);
+      expect(secondScan.received_at - firstScan.received_at <= 1000).toBe(rapid);
+      const live = await reviewRoster(f);
+      const contributions = [{ key: "shared_browser", points: 40 }];
+      if (rapid) contributions.push({ key: "rapid_check_in", points: 20 });
+      for (const row of live.rows) {
+        const scan = scans.rows.find((r) => row.name === "Student " + r.student_id.slice(0, 8));
+        expect(row).toMatchObject({ status: "late", checked_in_at: scan.checked_in_at.toISOString() });
+        const independent = row.name === "Student " + control.id.slice(0, 8);
+        expect(row.review).toMatchObject(
+          independent
+            ? { total: 0, pending: false, contributions: [], band: { label: "Redusă" } }
+            : {
+                total: rapid ? 60 : 40,
+                pending: true,
+                contributions,
+                band: { label: rapid ? "Ridicată" : "Medie" },
+              },
+        );
+      }
+      expect((await f.teacher.post(f.path + "/close", { data: {} })).status()).toBe(200);
+      const final = await finalRoster(f);
+      for (const row of live.rows) {
+        expect(final.find((r: { key: string }) => r.key === row.key)).toMatchObject({
+          status: row.status,
+          checked_in_at: row.checked_in_at,
+          review: {
+            total: row.review.total,
+            band: row.review.band,
+            contributions: row.review.contributions,
+            pending: row.review.pending,
+          },
+        });
+      }
+    });
+  });
+}
+
 if (process.env.RUN_SCORING_LOAD === "1") {
   test("scoring under 200 submissions in ten seconds, retries and distinct accounts", async () => {
     test.setTimeout(240000);
     await setup(async (c) => {
-      const students = [c.accounts.student.api];
+      const students: { api: typeof c.accounts.student.api; cookie: string }[] = [c.accounts.student];
       while (students.length < 200) {
         students.push(
-          ...(await Promise.all(Array.from({ length: Math.min(5, 200 - students.length) }, () => c.addStudent()))),
+          ...(await Promise.all(
+            Array.from({ length: Math.min(5, 200 - students.length) }, () => c.addStudentAccount()),
+          )),
         );
       }
       for (const distinct of [false, true]) {
         const f = await active(c);
+        // A known positive control makes a roster that returns only zero scores fail.
+        await c.db.query(
+          "insert into private.synthetic_review_inputs(session_id,student_id,classification) values ($1,$2,'outside')",
+          [f.id, c.accounts.student.id],
+        );
+        const flagged = "Student " + c.accounts.student.id.slice(0, 8);
+        const checkScores = (rows: { name: string; review: unknown }[]) => {
+          expect(rows).toHaveLength(200);
+          let matches = 0;
+          for (const row of rows) {
+            const positive = row.name === flagged;
+            if (positive) matches++;
+            expect(row.review).toMatchObject({
+              total: positive ? 50 : 0,
+              pending: positive,
+              band: { label: positive ? "Ridicată" : "Redusă" },
+              contributions: positive ? [{ key: "outside", points: 50 }] : [],
+            });
+          }
+          expect(matches).toBe(1);
+        };
         const attempt = randomUUID();
+        const profiles = students.map(() => randomUUID().replaceAll("-", "").repeat(2));
         const started = performance.now();
         const requests = Array.from({ length: 200 }, async (_, i) => {
           await new Promise((resolve) => setTimeout(resolve, started + i * 50 - performance.now()));
           const before = performance.now();
-          const response = await students[distinct ? i : 0].post(f.path + "/check-in", {
+          const index = distinct ? i : 0;
+          const student = students[index];
+          const response = await student.api.post(f.path + "/check-in", {
+            headers: { Cookie: student.cookie + "; attendance_profile=" + profiles[index] },
             data: { code: f.code, attemptId: distinct ? randomUUID() : attempt },
           });
-          return { status: response.status(), ms: performance.now() - before };
+          return { status: response.status(), sent: before - started, ms: performance.now() - before };
         });
         const reads = [1000, 5000, 9000].map(async (delay) => {
           await new Promise((resolve) => setTimeout(resolve, delay));
-          const response = await f.teacher.get(f.path + "/roster");
-          expect((await response.json()).enabled).toBe(true);
+          const roster = await reviewRoster(f);
+          expect(roster.active).toBe(true);
+          checkScores(roster.rows);
+          return roster.rows.filter((row: { status: string }) => row.status).length;
         });
         const results = await Promise.all(requests);
-        await Promise.all(reads);
+        const elapsed = performance.now() - started;
+        const liveCounts = await Promise.all(reads);
+        const lastDispatch = Math.max(...results.map((r) => r.sent));
         const times = results.map((r) => r.ms).sort((a, b) => a - b);
         const created = results.filter((r) => r.status === 201).length;
         const retries = results.filter((r) => r.status === 200).length;
-        const persisted = (await c.db.query("select 1 from attendance_records where session_id=$1", [f.id]))
-          .rowCount;
+        const saved = await c.db.query(
+          `select 'Student ' || left(student_id::text,8) as name, status, checked_in_at
+           from attendance_records where session_id=$1`,
+          [f.id],
+        );
+        const persisted = saved.rows.length;
+        const attempts = await c.db.query(
+          `select outcome, count(*)::int as count, count(distinct submission_id)::int as submissions,
+                  count(distinct browser_pseudonym)::int as profiles
+           from private.attendance_attempts where session_id=$1 group by outcome order by outcome`,
+          [f.id],
+        );
         console.log({
           distinct,
           created,
@@ -1179,13 +1407,29 @@ if (process.env.RUN_SCORING_LOAD === "1") {
           failures: 200 - created - retries,
           p95: times[189],
           max: times[199],
-          elapsed: performance.now() - started,
+          lastDispatch,
+          elapsed,
+          liveCounts,
+          attempts: attempts.rows,
         });
+        expect(lastDispatch).toBeLessThanOrEqual(10000);
         expect(created).toBe(distinct ? 200 : 1);
         expect(retries).toBe(200 - created);
         expect(persisted).toBe(created);
-        const roster = await (await f.teacher.get(f.path + "/roster")).json();
-        expect(roster.rows.filter((row: { status: string }) => row.status)).toHaveLength(created);
+        expect(attempts.rows).toEqual([
+          { outcome: "accepted", count: created, submissions: created, profiles: created },
+          ...(distinct ? [] : [{ outcome: "duplicate", count: 1, submissions: 1, profiles: 0 }]),
+        ]);
+        expect((await f.teacher.post(f.path + "/close", { data: {} })).status()).toBe(200);
+        const rows = await finalRoster(f);
+        checkScores(rows);
+        expect(rows.filter((row: { status: string }) => row.status)).toHaveLength(created);
+        for (const record of saved.rows) {
+          expect(rows.find((row: { name: string }) => row.name === record.name)).toMatchObject({
+            status: record.status,
+            checked_in_at: record.checked_in_at.toISOString(),
+          });
+        }
       }
     });
   });

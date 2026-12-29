@@ -143,7 +143,7 @@ Follow the [README checks](../README.md#run-the-checks). With k6 on PATH, run th
 case alongside the local suite using the same synthetic fixtures.
 
 ```bash
-RUN_ATTENDANCE_LOAD=1 node scripts/test-local.mjs
+RUN_ATTENDANCE_LOAD=1 RUN_SCORING_LOAD=1 node scripts/test-local.mjs
 ```
 
 [Vitest](../tests/attendance-code.test.ts) covers simulated time and the late boundary.
@@ -151,7 +151,7 @@ RUN_ATTENDANCE_LOAD=1 node scripts/test-local.mjs
 simulated camera fed by the projected image. The [k6 scenario](../tests/load/attendance.js)
 sends 20 requests per second for ten seconds to the local production build. It repeats
 one enrolled student's request and verifies exactly one saved row in PostgreSQL.
-This measures concurrent retries. Throughput for 200 distinct accounts remains untested.
+The scoring workload also exercises 200 distinct accounts. See the [issue 27 results](#issue-27-concurrency-and-load).
 
 On 21 December 2026 the project owner confirmed that the hosted application accepted
 a QR check-in scanned with a physical phone. Classroom latency, university identity, installation, offline
@@ -215,3 +215,32 @@ the final roster against PostgreSQL. Account provisioning precedes timing.
 These are loopback measurements with synthetic accounts. They do not measure
 classroom connectivity, hosted latency or signal accuracy. The separate k6
 workload was not run in this pass.
+
+## Issue 27 concurrency and load
+
+On 29 December 2026 the working tree based on `5de88f2` ran the
+[local suite](../tests/attendance.spec.ts) with both load flags enabled.
+The Next.js production build used Node.js 22.22.1 and local Supabase with
+PostgreSQL 17.12. All requests used synthetic accounts on loopback. Account
+setup preceded timing. Each workload sent 200 requests at 20 per second
+in a separate session with scoring enabled.
+
+| Workload | HTTP 201 | HTTP 200 | Failures | Saved records | p95 | Maximum | Last dispatch | Completion |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| k6 1.4.2 retry control | 1 | 199 | 0 | 1 | 32.01 ms | 51.24 ms | 10 s schedule | 10 s run |
+| Playwright, one submission | 1 | 199 | 0 | 1 | 36.86 ms | 75.86 ms | 9.950 s | 9.977 s |
+| Playwright, distinct students | 200 | 0 | 0 | 200 | 52.39 ms | 107.56 ms | 9.949 s | 9.994 s |
+
+The k6 row reports the configured schedule and rounded run duration.
+Playwright measured elapsed time from the start of the workload to the last
+dispatch and the final response separately. The two retry runs each saved
+one accepted attempt and one bounded duplicate with the same submission ID.
+The distinct run saved 200 accepted attempts with 200 submission IDs and
+200 distinct synthetic browser profiles.
+
+At seconds 1, 5 and 9 the instructor saw 1, 1 and 1 attendance records for
+retries and 20, 100 and 180 for distinct accounts. Each read showed one
+synthetic 50 point case and 199 zero scores. The test checked contributions,
+priority and pending state. After closure two roster reads agreed and every
+saved status and scan time matched PostgreSQL. These measurements describe
+local traffic only.

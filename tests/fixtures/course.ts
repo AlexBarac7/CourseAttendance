@@ -15,6 +15,7 @@ function requiredEnv(name: string) {
 export async function setup(verify: (fixture: {
   authAdmin: ReturnType<typeof createClient>["auth"]["admin"];
   addStudent: () => Promise<APIRequestContext>;
+  addStudentAccount: () => Promise<{ api: APIRequestContext; cookie: string; id: string }>;
   accounts: Record<Role, {
     id: string;
     email: string;
@@ -84,11 +85,14 @@ export async function setup(verify: (fixture: {
     }
 
     for (const role of roles) accounts[role] = await provision(role);
-    async function addStudent() {
+    async function addStudentAccount() {
       const account = await provision("student");
       await db.query("insert into account_roles(user_id,role) values ($1,'student')", [account.id]);
       await db.query("insert into enrollments(course_id,group_id,student_id) values ($1,$2,$3)", [course,group,account.id]);
-      return account.api;
+      return account;
+    }
+    async function addStudent() {
+      return (await addStudentAccount()).api;
     }
     await db.query("insert into public.courses (id, name) values ($1, 'Demo lab'), ($2, 'Other lab')", [course, otherCourse]);
     await db.query(
@@ -105,7 +109,7 @@ export async function setup(verify: (fixture: {
         [course, group, accounts.student.id],
       );
     }
-    await verify({ addStudent, authAdmin: authAdmin.auth.admin, accounts, db, course, otherCourse, group, siblingGroup, otherGroup });
+    await verify({ addStudent, addStudentAccount, authAdmin: authAdmin.auth.admin, accounts, db, course, otherCourse, group, siblingGroup, otherGroup });
   } finally {
     try {
       await db.query("delete from public.courses where id = any($1::uuid[])", [[course, otherCourse]]);

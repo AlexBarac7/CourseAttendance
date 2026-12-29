@@ -3,9 +3,17 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-29 · Concurrent scoring and load for #27
+
+Codex drafted this entry at my request using local Supabase, Playwright, k6 and Vitest. I reviewed and approved it.
+
+I approved the [scope](docs/scope/scope.md) for #27. The [concurrency checks](docs/FRAUD-DETECTION.md#issue-27-concurrent-scoring) verified retry identity, shared profiles, both closure orders and expiry with a manual correction. Initial test runs reused the first student's authentication for a second account and later omitted the independent profile cookie. The fixture now supplies each account's own session and explicit synthetic profiles. All three new scenarios passed twice before the full suite.
+
+The [local measurements](docs/ATTENDANCE.md#issue-27-concurrency-and-load) on the working tree based on `5de88f2` covered three workloads of 200 requests each with zero failures. Both retry runs saved one attendance record each. The distinct run saved 200 records. The production build, TypeScript, lint, ledger checks, 121 unit tests and 98 browser and integration tests including the two optional load tests passed. These results use synthetic accounts on loopback.
+
 ## 2026-12-29 · Reopened attendance and instructor navigation for #26
 
-Codex drafted this entry at my request using Git, Supabase, Playwright and Vitest.
+Codex drafted this entry at my request using Git, Supabase, Playwright and Vitest. I reviewed and approved it.
 
 I requested a separate commit for the existing instructor history (`c4c87bb`) before implementing option B. Under D-073 both histories count the latest instructor attendance change across reopened sessions. D-074 adds name search, descending priority and an optional next case. Deferred low scores stay pending. New decision snapshots retain limited information and synchronization flags. Older decisions show only the flags recorded at the time.
 
@@ -13,7 +21,7 @@ Three regression tests initially failed on the committed version. A 10-point def
 
 ## 2026-12-29 · Instructor access to individual history for #26
 
-Codex drafted this entry at my request using Git, Supabase, Playwright and Vitest.
+Codex drafted this entry at my request using Git, Supabase, Playwright and Vitest. I reviewed and approved it.
 
 I chose option A for [D-072](docs/agents/DECISIONS.md#d-072--open-individual-course-history-from-the-instructor-roster) and kept the student view unchanged. The instructor can open the [course history](docs/ATTENDANCE.md#instructor-access-to-individual-history) in a side panel or a full-screen phone view. The panel groups reopened sessions and separates confirmed, dismissed and deferred decisions. A private table supports confirmed course periods and absence limits. No real dates or allowances were seeded.
 
@@ -21,13 +29,13 @@ The first regression tests found a missing endpoint and link. An initial build f
 
 ## 2026-12-29 · Local review walkthrough
 
-Codex drafted this entry at my request. After I reviewed all pending demo cases, Codex added a separate closed session in local Supabase. The application evaluator verified three pending synthetic scores of 25, 60 and 85. The five existing decisions were preserved. No pilot data or production services were involved.
+Codex drafted this entry at my request. I reviewed and approved it. After I reviewed all pending demo cases, Codex added a separate closed session in local Supabase. The application evaluator verified three pending synthetic scores of 25, 60 and 85. The five existing decisions were preserved. No pilot data or production services were involved.
 
 I tested all three outcomes. A read-only audit confirmed four decisions across three cases, including a deferral followed by dismissal. All three cases were resolved. Recalculation matched the saved scores, and the student query returned the official absence reason only for the confirmed case.
 
 ## 2026-12-29 · Instructor review and privacy for #26
 
-Codex drafted this entry at my request using Git, local Supabase, Playwright and Vitest.
+Codex drafted this entry at my request using Git, local Supabase, Playwright and Vitest. I reviewed and approved it.
 
 I approved the plan and asked for a review flow that instructors with little technical experience can navigate. The panel now labels expandable rows, explains the selected decision before saving and reports what changed. Technical explanations are optional. Manual corrections remain separate.
 
@@ -37,13 +45,13 @@ One new test initially matched two alerts. Its selector now targets the access m
 
 ## 2026-12-29 · Instructor review plan for #26
 
-Codex drafted this entry at my request using Git, GitHub and the project planning workflow.
+Codex drafted this entry at my request using Git, GitHub and the project planning workflow. I reviewed and approved it.
 
 I asked for a plan for #26 before continuing with #27 on the same branch. Codex checked the merged code and tests, marked #25 complete in [#29](https://github.com/AlexBarac7/CourseAttendance/issues/29) and recorded partial progress on #26 and #27. The [proposed checks](docs/FRAUD-DETECTION.md#instructor-review-acceptance) cover course isolation, private and official reasons, attempt ordering, filters and accessibility. Implementation and verification remain pending.
 
 ## 2026-12-29 · Provisional scores and synthetic location evidence for #25
 
-Codex drafted this entry at my request using Git, local Supabase, Vitest and Playwright.
+Codex drafted this entry at my request using Git, local Supabase, Vitest and Playwright. I reviewed and approved it.
 
 I chose option A for both remaining scoring questions. The instructor sees a provisional score while checks await synchronization. A private test fixture supplies a single predefined location class per student and session. The breakdown explains its contribution, including zero, and excludes dismissed evidence on replay. Device location collection, radius calculations and offline synchronization remain outside this change.
 
@@ -51,7 +59,7 @@ Seven new unit cases initially failed because the location contribution was miss
 
 ## 2026-12-29 · Membership dates and manual attendance
 
-Tool used: Codex, Git, local Supabase, Vitest and Playwright. Codex drafted this entry at my request.
+Tool used: Codex, Git, local Supabase, Vitest and Playwright. Codex drafted this entry at my request. I reviewed and approved it.
 
 What I asked for (briefly): Save the scoring changes before implementing the approved late enrollment and manual correction plan. I chose option A to preserve historical attendance when enrollment time is unknown.
 
@@ -71,7 +79,7 @@ The owner verified that the closed synthetic session updated as expected and rep
 
 ## 2026-12-29 · Advisory scoring and instructor review
 
-Tool used: Codex, GitHub, Git and local project checks. Codex drafted this entry at my request.
+Tool used: Codex, GitHub, Git and local project checks. Codex drafted this entry at my request. I reviewed and approved it.
 
 What I asked for (briefly): Reconcile issues #17 through #29 with approved decisions, plan the full scoring flow and implement it after approval. Keep location work limited to point definitions.
 
@@ -85,7 +93,7 @@ What remains: Real collection and false positive measurements depend on Q-004. N
 
 ## 2026-12-28 · Offline attendance, fraud review and student absence excuses
 
-Tool used: Codex, Git, the project ledger checker and browser and Supabase documentation. Codex drafted this entry at my request.
+Tool used: Codex, Git, the project ledger checker and browser and Supabase documentation. Codex drafted this entry at my request. I reviewed and approved it.
 
 What I asked for (briefly): Identify decisions I could make today, explain the options with classroom examples and record my choices. I wanted a simple instructor workflow and a student interface that works well on phones.
 
@@ -103,7 +111,7 @@ I published the first decisions on main in 7d9b4fb and continued on docs/review-
 
 ## 2026-12-26 · Network evidence and divergence for [issue #23](https://github.com/AlexBarac7/CourseAttendance/issues/23)
 
-Tool used: Codex with the project plan and build workflows, Vercel documentation, Vitest, Playwright and local Supabase. Codex drafted this entry at my request.
+Tool used: Codex with the project plan and build workflows, Vercel documentation, Vitest, Playwright and local Supabase. Codex drafted this entry at my request. I reviewed and approved it.
 
 What I asked for (briefly): Split the work into two stages, document what Vercel can tell us about a connection and explain when use of the same rotating code across networks warrants review.
 
@@ -113,7 +121,7 @@ What I did with it: I approved [D-018 and D-019](docs/agents/decisions/fraud-rev
 
 ## 2026-12-26 · Shared profiles and rapid check-ins for [issue #22](https://github.com/AlexBarac7/CourseAttendance/issues/22)
 
-Tool used: Codex with the project plan and build workflows, Vitest, Playwright and local Supabase. Codex drafted this entry at my request.
+Tool used: Codex with the project plan and build workflows, Vitest, Playwright and local Supabase. Codex drafted this entry at my request. I reviewed and approved it.
 
 What I asked for (briefly): Explain how to detect distinct accounts using one browser in an attendance session, plan the two observations and implement the approved rules using synthetic data.
 
@@ -123,7 +131,7 @@ What I did with it: I approved [D-017](docs/agents/decisions/fraud-review.md#d-0
 
 ## 2026-12-26 · Session-specific browser pseudonyms for [issue #21](https://github.com/AlexBarac7/CourseAttendance/issues/21)
 
-Tool used: Codex with the project plan and build workflows, Vitest, Playwright and local Supabase. Codex drafted this entry at my request.
+Tool used: Codex with the project plan and build workflows, Vitest, Playwright and local Supabase. Codex drafted this entry at my request. I reviewed and approved it.
 
 What I asked for (briefly): Explain #21 against P42, plan only the necessary work and implement the approved plan with synthetic data.
 
@@ -133,7 +141,7 @@ What I did with it: I approved [D-016](docs/agents/decisions/fraud-review.md#d-0
 
 ## 2026-12-24 · Code age explanation for [issue #20](https://github.com/AlexBarac7/CourseAttendance/issues/20)
 
-Tool used: Codex with the project plan and build workflows, Vitest, Playwright and local Supabase. Codex drafted this entry at my request.
+Tool used: Codex with the project plan and build workflows, Vitest, Playwright and local Supabase. Codex drafted this entry at my request. I reviewed and approved it.
 
 What I asked for (briefly): Recheck P42 against the implementation, refresh the README and plan the first advisory signal. After approving the plan, I asked Codex to implement it and make every decision easy to find and count.
 
@@ -143,7 +151,7 @@ What I did with it: I approved deriving explanations when reading the journal, k
 
 ## 2026-12-23 · Private check-in attempt journal for [issue #19](https://github.com/AlexBarac7/CourseAttendance/issues/19)
 
-Tool used: Codex with the project plan and build workflows, local Supabase, PostgreSQL, Playwright and Vitest. Codex drafted this entry at my request.
+Tool used: Codex with the project plan and build workflows, local Supabase, PostgreSQL, Playwright and Vitest. Codex drafted this entry at my request. I reviewed and approved it.
 
 What I asked for (briefly): Build the journal in three stages on one branch. Start with the private database table, integrate it into check-in and verify how it behaves when requests overlap or a write fails.
 
@@ -153,7 +161,7 @@ What I did with it: I approved recording one throttled outcome per rate-limit in
 
 ## 2026-12-23 · Instructor review and pilot data limits for [issue #18](https://github.com/AlexBarac7/CourseAttendance/issues/18)
 
-Tool used: Codex. Codex drafted this entry at my request from the recorded decisions and open questions.
+Tool used: Codex. Codex drafted this entry at my request from the recorded decisions and open questions. I reviewed and approved it.
 
 What I asked for (briefly): Plan how an instructor could review suspicious check-ins, see possible legitimate explanations and record false positives. Identify which data and permissions the pilot would require.
 
@@ -163,7 +171,7 @@ What I did with it: I approved expandable roster rows and an advisory score to h
 
 ## 2026-12-23 · Rotating code classification and local checks for [issue #17](https://github.com/AlexBarac7/CourseAttendance/issues/17)
 
-Tool used: Codex with Vitest, GitHub CLI and Supabase CLI. Codex drafted this entry from my instructions and reported observations.
+Tool used: Codex with Vitest, GitHub CLI and Supabase CLI. Codex drafted this entry from my instructions and reported observations. I reviewed and approved it.
 
 What I asked for (briefly): Review the attendance flow and split fraud detection into [small tasks](https://github.com/AlexBarac7/CourseAttendance/issues/29). For the first task, classify rotating codes without changing which codes the API accepts.
 
