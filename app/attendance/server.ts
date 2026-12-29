@@ -5,13 +5,14 @@ import { serverPool } from "../api/database";
 import { browserPseudonym, prepareProfile, profileCookie, syntheticProfilesEnabled } from "./browser";
 import { networkPseudonyms, syntheticNetworkHeaders } from "./network";
 import { arrival, classifyCode, codeAt, rotation } from "./code";
+import { instructorHistory, meetingResult } from "./history";
 import { correct, roster } from "./roster";
 import { decide, evaluateSession } from "./review";
 
 let pool: ReturnType<typeof serverPool> | undefined;
 const closed = () => json({ error: "Session closed" }, 410);
 const invalid = () => json({ error: "Invalid input" }, 400);
-type Action = "open" | "details" | "code" | "roster" | "correct" | "review" | "close" | "check-in";
+type Action = "open" | "details" | "code" | "history" | "roster" | "correct" | "review" | "close" | "check-in";
 type Body = Record<string, unknown>;
 
 export function handler(action: Action) {
@@ -91,7 +92,7 @@ async function open(db: PoolClient, meeting: string, user: string, body: Body) {
 async function manage(db: PoolClient, id: string, user: string, action: Action, body: Body) {
   const enabled = syntheticProfilesEnabled() && !process.env.VERCEL;
   const lock = action === "close" || action === "correct" || action === "review" ? "for update of s for share of i" :
-    action === "roster" ? "for share of i" : "";
+    action === "roster" || action === "history" ? "for share of i" : "";
   if (action === "review" && !enabled) return forbidden();
   const {
     rows: [s],
@@ -109,6 +110,11 @@ async function manage(db: PoolClient, id: string, user: string, action: Action, 
     rows: [{ now }],
   } = await db.query("select clock_timestamp() as now");
   const active = !s.closed_at && now < s.expires_at;
+  if (action === "history") {
+    const person = (await roster(db, id, active)).find(row => row.key === body.key);
+    if (!person) return forbidden();
+    return json(await instructorHistory(db, s, person, enabled));
+  }
   if (action === "close") {
     await db.query(
       "update attendance_sessions set closed_at=least(clock_timestamp(),expires_at) where id=$1 and closed_at is null",
@@ -255,14 +261,9 @@ export async function studentSessions() {
               r.status, r.checked_in_at,
               r.status is null and (coalesce(e.joined_at>least(s.closed_at,s.expires_at),false)
                 or x.session_id is not null) as unregistered,
-              (select reason from private.attendance_reviews v
-                where v.session_id=s.id and v.student_id=e.student_id and v.outcome='confirm'
-                and not exists(select 1 from private.attendance_corrections a
-                  where a.session_id=s.id and a.student_id=e.student_id and a.changed_at>v.decided_at)
-                order by v.id desc limit 1) as reason,
-              (select jsonb_agg(jsonb_build_object('at',a.changed_at,'previous',a.previous_status,
-                'status',a.status,'reason',a.reason) order by a.id)
-                from private.attendance_corrections a where a.session_id=s.id and a.student_id=e.student_id) as corrections
+              ${meetingResult},
+              case when h.last_change is null or h.last_change<=v.decided_at then v.reason end as reason,
+              h.corrections
        from enrollments e0
        join private.attendance_members e using(course_id,group_id,student_id)
        join meetings m using (course_id, group_id)
@@ -271,6 +272,17 @@ export async function studentSessions() {
        join attendance_sessions s on s.meeting_id=m.id
        left join attendance_records r on r.session_id=s.id and r.student_id=e.student_id
        left join private.pre_enrollment_sessions x on x.session_id=s.id and x.student_id=e.student_id
+       left join lateral (
+         select max(a.changed_at) as last_change,
+                jsonb_agg(jsonb_build_object('at',a.changed_at,'previous',a.previous_status,
+                  'status',a.status,'reason',a.reason) order by a.id) as corrections
+         from private.attendance_corrections a where a.session_id=s.id and a.student_id=e.student_id
+       ) h on true
+       left join lateral (
+         select reason,decided_at from private.attendance_reviews
+         where session_id=s.id and student_id=e.student_id and outcome='confirm'
+         order by decided_at desc,id desc limit 1
+       ) v on true
        where e.student_id=$1 and ((s.closed_at is null and s.expires_at>now()) or r.status is not null
          or e.joined_at>least(s.closed_at,s.expires_at) or x.session_id is not null)
        order by s.expires_at, s.id`,

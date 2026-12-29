@@ -18,7 +18,12 @@ const locationExplanation: Record<LocationClass, string> = {
 
 type Attempt = Parameters<typeof evaluateBrowserSignals>[0][number] &
   Parameters<typeof evaluateNetworkSignals>[0][number] & { submission_id: string | null; received_at: Date };
-type Snapshot = ReturnType<typeof score> & { observations: string[]; awaitingSync?: boolean };
+type Snapshot = ReturnType<typeof score> & {
+  observations: string[];
+  technical?: string[];
+  awaitingSync?: boolean;
+  limited?: boolean;
+};
 type Decision = {
   outcome: "defer" | "dismiss" | "confirm";
   reason: string;
@@ -35,26 +40,44 @@ type Person = {
   name: string;
 };
 
+type StoredDecision = Decision & { session_id: string; student_id: string };
+type Input = {
+  session_id: string;
+  student_id: string;
+  awaiting_sync: boolean;
+  classification: LocationClass | null;
+};
+
 export async function evaluateSession(db: PoolClient, session: string) {
+  const forSession = await sessionEvaluators(db, [session]);
+  return forSession(session);
+}
+
+// Batch the history read, then isolate the evidence before computing any signals.
+export async function sessionEvaluators(db: PoolClient, sessions: string[]) {
   const { rows } = await db.query<Attempt>(
     `select id,session_id,student_id,received_at,outcome,submission_id,matched_window,
       browser_pseudonym,network_pseudonym,network_country_pseudonym
-     from private.attendance_attempts where session_id=$1 order by received_at,id`,
-    [session],
+     from private.attendance_attempts where session_id=any($1::uuid[]) order by received_at,id`,
+    [sessions],
   );
-  const { rows: decisions } = await db.query<Decision & { student_id: string }>(
-    `select student_id, outcome, reason, note, decided_at as at, snapshot, false_positives as "falsePositives"
-     from private.attendance_reviews where session_id=$1 order by id`,
-    [session],
+  const { rows: decisions } = await db.query<StoredDecision>(
+    `select session_id,student_id, outcome, reason, note, decided_at as at, snapshot, false_positives as "falsePositives"
+     from private.attendance_reviews where session_id=any($1::uuid[]) order by id`,
+    [sessions],
   );
+  const { rows: inputs } = await db.query<Input>(
+    "select session_id,student_id, awaiting_sync, classification from private.synthetic_review_inputs where session_id=any($1::uuid[])",
+    [sessions],
+  );
+  const journals = Map.groupBy(rows, (r) => r.session_id);
+  const histories = Map.groupBy(decisions, (r) => r.session_id);
+  const fixtures = Map.groupBy(inputs, (r) => r.session_id);
+  return (session: string) =>
+    buildSession(session, journals.get(session) ?? [], histories.get(session) ?? [], fixtures.get(session) ?? []);
+}
 
-  const { rows: inputs } = await db.query<{
-    student_id: string;
-    awaiting_sync: boolean;
-    classification: LocationClass | null;
-  }>("select student_id, awaiting_sync, classification from private.synthetic_review_inputs where session_id=$1", [
-    session,
-  ]);
+function buildSession(session: string, rows: Attempt[], decisions: StoredDecision[], inputs: Input[]) {
   const fixtures = new Map(inputs.map((row) => [row.student_id, row]));
 
   // No independently verified pilot cases are available under Q-004.
@@ -79,7 +102,12 @@ export async function evaluateSession(db: PoolClient, session: string) {
     }));
     const shared = browser.get(student) ?? [];
     const signals: BaseSignal[] = shared.map((item) => item.type);
-    const observations = shared.map((item) => item.observation);
+    const technical = shared.map((item) => item.observation);
+    const observations: string[] = shared.map((item) =>
+      item.type === "shared_browser"
+        ? "Este posibil ca studenții să fi folosit același dispozitiv pentru a confirma prezența."
+        : "Două confirmări au ajuns aproape simultan. O întârziere a conexiunii poate explica acest lucru.",
+    );
     if (shared.length)
       observations.push(
         shared[0].possibleCauses + " " + shared[0].limitation + " Verificați prezența celor implicați.",
@@ -88,7 +116,10 @@ export async function evaluateSession(db: PoolClient, session: string) {
     if (stale) {
       const explanation = explainStaleCode(stale.outcome)!;
       signals.push("stale_code");
-      observations.push([explanation.observation, explanation.possibleCauses, explanation.limitation].join(" "));
+      technical.push(explanation.observation);
+      observations.push(
+        "Aplicația a respins un cod expirat. " + explanation.possibleCauses + " Verificați ora încercării.",
+      );
     }
     if (repeatedInvalid(journal)) {
       signals.push("invalid_code");
@@ -102,15 +133,14 @@ export async function evaluateSession(db: PoolClient, session: string) {
     const location = input?.classification ?? undefined;
     if (location) observations.push("Scenariu sintetic. " + locationExplanation[location]);
     const limited =
-      !accepted?.browser_pseudonym ||
-      journal.some((row) => row.outcome === "invalid_code" && !row.submission_id);
+      !accepted?.browser_pseudonym || journal.some((row) => row.outcome === "invalid_code" && !row.submission_id);
     const dismissed = history
       .filter((d) => d.outcome === "dismiss")
       .flatMap((d) => d.snapshot.contributions.filter((item) => item.points > 0).map((item) => item.key));
     const result = score(signals, dismissed, location);
     const last = history.at(-1);
     const resolved = last?.outcome === "confirm" || (last?.outcome === "dismiss" && !result.total);
-    const snapshot = resolved ? last.snapshot : { ...result, observations };
+    const snapshot = resolved ? last.snapshot : { ...result, observations, technical };
     // Bind a decision to the exact evidence and review version seen by the instructor.
     const token = createHash("sha256")
       .update(
@@ -133,7 +163,7 @@ export async function evaluateSession(db: PoolClient, session: string) {
       history,
       token,
       resolved,
-      pending: !resolved && snapshot.pending,
+      pending: !resolved && (snapshot.pending || last?.outcome === "defer"),
       rates: snapshot.contributions
         .filter((item) => item.points > 0)
         .map(({ key }) => ({ key, label: rateLabel(pilotRates.get(key) ?? []) })),
@@ -179,8 +209,18 @@ export async function decide(
       falsePositives.some((key) => !review.contributions.some((item) => item.key === key && item.points))
     )
       return invalid();
-    const { contributions, raw, total, band, pending, observations, awaitingSync } = review;
-    const snapshot: Snapshot = { contributions, raw, total, band, pending, observations, awaitingSync };
+    const { contributions, raw, total, band, pending, observations, technical, awaitingSync, limited } = review;
+    const snapshot: Snapshot = {
+      contributions,
+      raw,
+      total,
+      band,
+      pending,
+      observations,
+      technical,
+      awaitingSync,
+      limited,
+    };
     await db.query(
       `insert into private.attendance_reviews
        (session_id,student_id,instructor_id,outcome,reason,note,snapshot,false_positives,previous_status,resulting_status)

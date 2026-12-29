@@ -19,9 +19,9 @@ export const labels = {
   uncertainFar: "Estimare imprecisă peste 100 m",
   campusFar: "În campus, în afara zonei laboratorului",
   outside: "În afara campusului",
-  shared_browser: "Profil de browser comun",
+  shared_browser: "Posibil dispozitiv folosit în comun",
   rapid_check_in: "Înregistrări apropiate în timp",
-  stale_code: "Cod vechi de două rotații",
+  stale_code: "Cod de prezență expirat",
   invalid_code: "Coduri invalide repetate",
 };
 

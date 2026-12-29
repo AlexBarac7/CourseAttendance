@@ -10,6 +10,7 @@ type Person = {
   checked_in_at: Date | null;
   status: Status | null;
   joined_later: boolean;
+  joined_at: Date | null;
   corrections: Correction[];
 };
 const digest = (...values: unknown[]) => createHash("sha256").update(JSON.stringify(values)).digest("hex");
@@ -17,7 +18,7 @@ const digest = (...values: unknown[]) => createHash("sha256").update(JSON.string
 export async function roster(db: PoolClient, id: string, active: boolean) {
   const { rows } = await db.query<Person>(
     `
-    select p.student_id,p.matriculation_number,coalesce(p.full_name,'Student ' || left(p.student_id::text,8)) as name,
+    select p.student_id,p.matriculation_number,p.joined_at,coalesce(p.full_name,'Student ' || left(p.student_id::text,8)) as name,
       r.checked_in_at,r.status,
       (coalesce(p.joined_at>least(s.closed_at,s.expires_at),false) or x.session_id is not null) as joined_later,
       coalesce(h.changes,'[]'::jsonb) as corrections

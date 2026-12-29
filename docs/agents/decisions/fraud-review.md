@@ -3,7 +3,7 @@
 ## D-015 · Explain advisory scores in expandable instructor roster rows
 - **Status:** approved
 - **Date:** 2026-12-23
-- **Confirmed:** 2026-12-24
+- **Confirmed:** 2026-12-29
 - **Rule:** Use the score to prioritize instructor review. Give less weight to observations with plausible everyday explanations. Avoid counting correlated evidence twice. Missing optional inputs and refused permissions contribute zero. A signal or score never changes attendance automatically. Only an explicit instructor decision can change attendance following a review.
 - **Instructor view:** Keep every row collapsed by default in the [instructor roster](../../../app/prezenta/[id]/panel.tsx). Show the student's name, check-in time, attendance status and review score. Let the instructor expand and collapse each row independently. Show all authorized details for that student, including the attempt timeline, observations, points counted or excluded and why, possible legitimate explanations, limitations and available review history. Distinguish observed facts from interpretations. Viewing details leaves attendance unchanged.
 - **Why:** The instructor can scan the whole group and investigate individual cases. Two students may legitimately share a phone when one battery dies.
@@ -40,7 +40,7 @@
 ## D-019 · Report network divergence once per code generation
 - **Status:** approved
 - **Date:** 2026-12-26
-- **Confirmed:** 2026-12-26
+- **Confirmed:** 2026-12-29
 - **Rule:** In synthetic evaluation, emit a single contextual observation per attendance session and matched code generation when two distinct accounts have accepted check-ins with complete, valid pseudonyms and both their network prefixes and IP countries differ. Exclude incomplete rows without penalty. Never attribute suspicion to an individual or change attendance automatically.
 - **Why:** A shared code generation can involve many accounts. A different exit country can reflect a VPN or roaming. Counting pairs or singling out a minority connection could mislead the instructor.
 - **Evidence:** Project owner approval of [issue #23](https://github.com/AlexBarac7/CourseAttendance/issues/23) stage B on 2026-12-26. See [network divergence](../../FRAUD-DETECTION.md#network-divergence), D-015, D-018 and [Q-004](../OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect).
@@ -58,7 +58,7 @@
 ## D-021 · Restrict fraud review to assigned instructors and explain decisions to students
 - **Status:** approved
 - **Date:** 2026-12-26
-- **Confirmed:** 2026-12-26
+- **Confirmed:** 2026-12-29
 - **Rule:** Only an instructor assigned to the course can review suspicions. Show the evidence and student history described in D-015 and allow an internal note. For an individual case, confirming suspicion records an absence, clearing it preserves presence, and deferring keeps the case pending with attendance unchanged. Require a reason for confirmation and dismissal. A deferral note is optional. The contextual network observation in D-019 contributes zero individual points.
 - **Student view:** Show students their own attendance status, check-in time, corrections and official reasons for changes. Keep scores, technical observations, internal notes and other students' data out of this view. Confirm pilot access with the institution under Q-004.
 - **Why:** Instructors need to explain decisions and identify false positives. A network observation describes a group and cannot identify who shared a code.
@@ -87,7 +87,7 @@
 ## D-026 · Keep scoring settings fixed for instructors and explain priority
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
+- **Confirmed:** 2026-12-29
 - **Rule:** The project team sets signal weights and review priority thresholds. Instructors cannot adjust them or select sensitivity presets. In the expandable row defined by D-015, show how each observation contributed to the total, why points were counted or excluded, and how the total maps to the displayed priority using the applicable score range. The instructor retains the review decision under D-021.
 - **Why:** Instructors can understand and question the priority of a case without having to configure the algorithm.
 - **Evidence:** Project owner approval of option A on 2026-12-28. Example values were illustrative. Numerical calibration and pilot permissions remain under [Q-004](../OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect).
@@ -96,7 +96,7 @@
 ## D-027 · Generate accessible review explanations from predefined templates
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
+- **Confirmed:** 2026-12-29
 - **Rule:** Generate short, non-accusatory messages from the [Romanian template catalog](../../FRAUD-DETECTION.md#instructor-message-templates) without an AI service. Fill in only authorized observations and known values. Distinguish observations from possible explanations. Where relevant, offer a plausible legitimate explanation and a practical check. For failed attempts, include whether a valid code subsequently confirmed attendance when known. Combine explanations for related observations where possible while preserving separate contributions under D-026.
 - **Scope:** Use everyday language in the main view. Reserve technical terminology for the optional detail in D-028. A label or example does not authorize detection, thresholds or data collection.
 - **Why:** Instructors need to understand what happened and what they can check without inferring intent from a signal.
@@ -106,7 +106,7 @@
 ## D-028 · Organize instructor review information in progressive disclosure levels
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
+- **Confirmed:** 2026-12-29
 - **Rule:** Extend the collapsed row in D-015 with review priority alongside the score and a visible expansion indicator. Keep independent expansion so multiple students can be reviewed at once. In the expanded row, present D-027 explanations and recommendations alongside the contributions, applicable score range and available histories defined by D-015 and D-026.
 - **Technical detail:** Within the expanded row offer an optional disclosure labeled “Cum a identificat aplicația această situație?” for the detection method and its limitations. The instructor can complete a review without opening it. Never expose raw identifiers, pseudonyms, cryptographic secrets or other sensitive technical data at any level.
 - **Why:** The first two levels support routine review while interested instructors can examine the method.
@@ -116,7 +116,7 @@
 ## D-029 · Filter the instructor roster by attendance and review status
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
+- **Confirmed:** 2026-12-29
 - **Rule:** Above the session roster offer “Toți” (default), “Prezenți”, “Absenți” and “De verificat”. Include each category's student count in its label. Count late arrivals as present. Review membership is independent of attendance, so a present student may also need review. Use only approved review criteria.
 - **State:** Distinguish students who have yet to check in during an active session from final absences. Preserve pending validation under D-023. See [Q-008](../OPEN-QUESTIONS.md#q-008--how-should-the-instructor-roster-handle-unresolved-review-states) for unresolved filter behavior.
 - **Why:** Instructors can find students quickly without mistaking an outstanding check-in or a review flag for an absence.
@@ -144,7 +144,7 @@
 ## D-032 · Filter unresolved reviews by priority and instructor outcome
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
+- **Confirmed:** 2026-12-29
 - **Rule:** Under D-029, include unresolved cases with medium, high or very high review priority in “De verificat” and its count. Low priority alone does not qualify. Its observations remain accessible in “Toți”. Under D-021, remove the case from the filter when the instructor confirms or dismisses the suspicion. Keep a deferred case in the filter.
 - **History:** Preserve the original score and review history according to the applicable retention policy. Removing a case from the filter does not erase its record or extend its retention period.
 - **Why:** Instructors can focus on pending decisions and still consult the original basis for a completed review.
@@ -174,7 +174,7 @@
 ## D-035 · Hide review controls when no checks are authorized
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
+- **Confirmed:** 2026-12-29
 - **Rule:** If the university authorizes no fraud checks for a session, hide the score and review priority columns and the “De verificat” filter. Show the [inactive checks message](../../design/README.md#instructor-review-roster) once above the roster. Limited evidence under D-033 and deferred checks under D-034 do not trigger this exception.
 - **Why:** One session notice explains why scores are unavailable without implying that students were evaluated.
 - **Evidence:** Project owner approval of the remaining Q-008 display rule for [issue #26](https://github.com/AlexBarac7/CourseAttendance/issues/26) on 2026-12-28.
@@ -183,7 +183,7 @@
 ## D-036 · Cap review scores and assign four priority bands
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
+- **Confirmed:** 2026-12-29
 - **Rule:** Use a 0–100 review score. Cap the total at 100 even when the counted contributions exceed 100. Assign “Redusă” for 0–19, “Medie” for 20–49, “Ridicată” for 50–74 and “Foarte ridicată” for 75–100. Apply the [approved badge colors](../../design/README.md#instructor-review-roster) under D-030 and the review filter rules in D-032.
 - **Scope:** These are the initial experimental bands for pilot evaluation. Signal weights remain open in Q-004.
 - **Why:** A shared scale lets instructors see how each score maps to a review priority.
@@ -247,7 +247,7 @@
 ## D-043 · Sum eligible contributions and explain score capping
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
+- **Confirmed:** 2026-12-29
 - **Rule:** For each student and session, sum the eligible individual contributions once each under D-015 and D-037 through D-042. Exclude session context under D-019 and D-042. Compute the final score as `min(100, sum)` and use that score for the D-036 priority band.
 - **Instructor view:** Keep every contribution visible in the D-026 breakdown even when the sum exceeds 100. Show the uncapped sum and explain why the final score stops at 100.
 - **Why:** Instructors can reconcile the displayed score with all counted observations, including those beyond the cap.
@@ -257,7 +257,7 @@
 ## D-044 · Confirm false positives per signal when dismissing a suspicion
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
+- **Confirmed:** 2026-12-29
 - **Rule:** When the assigned instructor dismisses an individual suspicion under D-021, preselect all individual signals in that case as possible false positives. Let the instructor change each selection before confirming the dismissal. Record only the signals still selected at confirmation as false positives. An unchecked signal does not establish fraud. Keep session context separate under D-019 and D-042.
 - **Why:** The instructor can confirm a common explanation once while distinguishing signals that merit different assessments.
 - **Evidence:** Project owner approval of option C on 2026-12-28. The [measurement plan](../../FRAUD-DETECTION.md#proposed-false-positive-measurement) remains open under Q-004.
@@ -266,7 +266,7 @@
 ## D-045 · Show pilot false positive rates in optional signal details
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
+- **Confirmed:** 2026-12-29
 - **Rule:** Document each signal's measured false positive rate in `PILOT.md`. When available, show the same aggregate pilot estimate to the assigned instructor in the optional “Cum a identificat aplicația această situație?” section under D-028. Keep the main roster free of these statistics.
 - **Why:** Instructors can consult a signal's observed limitations without adding a step to routine review. The rate describes pilot performance and cannot establish the probability of fraud in an individual case.
 - **Evidence:** Project owner approval of display option B on 2026-12-28. The [measurement method](../../FRAUD-DETECTION.md#proposed-false-positive-measurement) remains open in Q-004.
@@ -275,7 +275,7 @@
 ## D-046 · Calculate false positive rates per signal
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
+- **Confirmed:** 2026-12-29
 - **Rule:** For each signal, calculate `100 × eligible legitimate cases incorrectly flagged / all eligible legitimate cases`. Include verified legitimate cases without an alert in the denominator. Count each case once per signal. Exclude unverified cases until resolved, evaluate deliberate fraud trials separately and exclude cases without usable location data from location-based rates.
 - **Reporting:** Under D-045, show the percentage with the number of false positives and the total eligible legitimate cases. Show “Date indisponibile” when the denominator is zero. Report zero percent only when at least one eligible legitimate case was evaluated and none was incorrectly flagged.
 - **Why:** Counts let instructors interpret the pilot estimate in light of the sample size.
@@ -304,7 +304,7 @@
 ## D-049 · Reopen dismissed reviews only for new individual signals
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
+- **Confirmed:** 2026-12-29
 - **Rule:** After an instructor dismisses a suspicion, reopen review for new individual signals, including those discovered during later synchronization. Recomputing unchanged observations under D-048 does not reopen a case. Calculate the new priority from the new signals alone. Preserve the earlier score, observations and decision in the review history under D-032. Keep attendance unchanged until the instructor decides otherwise.
 - **Instructor view:** Apply D-032 and D-036 without exception after dismissal. A new score below 20 remains visible in “Toți”. Return the student to “De verificat” and its count when new signals alone reach at least 20 points. Indicate that new information arrived after the last review, show the prior decision time and identify the new observations separately. Session context alone cannot reopen an individual case.
 - **Why:** The instructor can assess new evidence without reviewing the same observations twice or losing the earlier decision.
@@ -314,7 +314,7 @@
 ## D-050 · Score uncertain lab distance separately from outside campus
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
+- **Confirmed:** 2026-12-29
 - **Consent:** Explain the purpose and request a separate opt-in for each session even if the browser remembers permission. Allow check-in in every case. Process coordinates, distance and reported accuracy transiently. Retain only the resulting classification. Show refusal and technical failure identically as unavailable, with zero points.
 - **Rule:** Use the reported accuracy without a fixed maximum error cutoff. If the uncertainty area touches or crosses the 100 m lab boundary, keep the reading uncertain. Assign 20 points only when its estimated distance from the lab center exceeds 100 m. An uncertain estimate at or below 100 m contributes zero. Distinguish the two uncertain classifications without retaining the distance.
 - **On campus:** When the device is classified as inside campus and the entire uncertainty area lies beyond the 100 m lab radius, assign 20 points once. Distinguish this classification from an uncertain lab distance in the instructor explanation. Location alone cannot establish that someone forwarded the code.

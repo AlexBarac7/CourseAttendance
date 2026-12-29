@@ -21,7 +21,7 @@ export default function Panel({ params }: PageProps<"/prezenta/[id]">) {
   const path = "/api/attendance/" + id;
   const [info, setInfo] = useState<Details>();
   const [data, setData] = useState<Roster>();
-  const [error, setError] = useState(false);
+  const [error, setError] = useState("");
   const [closing, setClosing] = useState(false);
   const [closeFailed, setCloseFailed] = useState(false);
   const [version, refresh] = useState(0);
@@ -29,22 +29,31 @@ export default function Panel({ params }: PageProps<"/prezenta/[id]">) {
     let timer: ReturnType<typeof setTimeout>;
     const controller = new AbortController();
     const signal = controller.signal;
+    function accessible(response: Response) {
+      if (response.status === 403) {
+        setData(undefined);
+        setError("Nu mai ai acces la această sesiune. Revino la orar pentru a vedea cursurile disponibile.");
+        return false;
+      }
+      if (!response.ok) throw new Error();
+      return true;
+    }
     async function load() {
       try {
         const response = await fetch(path, { signal });
-        if (!response.ok) throw new Error();
+        if (signal.aborted || !accessible(response)) return;
         setInfo(await response.json());
         const roster = await fetch(path + "/roster", { signal });
-        if (!roster.ok) throw new Error();
+        if (signal.aborted || !accessible(roster)) return;
         const result: Roster = await roster.json();
         if (signal.aborted) return;
         setData(result);
-        setError(false);
+        setError("");
         if (!result.active && !result.rows.some((row) => row.review?.awaitingSync)) return;
       } catch {
         if (signal.aborted) return;
         setData(undefined);
-        setError(true);
+        setError("Datele nu sunt disponibile. Se reîncearcă automat.");
       }
       timer = setTimeout(load, 4000);
     }
@@ -74,7 +83,7 @@ export default function Panel({ params }: PageProps<"/prezenta/[id]">) {
   return (
     <>
       <Link href="/orar">← Înapoi la orar</Link>
-      {error && <p role="alert">Datele nu sunt disponibile. Se reîncearcă automat.</p>}
+      {error && <p role="alert">{error}</p>}
       {info && data ? (
         <>
           <h1>

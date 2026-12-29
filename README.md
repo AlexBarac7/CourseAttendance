@@ -167,7 +167,8 @@ node scripts/test-local.mjs
 ```
 
 The test runner reads the local Supabase configuration and starts temporary
-Next.js servers on ports 3100 and 3101. It creates and removes its own
+Next.js servers on ports 3100, 3101 and 3102. Port 3102 exercises the roster
+with review disabled against the same local database. The runner creates and removes its own
 synthetic Auth users and course data. On Linux, if Chromium reports missing
 system libraries, use `npx playwright install --with-deps chromium`.
 

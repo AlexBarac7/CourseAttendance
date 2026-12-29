@@ -3,6 +3,44 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-29 · Reopened attendance and instructor navigation for #26
+
+Codex drafted this entry at my request using Git, Supabase, Playwright and Vitest.
+
+I requested a separate commit for the existing instructor history (`c4c87bb`) before implementing option B. Under D-073 both histories count the latest instructor attendance change across reopened sessions. D-074 adds name search, descending priority and an optional next case. Deferred low scores stay pending. New decision snapshots retain limited information and synchronization flags. Older decisions show only the flags recorded at the time.
+
+Three regression tests initially failed on the committed version. A 10-point deferral disappeared, an earlier late scan hid a correction and the roster started with a lower score. Explicit status typing fixed a TypeScript indexing error. Four new tests passed, including a confirmed absence followed by a correction in a different session. The local production build passed 93 browser and integration tests with synthetic data. All 121 unit tests, TypeScript, lint and ledger checks passed. The mobile check used a 375-pixel viewport. Demo records were unchanged. Instructor walkthrough and pilot evidence remain pending.
+
+## 2026-12-29 · Instructor access to individual history for #26
+
+Codex drafted this entry at my request using Git, Supabase, Playwright and Vitest.
+
+I chose option A for [D-072](docs/agents/DECISIONS.md#d-072--open-individual-course-history-from-the-instructor-roster) and kept the student view unchanged. The instructor can open the [course history](docs/ATTENDANCE.md#instructor-access-to-individual-history) in a side panel or a full-screen phone view. The panel groups reopened sessions and separates confirmed, dismissed and deferred decisions. A private table supports confirmed course periods and absence limits. No real dates or allowances were seeded.
+
+The first regression tests found a missing endpoint and link. An initial build failed because TypeScript inferred a general string for attendance states. Explicit types fixed the build. Visual inspection exposed a confusing absence label on a second session with no scan. A regression test now covers the clarification. All 121 unit tests and 89 browser and integration tests passed locally, including three new history scenarios. Build, TypeScript, lint and ledger checks passed. The local demo had three meetings per student and nine decisions in total. The history check was read-only. No instructor walkthrough or pilot evidence is claimed.
+
+## 2026-12-29 · Local review walkthrough
+
+Codex drafted this entry at my request. After I reviewed all pending demo cases, Codex added a separate closed session in local Supabase. The application evaluator verified three pending synthetic scores of 25, 60 and 85. The five existing decisions were preserved. No pilot data or production services were involved.
+
+I tested all three outcomes. A read-only audit confirmed four decisions across three cases, including a deferral followed by dismissal. All three cases were resolved. Recalculation matched the saved scores, and the student query returned the official absence reason only for the confirmed case.
+
+## 2026-12-29 · Instructor review and privacy for #26
+
+Codex drafted this entry at my request using Git, local Supabase, Playwright and Vitest.
+
+I approved the plan and asked for a review flow that instructors with little technical experience can navigate. The panel now labels expandable rows, explains the selected decision before saving and reports what changed. Technical explanations are optional. Manual corrections remain separate.
+
+Testing reproduced a private dismissal reason carrying into the student-visible absence field. The form now clears that field when changing actions. The review also distinguishes failed attempts on both sides of a successful check-in. The server denied access across courses and after revocation. A new local test server verifies review-disabled responses without simulated data.
+
+One new test initially matched two alerts. Its selector now targets the access message. TypeScript rejected an overly narrow inferred type for observations, fixed with an explicit string array. One focused run reported six passing tests but exited with code 143. The final full run exited successfully with 86 integration and browser tests and 121 unit tests passed separately. Four integration tests were added. Existing assertions were unchanged. Lint, TypeScript, build and ledger checks passed. The instructor walkthrough, pilot data and #27 load work remain separate.
+
+## 2026-12-29 · Instructor review plan for #26
+
+Codex drafted this entry at my request using Git, GitHub and the project planning workflow.
+
+I asked for a plan for #26 before continuing with #27 on the same branch. Codex checked the merged code and tests, marked #25 complete in [#29](https://github.com/AlexBarac7/CourseAttendance/issues/29) and recorded partial progress on #26 and #27. The [proposed checks](docs/FRAUD-DETECTION.md#instructor-review-acceptance) cover course isolation, private and official reasons, attempt ordering, filters and accessibility. Implementation and verification remain pending.
+
 ## 2026-12-29 · Provisional scores and synthetic location evidence for #25
 
 Codex drafted this entry at my request using Git, local Supabase, Vitest and Playwright.

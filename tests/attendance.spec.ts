@@ -1529,3 +1529,489 @@ test("closed roster refreshes a provisional score when synthetic checks synchron
     expect(JSON.stringify(mine)).not.toMatch(/outside|awaitingSync/);
   });
 });
+
+test("review panel separates private reasons, shows consequences and keeps deferred cases visible", async ({
+  page,
+}) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    expect((await f.submit()).status()).toBe(201);
+    await c.db.query(
+      "insert into private.synthetic_review_inputs(session_id,student_id,classification) values ($1,$2,'campusFar')",
+      [f.id, c.accounts.student.id],
+    );
+    await c.accounts.instructor.signIn(page);
+    await page.goto("/prezenta/" + f.id);
+    await expect(page.getByRole("button", { name: "Prezenți (1)" })).toBeVisible();
+    const pending = page.getByRole("button", { name: "De verificat (1)" });
+    await pending.click();
+    const details = page.getByRole("button", { name: /Detalii pentru/ });
+    await details.press("Enter");
+    await expect(details).toHaveAttribute("aria-expanded", "true");
+    const decision = page.getByLabel("Decizie");
+    await decision.selectOption("dismiss");
+    await page.getByLabel("Motivul respingerii").fill("Motiv privat");
+    await decision.selectOption("confirm");
+    await expect(page.getByLabel(/Motivul absenței/)).toHaveValue("");
+    await expect(page.getByText(/Studentul va vedea motivul absenței/)).toBeVisible();
+    await decision.selectOption("defer");
+    await page.getByLabel(/Notă internă/).fill("Notă privată");
+    await page.getByRole("button", { name: "Salvează decizia" }).click();
+    await expect(page.getByText("Verificare amânată", { exact: true })).toBeVisible();
+    await expect(pending).toBeVisible();
+    await decision.selectOption("dismiss");
+    await page.getByLabel("Motivul respingerii").fill("Verificat");
+    await page.getByRole("button", { name: "Salvează decizia" }).click();
+    await expect(page.getByText("Nu mai sunt cazuri de verificat.")).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: /Prezența a rămas neschimbată/ })).toBeVisible();
+    const mine = await (await f.student.get("/api/attendance/mine")).json();
+    expect(mine.sessions[0].status).toBe("late");
+    expect(JSON.stringify(mine)).not.toMatch(/Notă privată|Verificat|Motiv privat|campusFar/);
+  });
+});
+
+test("review panel describes failed attempts on both sides of a valid check-in", async ({ page }) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    expect((await f.submit()).status()).toBe(201);
+    await c.db.query(
+      `insert into private.attendance_attempts(session_id,student_id,outcome,code_classification,matched_window,received_at)
+       select session_id,student_id,'stale_code','stale',1,received_at + offset_seconds * interval '1 second'
+       from private.attendance_attempts cross join (values (-1),(1)) offsets(offset_seconds)
+       where session_id=$1 and outcome='accepted'`,
+      [f.id],
+    );
+    await c.accounts.instructor.signIn(page);
+    await page.goto("/prezenta/" + f.id);
+    await page.getByRole("button", { name: /Detalii pentru/ }).click();
+    await expect(page.getByText(/înainte și după confirmarea prezenței/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "De verificat (0)" })).toBeVisible();
+    await page.getByText("Cum a identificat aplicația această situație?").click();
+    await expect(page.getByText(/· Cod expirat/)).toHaveCount(2);
+    await expect(page.getByText(/Date indisponibile/)).toBeVisible();
+    expect(
+      (await c.db.query("select * from private.attendance_reviews where session_id=$1", [f.id])).rowCount,
+    ).toBe(0);
+    expect((await (await f.student.get("/api/attendance/mine")).json()).sessions[0].status).toBe("late");
+  });
+});
+
+test("review panel enforces course isolation, revocation and disabled checks on the server", async ({ page }) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await f.submit();
+    const roster = f.path + "/roster";
+    const review = f.path + "/review";
+    const row = (await (await f.teacher.get(roster)).json()).rows[0];
+    const data = { outcome: "defer", token: row.review.token };
+    const inactive = "http://127.0.0.1:3102";
+    const headers = { cookie: c.accounts.instructor.cookie };
+    const result = await (await page.request.get(inactive + roster, { headers })).json();
+    expect(result.enabled).toBe(false);
+    expect(result.rows[0].review).toBeUndefined();
+    expect((await page.request.post(inactive + review, { data, headers })).status()).toBe(403);
+    await c.accounts.instructor.signIn(page);
+    await page.goto("/prezenta/" + f.id);
+    await page.getByRole("button", { name: /Detalii pentru/ }).click();
+    await setup(async (other) => {
+      expect((await other.accounts.instructor.api.get(roster)).status()).toBe(403);
+      expect((await other.accounts.instructor.api.post(review, { data })).status()).toBe(403);
+    });
+    await c.db.query("delete from course_instructors where course_id=$1", [c.course]);
+    expect((await f.teacher.post(review, { data })).status()).toBe(403);
+    await expect(page.getByRole("button", { name: /Detalii pentru/ })).toHaveCount(0, { timeout: 9000 });
+    await expect(page.getByRole("alert").filter({ hasText: "acces" })).toContainText(
+      "Nu mai ai acces la această sesiune",
+    );
+  });
+});
+
+test("review panel explains the cap and possible phone sharing without technical terms", async ({ page }) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    const second = await c.addStudent();
+    await f.submit();
+    await second.post(f.path + "/check-in", { data: { code: f.code } });
+    await c.db.query(
+      "update private.attendance_attempts set browser_pseudonym=decode(repeat('aa',32),'hex'),received_at=statement_timestamp() where session_id=$1",
+      [f.id],
+    );
+    await c.db.query(
+      "insert into private.synthetic_review_inputs(session_id,student_id,classification) values ($1,$2,'outside')",
+      [f.id, c.accounts.student.id],
+    );
+    await c.accounts.instructor.signIn(page);
+    await page.goto("/prezenta/" + f.id);
+    await page.getByRole("row").filter({ hasText: "100 · Foarte ridicată" }).getByRole("button").click();
+    await expect(page.getByText("Totalul de 110 puncte este plafonat la 100.")).toBeVisible();
+    await expect(page.getByText(/100 \/ 100 · Foarte ridicată/)).toBeVisible();
+    await expect(page.getByText(/același dispozitiv/).first()).toBeVisible();
+    await expect(page.getByText(/Serverul|0 ms|profil de browser/i).filter({ visible: true })).toHaveCount(0);
+    await page.getByText("Cum a identificat aplicația această situație?").click();
+    await expect(page.getByText(/0 ms/)).toBeVisible();
+  });
+});
+
+test("instructor history groups reopened meetings, counts absences and isolates the roster", async ({ page }) => {
+  await setup(async (c) => {
+    const first = await active(c);
+    await first.submit();
+    await first.teacher.post(first.path + "/close", { data: {} });
+    const repeated = await first.open();
+    const again = (await repeated.json()).id;
+    await first.teacher.post("/api/attendance/" + again + "/close", { data: {} });
+    const second = await active(c);
+    await second.teacher.post(second.path + "/close", { data: {} });
+    const current = await active(c);
+    const outsider = await c.addStudent();
+    const roster = (await (await current.teacher.get(current.path + "/roster")).json()).rows;
+    const endpoint = current.path + "/history";
+    const read = async (key: string) => current.teacher.post(endpoint, { data: { key } });
+    const responses = await Promise.all(
+      roster.map(async (row: { key: string }) => {
+        const response = await read(row.key);
+        expect(response.status()).toBe(200);
+        return { row, history: await response.json() };
+      }),
+    );
+    const person = responses.find((r) => r.history.totals.present === 1)!;
+    const other = responses.find((r) => r !== person)!;
+    expect(person.history.totals).toMatchObject({ present: 1, late: 1, absent: 1, pending: 0 });
+    expect(person.history.meetings).toHaveLength(3);
+    expect(person.history.meetings.find((m: { status: string }) => m.status === "late").sessions).toHaveLength(2);
+    expect(person.history.limit).toBeNull();
+    expect(other.history.totals).toMatchObject({ present: 0, absent: 0 });
+    expect(other.history.meetings.filter((m: { status: string }) => m.status === "unregistered")).toHaveLength(2);
+    expect(JSON.stringify(person.history)).not.toMatch(/student_id|matriculation|pseudonym|token|secret|version/);
+    const data = { key: person.row.key };
+    for (const who of [outsider, current.student, c.accounts.admin.api, c.accounts.secretariat.api])
+      expect((await who.post(endpoint, { data })).status()).toBe(403);
+    expect((await first.teacher.post(first.path + "/history", { data })).status()).toBe(403);
+    await setup(async (foreign) => {
+      expect((await foreign.accounts.instructor.api.post(endpoint, { data })).status()).toBe(403);
+    });
+    await c.db.query(
+      "insert into private.attendance_terms(course_id,starts_on,ends_on,allowed_absences) values($1,current_date-10,current_date+10,1)",
+      [c.course],
+    );
+    await c.accounts.instructor.signIn(page);
+    let requests = 0;
+    page.on("request", (r) => {
+      if (r.url().endsWith(endpoint)) requests++;
+    });
+    await page.goto("/prezenta/" + current.id);
+    const filter = page.getByRole("button", { name: "Neînregistrați (2)" });
+    await filter.click();
+    expect(requests).toBe(0);
+    const link = page.getByRole("link", { name: "Istoricul studentului " + person.history.name });
+    await link.press("Enter");
+    const dialog = page.getByRole("dialog", { name: /Istoricul studentului/ });
+    await expect(dialog.getByText(/Limită atinsă/)).toBeVisible();
+    await dialog.getByRole("button", { name: /Întârzieri/ }).click();
+    await dialog.locator("summary").first().click();
+    await expect(dialog.getByRole("link", { name: /Deschide sesiunea/ })).toHaveCount(2);
+    await expect(dialog.getByText(/Fără înregistrare în această sesiune/)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toHaveCount(0);
+    await expect(filter).toHaveAttribute("aria-pressed", "true");
+    await expect(link).toBeFocused();
+    await c.db.query("delete from course_instructors where course_id=$1", [c.course]);
+    expect((await read(data.key)).status()).toBe(403);
+  });
+});
+
+test("instructor history on mobile displays prior decisions and corrections without changing scores", async ({
+  page,
+}) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await f.submit();
+    await c.db.query(
+      "insert into private.synthetic_review_inputs(session_id,student_id,classification) values ($1,$2,'outside')",
+      [f.id, c.accounts.student.id],
+    );
+    const read = async () => (await (await f.teacher.get(f.path + "/roster")).json()).rows[0];
+    const before = await read();
+    expect(
+      (
+        await f.teacher.post(f.path + "/review", {
+          data: { token: before.review.token, outcome: "dismiss", reason: "În sală", note: "Observație privată" },
+        })
+      ).status(),
+    ).toBe(200);
+    expect(
+      (
+        await f.teacher.post(f.path + "/correct", {
+          data: { version: before.version, status: "present", reason: "technical", note: "Corecție internă" },
+        })
+      ).status(),
+    ).toBe(200);
+    await f.teacher.post(f.path + "/close", { data: {} });
+    const current = await active(c);
+    await current.submit();
+    await c.db.query(
+      "insert into private.synthetic_review_inputs(session_id,student_id,classification) values ($1,$2,'uncertainFar')",
+      [current.id, c.accounts.student.id],
+    );
+    const row = async () => (await (await current.teacher.get(current.path + "/roster")).json()).rows[0];
+    const original = await row();
+    await page.setViewportSize({ width: 375, height: 812 });
+    await c.accounts.instructor.signIn(page);
+    await page.goto("/prezenta/" + current.id);
+    await page.getByRole("link", { name: /Istoricul studentului/ }).click({ timeout: 4000 });
+    const dialog = page.getByRole("dialog", { name: /Istoricul studentului/ });
+    await dialog.getByRole("button", { name: /Cazuri semnalate/ }).click();
+    await expect(dialog.getByText(/De verificat/).first()).toBeVisible();
+    await dialog.locator("summary").filter({ hasText: "Suspiciune respinsă" }).click();
+    await expect(dialog.getByText(/Observație privată/)).toBeVisible();
+    await expect(dialog.getByText(/Corecție internă/)).toBeVisible();
+    await expect(dialog.getByRole("link", { name: /Deschide sesiunea/ })).toHaveAttribute(
+      "href",
+      "/prezenta/" + f.id,
+    );
+    expect(
+      await dialog.evaluate((el) => el.clientWidth >= el.scrollWidth && el.clientWidth === window.innerWidth),
+    ).toBe(true);
+    await dialog.getByRole("button", { name: "Închide istoricul" }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(await row()).toEqual(original);
+    const off = await page.request.post("http://127.0.0.1:3102" + current.path + "/history", {
+      data: { key: original.key },
+      headers: { cookie: c.accounts.instructor.cookie },
+    });
+    expect(off.status()).toBe(200);
+    const disabled = await off.json();
+    expect(disabled.enabled).toBe(false);
+    expect(JSON.stringify(disabled)).not.toMatch(/Observație privată|outside|uncertainFar|snapshot|observations/);
+    expect(JSON.stringify(await (await f.student.get("/api/attendance/mine")).json())).not.toMatch(
+      /Observație privată|Corecție internă/,
+    );
+  });
+});
+
+test("instructor history keeps pending roster entries separate and limits the confirmed period", async () => {
+  await setup(
+    async (c) => {
+      const past = await active(c);
+      await past.teacher.post(past.path + "/close", { data: {} });
+      await c.db.query(
+        "update meetings set starts_at=starts_at-interval '2 months' where id=(select meeting_id from attendance_sessions where id=$1)",
+        [past.id],
+      );
+      await c.db.query(
+        "insert into roster_entries(course_id,group_id,matriculation_number,full_name,email) values ($1,$2,'A','Pending',$3)",
+        [c.course, c.group, c.accounts.student.email],
+      );
+      const f = await active(c);
+      await f.teacher.post(f.path + "/close", { data: {} });
+      const row = (await (await f.teacher.get(f.path + "/roster")).json()).rows[0];
+      const read = async () =>
+        await (await f.teacher.post(f.path + "/history", { data: { key: row.key } })).json();
+      const before = await read();
+      expect(before.meetings.map((m: { status: string }) => m.status)).toEqual(["absent", "unregistered"]);
+      expect(before.totals.absent).toBe(1);
+      expect(
+        (
+          await f.teacher.post(f.path + "/correct", {
+            data: { version: row.version, status: "present", reason: "no_phone" },
+          })
+        ).status(),
+      ).toBe(200);
+      await c.db.query(
+        "insert into private.attendance_terms(course_id,starts_on,ends_on,allowed_absences) values($1,current_date-7,current_date+7,1)",
+        [c.course],
+      );
+      const after = await read();
+      expect(after.meetings).toHaveLength(1);
+      expect(after.meetings[0].sessions[0].corrections[0].reason).toBe("no_phone");
+      expect(after.totals).toMatchObject({ present: 1, absent: 0 });
+    },
+    { enrollStudent: false },
+  );
+});
+
+test("review improvements keep low deferred scores pending and preserve availability at decision time", async ({
+  page,
+}) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await f.submit();
+    const ids = [f.id, c.accounts.student.id];
+    await c.db.query(
+      `insert into private.attendance_attempts(session_id,student_id,outcome,code_classification,matched_window)
+      values ($1,$2,'stale_code','stale',1)`,
+      ids,
+    );
+    await c.db.query(
+      "insert into private.synthetic_review_inputs(session_id,student_id,awaiting_sync) values ($1,$2,true)",
+      ids,
+    );
+    const read = async () => (await (await f.teacher.get(f.path + "/roster")).json()).rows[0];
+    const before = await read();
+    expect(before.review).toMatchObject({ total: 10, pending: false, limited: true });
+    const save = async (outcome: string) =>
+      f.teacher.post(f.path + "/review", {
+        data: { token: (await read()).review.token, outcome, reason: "Verificat" },
+      });
+    expect((await save("defer")).status()).toBe(200);
+    expect((await read()).review).toMatchObject({ total: 10, pending: true, resolved: false });
+    await c.accounts.instructor.signIn(page);
+    await page.goto("/prezenta/" + f.id);
+    await page.getByRole("button", { name: "De verificat (1)" }).click();
+    const open = page.getByRole("link", { name: /Istoricul studentului/ });
+    await open.click();
+    const dialog = page.getByRole("dialog", { name: /Istoricul studentului/ });
+    await dialog.locator("summary").first().click();
+    await expect(dialog.getByText(/În așteptarea sincronizării/).first()).toBeVisible();
+    await expect(dialog.getByText(/Informații limitate/).first()).toBeVisible();
+    await page.keyboard.press("Escape");
+    await c.db.query("update private.synthetic_review_inputs set awaiting_sync=false where session_id=$1", [f.id]);
+    await c.db.query(
+      "update private.attendance_attempts set browser_pseudonym=decode(repeat('aa',32),'hex') where session_id=$1 and outcome='accepted'",
+      [f.id],
+    );
+    const history = await (await f.teacher.post(f.path + "/history", { data: { key: before.key } })).json();
+    expect(history.totals.pending).toBe(1);
+    expect(history.meetings[0].sessions[0].review).toMatchObject({
+      awaitingSync: false,
+      limited: false,
+      history: [{ limited: true, awaitingSync: true }],
+    });
+    expect((await save("dismiss")).status()).toBe(200);
+    expect((await read()).review.pending).toBe(false);
+  });
+});
+
+test("review improvements select the last instructor change across reopened sessions in both histories", async ({
+  page,
+}) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await f.submit();
+    await f.teacher.post(f.path + "/close", { data: {} });
+    const next = "/api/attendance/" + (await (await f.open()).json()).id;
+    const person = async (path: string) => (await (await f.teacher.get(path + "/roster")).json()).rows[0];
+    const correct = async (path: string, status: string) =>
+      expect(
+        (
+          await f.teacher.post(path + "/correct", {
+            data: { version: (await person(path)).version, status, reason: "technical" },
+          })
+        ).status(),
+      ).toBe(200);
+    const history = async () =>
+      await (await f.teacher.post(f.path + "/history", { data: { key: (await person(f.path)).key } })).json();
+    await correct(next, "present");
+    expect((await history()).totals).toMatchObject({ present: 1, late: 0, absent: 0 });
+    await correct(f.path, "absent");
+    expect((await history()).totals).toMatchObject({ present: 0, late: 0, absent: 1 });
+    await c.accounts.student.signIn(page);
+    await page.goto("/orar");
+    const list = page.getByRole("region", { name: "Istoricul prezențelor" });
+    await list.locator("summary").filter({ hasText: "Demo lab" }).click();
+    await expect(list.getByRole("listitem")).toHaveCount(1);
+    await expect(list.getByRole("listitem")).toContainText("Absent");
+    await expect(list.locator("summary")).toContainText("0 prezențe");
+    await correct(next, "late");
+    expect((await history()).totals).toMatchObject({ present: 1, late: 1, absent: 0 });
+    await expect(list.getByText(/Prezent cu întârziere/).first()).toBeVisible({ timeout: 8000 });
+    expect((await person(f.path)).checked_in_at).not.toBeNull();
+  });
+});
+
+test("review improvements search names, order pending scores and open the next case after saving", async ({
+  page,
+}) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await c.addStudent();
+    await c.addStudent();
+    await c.db.query(
+      `with people as (select student_id,row_number() over(order by student_id) n from enrollments where group_id=$1)
+    insert into roster_entries(course_id,group_id,student_id,matriculation_number,full_name,email)
+    select $2,$1,student_id,n::text,(array['Ana Șerban','Bogdan Pop','Carmen Roșu'])[n],'test'||n||'@ulbsibiu.ro' from people`,
+      [c.group, c.course],
+    );
+    await c.db.query(
+      `insert into private.synthetic_review_inputs(session_id,student_id,classification)
+    select $1,student_id,case when full_name='Bogdan Pop' then 'outside' else 'campusFar' end from roster_entries where course_id=$2`,
+      [f.id, c.course],
+    );
+    await page.setViewportSize({ width: 375, height: 812 });
+    await c.accounts.instructor.signIn(page);
+    await page.goto("/prezenta/" + f.id);
+    await page.getByRole("button", { name: "De verificat (3)" }).click();
+    const details = page.getByRole("button", { name: /Detalii pentru/ });
+    await expect(details.first()).toHaveAccessibleName("Detalii pentru Bogdan Pop");
+    const search = page.getByRole("searchbox", { name: "Caută student" });
+    await search.fill("SERBAN");
+    await expect(details).toHaveCount(1);
+    await expect(details.first()).toHaveAccessibleName("Detalii pentru Ana Șerban");
+    await search.fill("inexistent");
+    await expect(page.getByText(/Niciun student/)).toBeVisible();
+    await page.getByRole("button", { name: "Șterge căutarea" }).click();
+    await details.first().click();
+    await page.getByLabel("Decizie").selectOption("defer");
+    await page.getByRole("button", { name: "Salvează decizia" }).click();
+    const next = page.getByRole("button", { name: /Următorul caz/ });
+    await next.click();
+    const ana = page.getByRole("button", { name: "Detalii pentru Ana Șerban" });
+    await expect(ana).toHaveAttribute("aria-expanded", "true");
+    await expect(ana).toBeFocused();
+    const form = page
+      .locator("form")
+      .filter({ has: page.getByLabel("Decizie") })
+      .last();
+    await form.getByLabel("Decizie").selectOption("dismiss");
+    await form.getByLabel("Motivul respingerii").fill("Verificat");
+    await form.getByRole("button", { name: "Salvează decizia" }).click();
+    await expect(page.getByRole("button", { name: "De verificat (2)" })).toBeVisible();
+    await next.click();
+    await expect(page.getByRole("button", { name: "Detalii pentru Carmen Roșu" })).toBeFocused();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  });
+});
+
+test("review improvements count a confirmed absence over an earlier scan until a later correction", async () => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await f.submit();
+    await f.teacher.post(f.path + "/close", { data: {} });
+    const { id } = await (await f.open()).json();
+    const path = "/api/attendance/" + id;
+    const { code } = await (await f.teacher.get(path + "/code")).json();
+    expect((await f.student.post(path + "/check-in", { data: { code } })).status()).toBe(201);
+    await c.db.query(
+      "insert into private.synthetic_review_inputs(session_id,student_id,classification) values ($1,$2,'outside')",
+      [id, c.accounts.student.id],
+    );
+    const person = async (path: string) => (await (await f.teacher.get(path + "/roster")).json()).rows[0];
+    const original = await person(f.path);
+    const history = async () =>
+      (await (await f.teacher.post(f.path + "/history", { data: { key: original.key } })).json()).totals;
+    const mine = async () =>
+      (await (await f.student.get("/api/attendance/mine")).json()).sessions.filter(
+        (s: { in_history: boolean }) => s.in_history,
+      );
+    const data = {
+      token: (await person(path)).review.token,
+      outcome: "confirm",
+      reason: "Verificare în sală",
+      note: "Observație privată",
+    };
+    expect((await f.teacher.post(path + "/review", { data })).status()).toBe(200);
+    expect(await history()).toMatchObject({ absent: 1, present: 0 });
+    const result = await mine();
+    expect(result).toMatchObject([{ id, status: "absent", reason: data.reason }]);
+    expect(JSON.stringify(result)).not.toContain(data.note);
+    expect(
+      (
+        await f.teacher.post(f.path + "/correct", {
+          data: { version: original.version, status: "present", reason: "technical" },
+        })
+      ).status(),
+    ).toBe(200);
+    expect(await history()).toMatchObject({ absent: 0, present: 1 });
+    expect(await mine()).toMatchObject([{ id: f.id, status: "present", reason: null }]);
+  });
+});
