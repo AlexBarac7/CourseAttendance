@@ -1,12 +1,24 @@
 import { createHash } from "node:crypto";
 import type { PoolClient } from "pg";
 import { evaluateBrowserSignals, evaluateNetworkSignals, explainStaleCode } from "./signals";
-import { rateLabel, repeatedInvalid, score, type Signal } from "./scoring";
+import { rateLabel, repeatedInvalid, score, type BaseSignal, type LocationClass, type Signal } from "./scoring";
 import { json } from "../api/courses/access";
+
+const locationExplanation: Record<LocationClass, string> = {
+  unavailable: "Lipsa informațiilor despre localizare nu adaugă puncte.",
+  inside: "Clasificarea indică zona laboratorului și nu adaugă puncte.",
+  uncertainNear: "Estimarea nu depășește 100 m și nu adaugă puncte.",
+  uncertainFar:
+    "Estimarea depășește 100 m, dar este imprecisă. Studentul ar putea fi în clădire. Verificați dacă este în sală.",
+  campusFar:
+    "Dispozitivul pare să fie în campus, la peste 100 m de centrul zonei laboratorului. Verificați dacă studentul este în sală.",
+  outside:
+    "Dispozitivul pare să fie în afara campusului. Localizarea poate fi imprecisă. Verificați dacă studentul este în sală.",
+};
 
 type Attempt = Parameters<typeof evaluateBrowserSignals>[0][number] &
   Parameters<typeof evaluateNetworkSignals>[0][number] & { submission_id: string | null; received_at: Date };
-type Snapshot = ReturnType<typeof score> & { observations: string[] };
+type Snapshot = ReturnType<typeof score> & { observations: string[]; awaitingSync?: boolean };
 type Decision = {
   outcome: "defer" | "dismiss" | "confirm";
   reason: string;
@@ -36,6 +48,15 @@ export async function evaluateSession(db: PoolClient, session: string) {
     [session],
   );
 
+  const { rows: inputs } = await db.query<{
+    student_id: string;
+    awaiting_sync: boolean;
+    classification: LocationClass | null;
+  }>("select student_id, awaiting_sync, classification from private.synthetic_review_inputs where session_id=$1", [
+    session,
+  ]);
+  const fixtures = new Map(inputs.map((row) => [row.student_id, row]));
+
   // No independently verified pilot cases are available under Q-004.
   // Never infer a denominator from instructor dismissals.
   const pilotRates = new Map<Signal, Parameters<typeof rateLabel>[0]>();
@@ -57,7 +78,7 @@ export async function evaluateSession(db: PoolClient, session: string) {
       falsePositives: row.falsePositives,
     }));
     const shared = browser.get(student) ?? [];
-    const signals: Signal[] = shared.map((item) => item.type);
+    const signals: BaseSignal[] = shared.map((item) => item.type);
     const observations = shared.map((item) => item.observation);
     if (shared.length)
       observations.push(
@@ -76,27 +97,46 @@ export async function evaluateSession(db: PoolClient, session: string) {
       );
     }
     const accepted = journal.find((row) => row.outcome === "accepted");
+    const input = fixtures.get(student);
+    const awaitingSync = input?.awaiting_sync ?? false;
+    const location = input?.classification ?? undefined;
+    if (location) observations.push("Scenariu sintetic. " + locationExplanation[location]);
     const limited =
-      !accepted?.browser_pseudonym || journal.some((row) => row.outcome === "invalid_code" && !row.submission_id);
+      !accepted?.browser_pseudonym ||
+      journal.some((row) => row.outcome === "invalid_code" && !row.submission_id);
     const dismissed = history
       .filter((d) => d.outcome === "dismiss")
-      .flatMap((d) => d.snapshot.contributions.map((item) => item.key));
-    const result = score(signals, dismissed);
+      .flatMap((d) => d.snapshot.contributions.filter((item) => item.points > 0).map((item) => item.key));
+    const result = score(signals, dismissed, location);
     const last = history.at(-1);
     const resolved = last?.outcome === "confirm" || (last?.outcome === "dismiss" && !result.total);
     const snapshot = resolved ? last.snapshot : { ...result, observations };
     // Bind a decision to the exact evidence and review version seen by the instructor.
     const token = createHash("sha256")
-      .update(JSON.stringify([session, student, version, history.length, snapshot, journal.map((r) => r.id)]))
+      .update(
+        JSON.stringify([
+          session,
+          student,
+          version,
+          history.length,
+          awaitingSync,
+          location,
+          snapshot,
+          journal.map((r) => r.id),
+        ]),
+      )
       .digest("hex");
     return {
       ...snapshot,
+      awaitingSync,
       limited,
       history,
       token,
       resolved,
       pending: !resolved && snapshot.pending,
-      rates: snapshot.contributions.map(({ key }) => ({ key, label: rateLabel(pilotRates.get(key) ?? []) })),
+      rates: snapshot.contributions
+        .filter((item) => item.points > 0)
+        .map(({ key }) => ({ key, label: rateLabel(pilotRates.get(key) ?? []) })),
       reopened: !resolved && dismissed.length > 0,
       timeline: journal.map((a) => ({ at: a.received_at.toISOString(), outcome: a.outcome })),
     };
@@ -139,8 +179,8 @@ export async function decide(
       falsePositives.some((key) => !review.contributions.some((item) => item.key === key && item.points))
     )
       return invalid();
-    const { contributions, raw, total, band, pending, observations } = review;
-    const snapshot: Snapshot = { contributions, raw, total, band, pending, observations };
+    const { contributions, raw, total, band, pending, observations, awaitingSync } = review;
+    const snapshot: Snapshot = { contributions, raw, total, band, pending, observations, awaitingSync };
     await db.query(
       `insert into private.attendance_reviews
        (session_id,student_id,instructor_id,outcome,reason,note,snapshot,false_positives,previous_status,resulting_status)

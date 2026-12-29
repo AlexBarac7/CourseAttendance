@@ -36,11 +36,11 @@ export default function Panel({ params }: PageProps<"/prezenta/[id]">) {
         setInfo(await response.json());
         const roster = await fetch(path + "/roster", { signal });
         if (!roster.ok) throw new Error();
-        const result = await roster.json();
+        const result: Roster = await roster.json();
         if (signal.aborted) return;
         setData(result);
         setError(false);
-        if (!result.active) return;
+        if (!result.active && !result.rows.some((row) => row.review?.awaitingSync)) return;
       } catch {
         if (signal.aborted) return;
         setData(undefined);

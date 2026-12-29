@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import type { Review } from "../../attendance/review";
-import { labels } from "../../attendance/scoring";
+import { labels, locationPoints } from "../../attendance/scoring";
 import { Button } from "../../components/ui/button";
 import { Table } from "../../components/ui/table";
 import { AttendanceStatus } from "../../components/ui/attendance-status";
@@ -118,12 +118,13 @@ function Details({ review: r, ...props }: Props & { review: Review }) {
   return (
     <div className={styles.review}>
       <strong>
+        {r.awaitingSync && "Scor provizoriu · "}
         {r.total} / 100 · {r.band.label} ({r.band.range})
       </strong>
       {r.limited && <small>Informații limitate</small>}
-      {!r.contributions.length && (
+      {!r.contributions.some((c) => c.points) && (
         <p>
-          {r.limited
+          {r.limited || r.awaitingSync
             ? "Nu au fost detectate semnale în datele disponibile."
             : "Nu au fost detectate semnale de suspiciune."}
         </p>
@@ -140,7 +141,12 @@ function Details({ review: r, ...props }: Props & { review: Review }) {
       {r.contributions.map((c) => (
         <div key={c.key}>
           {r.reopened && c.points > 0 && <strong>Nou · </strong>}
-          {labels[c.key]} · {c.points ? "+" + c.points : "0, analizat anterior"}
+          {labels[c.key]} ·{" "}
+          {c.points
+            ? "+" + c.points
+            : c.key in locationPoints && !locationPoints[c.key as keyof typeof locationPoints]
+              ? "0"
+              : "0, analizat anterior"}
         </div>
       ))}
       {r.raw > 100 && <p>Totalul de {r.raw} puncte este plafonat la 100.</p>}
@@ -182,6 +188,7 @@ function Details({ review: r, ...props }: Props & { review: Review }) {
         <details key={i}>
           <summary>
             {time(item.at)} · {outcomes[item.outcome]} · {item.snapshot.total}/100
+            {item.snapshot.awaitingSync && " · Scor provizoriu"}
           </summary>
           <p>{item.reason}</p>
           {item.note && <p>Notă internă · {item.note}</p>}
@@ -233,6 +240,7 @@ function Student({ row, data, ...props }: Props & { row: Row; data: Roster }) {
                 <span className={styles.priority} data-band={review.band.index}>
                   {review.total} · {review.band.label}
                 </span>
+                {review.awaitingSync && <small>În așteptarea sincronizării · Scor provizoriu</small>}
                 {review.limited && <small>Informații limitate</small>}
                 {review.resolved || review.history.at(-1)?.outcome === "defer" ? (
                   <small>{outcomes[review.history.at(-1)!.outcome]}</small>

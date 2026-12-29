@@ -34,7 +34,7 @@ rejects a code matching only the window two rotations back and records it
 separately from other invalid codes. The [code age explanation](docs/FRAUD-DETECTION.md#code-age-explanation)
 covers possible causes and limits. The [synthetic review workflow](docs/FRAUD-DETECTION.md#local-review)
 shows priority, contributions, history and instructor decisions on the local roster.
-Pilot permissions remain open. Location has point definitions only.
+Pilot permissions remain open. Local fixtures exercise provisional scores and predefined location classes. The app does not collect device location.
 
 Assigned instructors can [correct attendance](docs/ATTENDANCE.md#manual-corrections)
 with a reason even when fraud checks are disabled. Students added after a session

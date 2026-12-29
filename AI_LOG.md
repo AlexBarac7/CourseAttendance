@@ -3,6 +3,14 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-29 · Provisional scores and synthetic location evidence for #25
+
+Codex drafted this entry at my request using Git, local Supabase, Vitest and Playwright.
+
+I chose option A for both remaining scoring questions. The instructor sees a provisional score while checks await synchronization. A private test fixture supplies a single predefined location class per student and session. The breakdown explains its contribution, including zero, and excludes dismissed evidence on replay. Device location collection, radius calculations and offline synchronization remain outside this change.
+
+Seven new unit cases initially failed because the location contribution was missing from the breakdown and replay could restore dismissed points. The browser test initially found no synchronization state. After implementation, 121 unit tests and 83 local integration, browser and load tests passed. Both 200-request workloads completed without errors. After correcting optional location availability under D-033, Codex reran all unit tests and six review scenarios on the final build. An unavailable location left essential checks complete. A closed session refreshed from 10 to 60 points, rejected a stale decision and preserved attendance. Lint, TypeScript, build and ledger checks passed. These checks used synthetic data only.
+
 ## 2026-12-29 · Membership dates and manual attendance
 
 Tool used: Codex, Git, local Supabase, Vitest and Playwright. Codex drafted this entry at my request.

@@ -9,8 +9,16 @@ export const locationPoints = {
 } as const;
 
 const weights = { shared_browser: 40, rapid_check_in: 20, stale_code: 10, invalid_code: 15 };
-export type Signal = keyof typeof weights;
+export type BaseSignal = keyof typeof weights;
+export type LocationClass = keyof typeof locationPoints;
+export type Signal = BaseSignal | LocationClass;
 export const labels = {
+  unavailable: "Localizare indisponibilă",
+  inside: "În zona laboratorului",
+  uncertainNear: "Estimare imprecisă în limita de 100 m",
+  uncertainFar: "Estimare imprecisă peste 100 m",
+  campusFar: "În campus, în afara zonei laboratorului",
+  outside: "În afara campusului",
   shared_browser: "Profil de browser comun",
   rapid_check_in: "Înregistrări apropiate în timp",
   stale_code: "Cod vechi de două rotații",
@@ -30,14 +38,16 @@ export function priority(total: number) {
 }
 
 export function score(
-  signals: readonly Signal[],
+  signals: readonly BaseSignal[],
   dismissed: readonly Signal[] = [],
-  location: keyof typeof locationPoints = "unavailable",
+  location?: LocationClass,
 ) {
-  const contributions = (Object.keys(weights) as Signal[])
+  const contributions: { key: Signal; points: number }[] = (Object.keys(weights) as BaseSignal[])
     .filter((key) => signals.includes(key))
     .map((key) => ({ key, points: dismissed.includes(key) ? 0 : weights[key] }));
-  const raw = contributions.reduce<number>((sum, item) => sum + item.points, locationPoints[location]);
+  if (location)
+    contributions.push({ key: location, points: dismissed.includes(location) ? 0 : locationPoints[location] });
+  const raw = contributions.reduce((sum, item) => sum + item.points, 0);
   const total = Math.min(100, raw);
   const band = priority(total);
   return { contributions, raw, total, band, pending: band.index > 0 };

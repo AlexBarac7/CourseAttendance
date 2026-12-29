@@ -52,6 +52,7 @@ Gray communicates availability separately from the four priority levels. Use dis
 |---|---|
 | Complete checks, no signals | Nu au fost detectate semnale de suspiciune. |
 | Limited checks, no signals in available data | Nu au fost detectate semnale în datele disponibile. |
+| Waiting for synchronized evidence | În așteptarea sincronizării · Scor provizoriu |
 | Checks disabled | Verificările antifraudă nu sunt active pentru această sesiune. |
 
 [D-033](../agents/decisions/fraud-review.md#d-033--classify-review-availability-by-essential-checks) defines the evaluation states. [D-035](../agents/decisions/fraud-review.md#d-035--hide-review-controls-when-no-checks-are-authorized) defines the roster layout when no checks are authorized.

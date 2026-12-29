@@ -20,7 +20,7 @@ Use the demo instructor in one and the linked demo student in the other.
 4. After check-in, the timetable shows **Prezent** or **Prezent cu întârziere** and the
    recorded time. After closure, select the course and group to see the result under the
    meeting. Repeating a submission returns **Prezență deja înregistrată**.
-   The instructor panel refreshes every four seconds while active. Students without linked
+   The instructor panel refreshes every four seconds while active and while synthetic checks await synchronization after closure. Students without linked
    accounts remain on the roster. At closure the roster distinguishes absences from [late enrollment](#manual-corrections).
    The count includes late students. Times use Europe/Bucharest.
 5. Select **Închide sesiunea** or let the deadline pass. Reopen the meeting in the timetable

@@ -1471,3 +1471,61 @@ test("a verified legacy exception affects only its closed session and excludes s
     expect((await (await later.teacher.get(later.path + "/roster")).json()).rows[0].status).toBe("late");
   });
 });
+
+test("closed roster refreshes a provisional score when synthetic checks synchronize", async ({ page }) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    expect((await f.submit()).status()).toBe(201);
+    await f.teacher.post(f.path + "/close", { data: {} });
+    const read = async () => (await (await f.teacher.get(f.path + "/roster")).json()).rows[0].review;
+    await c.db.query(
+      "update private.attendance_attempts set browser_pseudonym=decode(repeat('aa',32),'hex') where session_id=$1",
+      [f.id],
+    );
+    expect(await read()).toMatchObject({ awaitingSync: false, limited: false });
+    const ids = [f.id, c.accounts.student.id];
+    await c.db.query(
+      `insert into private.attendance_attempts(session_id,student_id,outcome,code_classification,matched_window)
+      values ($1,$2,'stale_code','stale',1)`,
+      ids,
+    );
+    await c.db.query(
+      `insert into private.synthetic_review_inputs(session_id,student_id,awaiting_sync,classification)
+       values ($1,$2,true,'unavailable')`,
+      ids,
+    );
+    const before = await read();
+    expect(before.limited).toBe(false);
+    expect(before).toMatchObject({ awaitingSync: true, total: 10, pending: false });
+    await c.accounts.instructor.signIn(page);
+    await page.goto("/prezenta/" + f.id);
+    await expect(page.getByText(/În așteptarea sincronizării/)).toBeVisible();
+    await page.getByRole("button", { name: /Detalii pentru/ }).click();
+    await expect(page.getByText(/Scor provizoriu/).first()).toBeVisible();
+    await c.db.query(
+      `update private.synthetic_review_inputs set awaiting_sync=false, classification='outside'
+      where session_id=$1 and student_id=$2`,
+      ids,
+    );
+    await expect(page.getByText(/60 \/ 100/)).toBeVisible({ timeout: 9000 });
+    await expect(page.getByText(/În așteptarea sincronizării/)).toHaveCount(0);
+    await expect(page.getByText(/În afara campusului · \+50/)).toBeVisible();
+    expect(
+      (await f.teacher.post(f.path + "/review", { data: { token: before.token, outcome: "defer" } })).status(),
+    ).toBe(409);
+    const after = await read();
+    expect(after).toMatchObject({ awaitingSync: false, total: 60, pending: true });
+    expect(await read()).toEqual(after);
+    expect(
+      (
+        await f.teacher.post(f.path + "/review", {
+          data: { token: after.token, outcome: "dismiss", reason: "Verificat", falsePositives: ["outside"] },
+        })
+      ).status(),
+    ).toBe(200);
+    expect((await read()).resolved).toBe(true);
+    const mine = await (await f.student.get("/api/attendance/mine")).json();
+    expect(mine.sessions[0].status).toBe("late");
+    expect(JSON.stringify(mine)).not.toMatch(/outside|awaitingSync/);
+  });
+});

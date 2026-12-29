@@ -66,3 +66,23 @@ test("pilot details report counts, distinguish zero percent and no observations"
   expect(rateLabel(["clear", "trial"])).toBe("0% (0/1)");
   expect(rateLabel(["falsePositive", "clear", "unverified"])).toBe("50% (1/2)");
 });
+
+test.each([
+  ["unavailable", 0],
+  ["inside", 0],
+  ["uncertainNear", 0],
+  ["uncertainFar", 20],
+  ["campusFar", 20],
+  ["outside", 50],
+] as const)("synthetic %s explains its exact contribution", (classification, points) => {
+  const result = score(["shared_browser"], [], classification);
+  expect(result.contributions).toContainEqual({ key: classification, points });
+  expect(result.raw).toBe(result.contributions.reduce((sum, item) => sum + item.points, 0));
+  expect(result.total).toBe(40 + points);
+});
+
+test("dismissed location evidence cannot add points on replay", () => {
+  expect(score([], ["outside"], "outside").total).toBe(0);
+  expect(score(["shared_browser"], ["outside"], "outside").total).toBe(40);
+  expect(score([]).contributions).toEqual([]);
+});

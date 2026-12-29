@@ -32,14 +32,32 @@ one shared profile (40), one qualifying rapid match (20), one stale code (10)
 and one cluster of at least three distinct invalid submissions in a sliding
 60 seconds (15). A subsequent successful check-in preserves the observations.
 Network divergence is session context only. Each read recalculates both sides
-of a match. The panel polls every four seconds while active. Its final read
-after close or expiry uses committed evidence, including the last check-in.
-There is no scheduled task. Reopening the panel recomputes from the journal.
+of a match. The panel polls every four seconds while active and recomputes
+on closure or expiry. While any check awaits synchronization, polling continues
+after closure. The instructor sees **În așteptarea sincronizării** and a
+provisional score from available evidence. Waiting adds no points. This state
+is independent of limited checks and instructor deferral. Updated evidence
+invalidates stale decisions. Reopening the panel recomputes from the journal.
+
+The [private fixture table](../supabase/migrations/20261229140000_synthetic_review_inputs.sql)
+accepts one row per session and student in local tests. The test updates
+`awaiting_sync` and evidence together to simulate synchronization. There is
+no client write route. Offline session synchronization remains pending under F-07.
 
 Priority bands are 0–19, 20–49, 50–74 and 75–100. The total is capped at 100.
-The current connected signals can contribute at most 85. D-050 has weight
-definitions only. No location permission, coordinates, distance calculations,
-classification or geographic comparisons are implemented.
+Browser and code observations contribute up to 85. A single predefined
+synthetic D-050 classification can bring the uncapped sum to 135.
+
+| Supplied class | Points | Explanation |
+|---|---:|---|
+| `unavailable`, `inside`, `uncertainNear` | 0 | Unavailable, inside the lab area or uncertain at or below 100 m |
+| `uncertainFar` | 20 | Uncertain estimate beyond 100 m |
+| `campusFar` | 20 | On campus beyond the lab radius |
+| `outside` | 50 | Conclusively outside campus |
+
+An omitted class contributes nothing. Optional location never changes check
+completeness. The application does not request location permission, collect
+coordinates, calculate distances or radii, classify readings or compare devices geographically.
 
 Only an assigned instructor may expand the [roster](../app/prezenta/[id]/review-details.tsx).
 Use **De verificat** for unresolved scores of 20 or more. Low scores remain
