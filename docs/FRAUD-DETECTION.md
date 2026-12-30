@@ -1,23 +1,30 @@
 # Attendance review and pilot data
 
-**Design complete for the synthetic demo, 23 December 2026.** The project owner
-agreed to the working choices below. Development can proceed with synthetic
-accounts and scenarios, starting with the [attempt journal in #19](https://github.com/AlexBarac7/CourseAttendance/issues/19).
+**Synthetic checks implemented, 30 December 2026.** [PR #42](https://github.com/AlexBarac7/CourseAttendance/pull/42)
+integrated [optional simulated location](#local-location-walkthrough) into QR
+and manual attendance. Students can opt in separately for each session.
+The server uses fictional readings to [classify seven outcomes](#synthetic-location-classification)
+from distance, accuracy and campus boundaries. The [instructor review](#local-review)
+explains the score. A signal alone never changes attendance.
 
-**Pilot review pending.** Keep [issue #18](https://github.com/AlexBarac7/CourseAttendance/issues/18)
-open through the [instructor walkthrough](#instructor-walkthrough). Record the
-instructor's feedback and confirm permitted inputs, visibility, consent,
-retention, deletion and the measurement plan in
-[Q-004](agents/OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect).
-Resolve institutional requirements before collecting real pilot data.
+The [online handler](../app/attendance/server.ts) validates submissions, limits
+requests and writes the [private attempt journal](#attempt-journal). Local tests
+cover [browser pseudonyms](#browser-pseudonyms) and [network divergence](#network-divergence)
+using [synthetic network inputs](#network-evidence).
 
-The [online handler](../app/attendance/server.ts) checks attendance,
-limits requests and writes the private attempt journal. The implementation is
-for synthetic development until the pilot permissions are confirmed.
-The local synthetic suite exercises [browser pseudonyms](#browser-pseudonyms).
-The [network evidence](#network-evidence) path accepts synthetic inputs only.
-The [network divergence evaluator](#network-divergence) runs on synthetic
-journal snapshots. Device location checks and automatic deletion remain pending.
+**Real device location collection remains disabled.** The app does not request
+browser geolocation. We deferred real collection, building administration and
+campus validation pending [institutional approval and verified site information](#location-limitations-and-pilot-approval).
+Work on other requirements can continue. Automatic enforcement of retention
+periods and automatic deletion of technical data remain **unimplemented**.
+The [retention periods](#retention-and-deletion) are proposals.
+
+**Pilot review remains open.** [Issue #24](https://github.com/AlexBarac7/CourseAttendance/issues/24)
+tracks outstanding location work. [Issue #18](https://github.com/AlexBarac7/CourseAttendance/issues/18)
+and [Q-004](agents/OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect)
+remain open for the [instructor walkthrough](#instructor-walkthrough), feedback,
+permitted inputs, access, consent, retention, deletion and measurement criteria.
+Synthetic checks cannot establish real detection accuracy or pilot false positive rates.
 
 ## Local review
 
