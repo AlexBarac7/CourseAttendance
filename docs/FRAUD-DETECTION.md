@@ -48,7 +48,7 @@ invalidates stale decisions. Reopening the panel recomputes from the journal.
 The [private fixture table](../supabase/migrations/20261229140000_synthetic_review_inputs.sql)
 accepts one row per session and student in local tests. The test updates
 `awaiting_sync` and evidence together to simulate synchronization. There is
-no client write route. Offline session synchronization remains pending under F-07.
+no direct client access to the table. Offline session synchronization remains pending under F-07.
 
 Priority bands are 0–19, 20–49, 50–74 and 75–100. The total is capped at 100.
 Browser and code observations contribute up to 85. A single predefined
@@ -64,8 +64,8 @@ synthetic D-050 or D-075 classification can bring the uncapped sum to 135.
 
 An omitted class contributes nothing. Optional location never changes check
 completeness. The live check-in path does not request location permission or
-process device coordinates. The six original classes remain available in the
-local fixture table. The new `uncertainCampus` case is tested in memory only.
+process device coordinates. The [local migration](../supabase/migrations/20261230150000_synthetic_location.sql)
+supports all seven classes, including `uncertainCampus`.
 
 Only an assigned instructor may expand the [roster](../app/prezenta/[id]/review-details.tsx).
 Use **De verificat** for unresolved scores of 20 or more and any explicitly
@@ -88,14 +88,60 @@ with synthetic cases. Dismissals alone cannot establish the denominator.
 The optional technical detail shows “Date indisponibile” until verified cases are available. No pilot rates have been measured. Q-004 still governs pilot eligibility,
 permissions and retention. Do not use real records or notes.
 
+## Local location walkthrough
+
+**Synthetic only, 30 December 2026.** The app does not collect device location.
+See [limitations and pilot approval](#location-limitations-and-pilot-approval)
+for what remains before use with students.
+
+Use the [local review setup](#local-review) with synthetic accounts only.
+After opening attendance and before the student visits the scanner, prepare
+one private fixture using the session and student IDs as query parameters.
+The [Playwright helper](../tests/attendance.spec.ts) calls this query locally.
+
+```sql
+insert into private.synthetic_review_inputs (session_id, student_id, location_scenario)
+values ($1, $2, 'boundary');
+```
+
+The [server](../app/attendance/server.ts) simulates a square campus extending
+300 m from a fictional building in each cardinal direction. Readings use
+10 m accuracy. These distances are test inputs only.
+
+| Scenario | Metres north | Result with consent |
+|---|---:|---|
+| `failure` | Unavailable | `unavailable` |
+| `lab` | 30 | `inside` |
+| `near` | 95 | `uncertainNear` |
+| `far` | 105 | `uncertainFar` |
+| `campus` | 200 | `campusFar` |
+| `boundary` | 305 | `uncertainCampus` |
+| `remote` | 500 | `outside` |
+
+The authenticated preparation request indicates availability without revealing
+the scenario. On localhost or 127.0.0.1, the [scanner](../app/scaneaza/page.tsx)
+offers an unchecked **Permite localizarea simulată pentru această sesiune**
+option. No browser geolocation API is used. Either scan the QR code or enter
+the six digits. The browser sends only an optional boolean for location.
+The code submission does not wait for the preparation request.
+
+On the first accepted check-in the server replaces the scenario with the
+classification in the attendance transaction. Missing or declined consent
+and simulated failure all produce `unavailable` with zero points. Without
+a configured scenario no location contribution is created. Duplicate requests
+cannot change the result. The instructor can inspect the classification
+in the roster. Students see their attendance without technical evidence.
+
 ## Synthetic location classification
 
 The [classifier](../app/attendance/location.ts) uses synthetic coordinates
 and accuracy in metres. A null reading represents both refusal and technical
 failure. Only a class is returned. The function neither logs nor stores inputs.
 
-The Haversine distance and initial bearing from the scheduled building give
-local east and north offsets. Tests supply a simple campus polygon in this
+The server uses a fictional building at latitude 0 and longitude 0. The
+classifier converts angles to radians and uses the Haversine formula with
+a spherical Earth radius of 6,371,000 m. It combines the surface distance
+with the initial bearing to get local east and north offsets. Tests supply a simple campus polygon in this
 same metre grid, with the lab area inside it. The model approximates distances
 on a campus scale. It does not validate real campus coverage or polygon topology.
 
@@ -107,11 +153,50 @@ on a campus scale. It does not validate real campus coverage or polygon topology
    [D-075](agents/decisions/fraud-review.md#d-075--score-uncertain-campus-membership-beyond-the-lab-radius)
    and 20 points. For example, a reading 305 m north with 10 m accuracy is
    uncertain if the northern boundary runs east to west at 300 m.
-3. Otherwise count crossings to the east. An odd count places the reading
+3. Otherwise use ray casting to count crossings to the east. An odd count places the reading
    inside campus (20 points). An even count places it outside (50 points).
 
 [Unit tests](../tests/attendance-location.test.ts) exercise geometry and scoring.
-Q-004 remains open for real boundaries, authorization and pilot measurements.
+Each reading contributes at most one class, worth 0, 20 or 50 points.
+The score guides review. Only the instructor can change attendance on the
+basis of a suspicion.
+
+## Location limitations and pilot approval
+
+The [brief](../CONTEXT.md#original-p42-brief) describes location as optional
+and subject to consent. We will keep the synthetic demonstration available
+and proceed with the rest of the project while approval and site information
+are pending. The simulation tests the decision rules and the review workflow.
+It cannot establish how often students in a real classroom would be flagged.
+The pilot false positive rate for location is **unmeasured**.
+
+| Limitation | Consequence for the instructor |
+|---|---|
+| The 100 m radius measures horizontal proximity to one reference point. It ignores altitude, walls and room boundaries. | A device on another floor or in a nearby building may appear inside the lab area. |
+| Reported accuracy is an estimate. Indoor readings may drift beyond the estimated area. | Even an `outside` result describes the supplied reading and the model. Check the student's presence before acting. |
+| The calculation assumes one simple polygon enclosing the lab area. The demo uses a square. | Incorrect boundaries, a moved class or a campus with separate sites can produce misleading results. No real building or campus has been mapped or verified here. |
+| A phone can be left with someone else or report a false position. | A reading cannot identify the person holding the phone or prove code sharing. The classifier does not compare the locations of two students. |
+| A student can decline, or the device may fail to supply a reading. | Both cases appear as unavailable and add zero points. The instructor cannot infer the reason from the result. |
+
+**If the necessary approvals and verified site information become available,**
+we will resume work on real device location. The following steps remain open
+under [Q-004](agents/OPEN-QUESTIONS.md#q-004--which-fraud-signals-and-data-can-the-pilot-collect).
+
+1. Record the instructor's and university's approvals and their scope. Confirm
+   the permitted purpose, legal basis, student notice, voluntary choice,
+   access, retention and deletion, including logs and backups. Approval for
+   an attendance pilot alone does not authorize location collection.
+2. Verify the scheduled building, its reference point and the campus boundary.
+   Check the model against the actual site. Skip location for a meeting moved
+   to an unapproved building under D-053.
+3. Implement and test browser permission and a separate choice for each
+   session. Keep attendance available if a reading fails or arrives late.
+   Process coordinates and accuracy transiently. Verify that only the class
+   survives and that deletion works before enabling collection.
+4. Document the authorized pilot conditions and results. Report eligible
+   legitimate cases and false positives separately from controlled exercises.
+   If approvals or site data remain unavailable, keep live location disabled
+   and report the missing evidence explicitly.
 
 ## Attempt journal
 

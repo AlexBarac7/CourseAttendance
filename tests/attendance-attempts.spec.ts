@@ -140,3 +140,17 @@ test("network digests are nullable, exactly 32 bytes and restricted to accepted 
     await db.query(update, [null, "accepted", session]);
   }
 });
+
+test("synthetic location accepts campus uncertainty and keeps scenarios private", async () => {
+  const sql = "insert into private.synthetic_review_inputs(session_id,student_id,classification,location_scenario) values ($1,$2,$3,$4)";
+  await rejected(sql, [session, student, "unknown", null], "23514");
+  await rejected(sql, [session, student, null, "unknown"], "23514");
+  await rejected(sql, [session, student, "outside", "remote"], "23514");
+  await db.query(sql, [session, student, "uncertainCampus", null]);
+  for (const role of ["anon", "authenticated"]) {
+    await db.query("set local role " + role);
+    await rejected("select * from private.synthetic_review_inputs", [], "42501");
+    await rejected("update private.synthetic_review_inputs set classification=null", [], "42501");
+    await db.query("reset role");
+  }
+});
