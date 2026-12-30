@@ -247,7 +247,7 @@
 ## D-043 · Sum eligible contributions and explain score capping
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-29
+- **Confirmed:** 2026-12-30
 - **Rule:** For each student and session, sum the eligible individual contributions once each under D-015 and D-037 through D-042. Exclude session context under D-019 and D-042. Compute the final score as `min(100, sum)` and use that score for the D-036 priority band.
 - **Instructor view:** Keep every contribution visible in the D-026 breakdown even when the sum exceeds 100. Show the uncapped sum and explain why the final score stops at 100.
 - **Why:** Instructors can reconcile the displayed score with all counted observations, including those beyond the cap.
@@ -314,7 +314,7 @@
 ## D-050 · Score uncertain lab distance separately from outside campus
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-29
+- **Confirmed:** 2026-12-30
 - **Consent:** Explain the purpose and request a separate opt-in for each session even if the browser remembers permission. Allow check-in in every case. Process coordinates, distance and reported accuracy transiently. Retain only the resulting classification. Show refusal and technical failure identically as unavailable, with zero points.
 - **Rule:** Use the reported accuracy without a fixed maximum error cutoff. If the uncertainty area touches or crosses the 100 m lab boundary, keep the reading uncertain. Assign 20 points only when its estimated distance from the lab center exceeds 100 m. An uncertain estimate at or below 100 m contributes zero. Distinguish the two uncertain classifications without retaining the distance.
 - **On campus:** When the device is classified as inside campus and the entire uncertainty area lies beyond the 100 m lab radius, assign 20 points once. Distinguish this classification from an uncertain lab distance in the instructor explanation. Location alone cannot establish that someone forwarded the code.
@@ -326,7 +326,7 @@
 ## D-051 · Center the lab radius on the scheduled building
 - **Status:** approved
 - **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
+- **Confirmed:** 2026-12-30
 - **Rule:** Assign each building a fixed reference point. Associate the meeting with its building during scheduling under D-009. Use that building's coordinates as the center of the 100 m radius in D-050. Starting attendance requires no instructor location permission or repeated selection of the building.
 - **Why:** The same review rule can apply across multiple buildings without adding steps at the start of class.
 - **Evidence:** Project owner approval of option C on 2026-12-28. Confirm the actual pilot building and its coordinates under Q-004.
@@ -349,4 +349,13 @@
 - **Scope:** Leave the rest of the series unchanged for a temporary move. If the move becomes permanent, the administrator updates the location for future meetings. Later approval does not trigger retrospective location checks.
 - **Why:** A last-minute relocation should allow normal attendance without penalizing students for an outdated reference point.
 - **Evidence:** Project owner approval of option A and the permanent move workflow on 2026-12-28.
+- **Source:** user · confidence high
+
+## D-075 · Score uncertain campus membership beyond the lab radius
+- **Status:** approved
+- **Date:** 2026-12-30
+- **Confirmed:** 2026-12-30
+- **Rule:** When the entire accuracy area lies beyond the 100 m lab radius and intersects the campus boundary, report `uncertainCampus` and assign 20 points once. Explain that the device appears beyond the lab radius but campus membership remains uncertain. This complements D-050 and does not add to another location contribution.
+- **Why:** The reading supports a lab distance warning but cannot establish that the device is outside campus.
+- **Evidence:** The project owner approved option A for campus uncertainty and a synthetic polygon for testing. Q-004 still governs pilot use.
 - **Source:** user · confidence high

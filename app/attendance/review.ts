@@ -10,6 +10,8 @@ const locationExplanation: Record<LocationClass, string> = {
   uncertainNear: "Estimarea nu depășește 100 m și nu adaugă puncte.",
   uncertainFar:
     "Estimarea depășește 100 m, dar este imprecisă. Studentul ar putea fi în clădire. Verificați dacă este în sală.",
+  uncertainCampus:
+    "Dispozitivul pare să fie la peste 100 m de laborator. Precizia localizării nu permite stabilirea poziției față de limita campusului. Verificați dacă studentul este în sală.",
   campusFar:
     "Dispozitivul pare să fie în campus, la peste 100 m de centrul zonei laboratorului. Verificați dacă studentul este în sală.",
   outside:

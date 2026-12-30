@@ -7,7 +7,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-**74 decisions** · 70 approved · 0 proposed · 4 superseded
+**75 decisions** · 71 approved · 0 proposed · 4 superseded
 
 - [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
 - [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
@@ -83,6 +83,7 @@
 - [D-072 · Open individual course history from the instructor roster](#d-072--open-individual-course-history-from-the-instructor-roster)
 - [D-073 · Count the latest instructor attendance change across reopened sessions](#d-073--count-the-latest-instructor-attendance-change-across-reopened-sessions)
 - [D-074 · Help instructors find and continue pending reviews](#d-074--help-instructors-find-and-continue-pending-reviews)
+- [D-075 · Score uncertain campus membership beyond the lab radius](decisions/fraud-review.md#d-075--score-uncertain-campus-membership-beyond-the-lab-radius)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved

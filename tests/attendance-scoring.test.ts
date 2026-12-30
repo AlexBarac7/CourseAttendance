@@ -86,3 +86,11 @@ test("dismissed location evidence cannot add points on replay", () => {
   expect(score(["shared_browser"], ["outside"], "outside").total).toBe(40);
   expect(score([]).contributions).toEqual([]);
 });
+
+test("campus uncertainty adds one dismissible contribution and preserves the cap", () => {
+  const result = score(["shared_browser"], [], "uncertainCampus");
+  expect(result.total).toBe(60);
+  expect(result.contributions).toContainEqual({ key: "uncertainCampus", points: 20 });
+  expect(score([], ["uncertainCampus"], "uncertainCampus").total).toBe(0);
+  expect(score(["shared_browser", "rapid_check_in", "invalid_code", "stale_code"], [], "uncertainCampus").total).toBe(100);
+});

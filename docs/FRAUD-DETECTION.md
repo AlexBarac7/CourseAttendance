@@ -52,18 +52,20 @@ no client write route. Offline session synchronization remains pending under F-0
 
 Priority bands are 0–19, 20–49, 50–74 and 75–100. The total is capped at 100.
 Browser and code observations contribute up to 85. A single predefined
-synthetic D-050 classification can bring the uncapped sum to 135.
+synthetic D-050 or D-075 classification can bring the uncapped sum to 135.
 
 | Supplied class | Points | Explanation |
 |---|---:|---|
 | `unavailable`, `inside`, `uncertainNear` | 0 | Unavailable, inside the lab area or uncertain at or below 100 m |
 | `uncertainFar` | 20 | Uncertain estimate beyond 100 m |
+| `uncertainCampus` | 20 | Beyond the lab radius with an accuracy area touching or crossing the campus boundary |
 | `campusFar` | 20 | On campus beyond the lab radius |
 | `outside` | 50 | Conclusively outside campus |
 
 An omitted class contributes nothing. Optional location never changes check
-completeness. The application does not request location permission, collect
-coordinates, calculate distances or radii, classify readings or compare devices geographically.
+completeness. The live check-in path does not request location permission or
+process device coordinates. The six original classes remain available in the
+local fixture table. The new `uncertainCampus` case is tested in memory only.
 
 Only an assigned instructor may expand the [roster](../app/prezenta/[id]/review-details.tsx).
 Use **De verificat** for unresolved scores of 20 or more and any explicitly
@@ -85,6 +87,31 @@ The [unit suite](../tests/attendance-scoring.test.ts) tests the D-046 formula
 with synthetic cases. Dismissals alone cannot establish the denominator.
 The optional technical detail shows “Date indisponibile” until verified cases are available. No pilot rates have been measured. Q-004 still governs pilot eligibility,
 permissions and retention. Do not use real records or notes.
+
+## Synthetic location classification
+
+The [classifier](../app/attendance/location.ts) uses synthetic coordinates
+and accuracy in metres. A null reading represents both refusal and technical
+failure. Only a class is returned. The function neither logs nor stores inputs.
+
+The Haversine distance and initial bearing from the scheduled building give
+local east and north offsets. Tests supply a simple campus polygon in this
+same metre grid, with the lab area inside it. The model approximates distances
+on a campus scale. It does not validate real campus coverage or polygon topology.
+
+1. Apply D-050 to the 100 m lab radius first. An estimate of 90 m with 10 m
+   accuracy touches the boundary from inside and earns zero. At 110 m with
+   the same accuracy it touches from outside and earns 20.
+2. Only when the full accuracy area is beyond 100 m, compare the reading to
+   the nearest point on each polygon edge. Touching or crossing an edge gives
+   [D-075](agents/decisions/fraud-review.md#d-075--score-uncertain-campus-membership-beyond-the-lab-radius)
+   and 20 points. For example, a reading 305 m north with 10 m accuracy is
+   uncertain if the northern boundary runs east to west at 300 m.
+3. Otherwise count crossings to the east. An odd count places the reading
+   inside campus (20 points). An even count places it outside (50 points).
+
+[Unit tests](../tests/attendance-location.test.ts) exercise geometry and scoring.
+Q-004 remains open for real boundaries, authorization and pilot measurements.
 
 ## Attempt journal
 
