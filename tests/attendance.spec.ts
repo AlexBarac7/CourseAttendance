@@ -236,7 +236,9 @@ test("camera reads the real projection, roster updates and closed results surviv
     try {
       await c.accounts.student.signIn(mobile);
       await mobile.clock.setFixedTime(new Date(Date.now() - 40_000));
+      await configureLocation(c, f.id, "boundary");
       await mobile.goto("/scaneaza?session=" + f.id);
+      await mobile.getByRole("checkbox", { name: /localizarea simulată/i }).check();
       const src = await page.getByRole("img", { name: "Cod QR" }).getAttribute("src");
       await mobile.evaluate(async (url) => {
         const img = new Image();
@@ -252,9 +254,12 @@ test("camera reads the real projection, roster updates and closed results surviv
       }, src);
       await mobile.getByText("Scanează QR").click();
       await expect(mobile.getByText(/Prezență înregistrată cu întârziere/)).toBeVisible();
+      expect((await reviewRoster(f)).rows[0].review.total).toBe(20);
       await page.goto("/prezenta/" + f.id);
       await expect(page.getByText("1 / 2 prezenți")).toBeVisible();
       await expect(page.getByText("Pending Student")).toBeVisible();
+      await page.getByRole("button", { name: /Detalii pentru Demo Student/ }).click();
+      await expect(page.getByText(/poziție incertă față de campus · \+20/)).toBeVisible();
       await page.getByText("Închide sesiunea").click();
       await expect(page.getByText(/Sesiune închisă/)).toBeVisible();
       await page.reload();
@@ -2257,5 +2262,105 @@ test("review improvements count a confirmed absence over an earlier scan until a
     ).toBe(200);
     expect(await history()).toMatchObject({ absent: 0, present: 1 });
     expect(await mine()).toMatchObject([{ id: f.id, status: "present", reason: null }]);
+  });
+});
+
+async function configureLocation(c: Course, session: string, scenario: string) {
+  await c.db.query(
+    "insert into private.synthetic_review_inputs(session_id,student_id,location_scenario) values ($1,$2,$3)",
+    [session, c.accounts.student.id, scenario],
+  );
+}
+
+test("synthetic location uses the server scenario once and keeps evidence private", async () => {
+  await setup(async (c) => {
+    for (const [scenario, classification, total] of [
+      ["failure", "unavailable", 0], ["lab", "inside", 0], ["near", "uncertainNear", 0],
+      ["far", "uncertainFar", 20], ["campus", "campusFar", 20],
+      ["boundary", "uncertainCampus", 20], ["remote", "outside", 50],
+    ] as const) {
+      const f = await active(c);
+      await configureLocation(c, f.id, scenario);
+      const endpoint = f.path + "/check-in";
+      const data = { code: f.code, locationConsent: true, attemptId: randomUUID() };
+      for (const extra of [{ classification: "inside" }, { score: 0 }, { locationConsent: "true" }]) {
+        expect((await f.student.post(endpoint, { data: { ...data, ...extra } })).status()).toBe(400);
+      }
+      const accepted = await f.student.post(endpoint, { data });
+      expect(accepted.status()).toBe(201);
+      expect(Object.keys(await accepted.json()).sort()).toEqual(["checked_in_at", "status"]);
+      expect((await f.student.post(endpoint, { data: { ...data, locationConsent: false } })).status()).toBe(200);
+      const { rows } = await c.db.query("select * from private.synthetic_review_inputs where session_id=$1", [f.id]);
+      expect(rows).toEqual([{ session_id: f.id, student_id: c.accounts.student.id,
+        awaiting_sync: false, location_scenario: null, classification }]);
+      const review = (await reviewRoster(f)).rows[0].review;
+      expect(review.total).toBe(total);
+      expect(review.contributions).toEqual([{ key: classification, points: total }]);
+      if (scenario === "boundary") {
+        expect(review.observations.join(" ")).toContain("limita campusului");
+        expect((await f.teacher.post(f.path + "/review", {
+          data: { token: review.token, outcome: "dismiss", reason: "În sală" },
+        })).status()).toBe(200);
+        expect((await reviewRoster(f)).rows[0].status).toBe("late");
+      }
+      const mine = await (await f.student.get("/api/attendance/mine")).json();
+      expect(JSON.stringify(mine)).not.toMatch(/classification|uncertainCampus|contributions|location_scenario/);
+      await f.teacher.post(f.path + "/close", { data: {} });
+    }
+  });
+});
+
+test("synthetic location opt-in resets and manual attendance works without it", async ({ page }) => {
+  await setup(async (c) => {
+    await c.accounts.student.signIn(page);
+    const checkbox = page.getByRole("checkbox", { name: /localizarea simulată/i });
+    for (const consent of [true, false]) {
+      const f = await active(c);
+      await configureLocation(c, f.id, "remote");
+      await page.goto("/scaneaza?session=" + f.id);
+      await expect(checkbox).toBeVisible();
+      await expect(checkbox).not.toBeChecked();
+      if (consent) await checkbox.check();
+      await page.getByLabel("Cod de 6 cifre").fill(f.code);
+      await page.getByText("Confirmă", { exact: true }).click();
+      await expect(page.getByText(/Prezență înregistrată cu întârziere/)).toBeVisible();
+      expect((await reviewRoster(f)).rows[0].review.total).toBe(consent ? 50 : 0);
+      await f.teacher.post(f.path + "/close", { data: {} });
+    }
+    const plain = await active(c);
+    expect((await plain.student.get(plain.path + "/check-in")).headers()["x-synthetic-location"]).toBeUndefined();
+    await page.goto("/scaneaza?session=" + plain.id);
+    await expect(checkbox).toHaveCount(0);
+  });
+});
+
+test("synthetic location adds 50 to a shared profile only for the configured account", async () => {
+  await setup(async (c) => {
+    const other = await c.addStudentAccount();
+    const f = await active(c);
+    await configureLocation(c, f.id, "remote");
+    const endpoint = f.path + "/check-in";
+    const submit = (student: typeof other) => student.api.post(endpoint, {
+      headers: { cookie: student.cookie + "; attendance_profile=" + "a".repeat(64) },
+      data: { code: f.code, locationConsent: true },
+    });
+    expect((await submit(other)).status()).toBe(201);
+    // Keep the shared profile but separate receipts beyond the rapid check-in window.
+    await c.db.query("update private.attendance_attempts set received_at=received_at-interval '2 seconds' where session_id=$1", [f.id]);
+    expect((await submit(c.accounts.student)).status()).toBe(201);
+    const totals = (await reviewRoster(f)).rows.map((row: { review: { total: number } }) => row.review.total);
+    expect(totals.sort()).toEqual([40, 90]);
+  });
+});
+
+test("synthetic location is inactive when local review is disabled", async ({ request }) => {
+  await setup(async (c) => {
+    const f = await active(c);
+    await configureLocation(c, f.id, "remote");
+    const endpoint = "http://127.0.0.1:3102" + f.path + "/check-in";
+    const headers = { cookie: c.accounts.student.cookie };
+    expect((await request.get(endpoint, { headers })).headers()["x-synthetic-location"]).toBeUndefined();
+    expect((await request.post(endpoint, { headers, data: { code: f.code, locationConsent: true } })).status()).toBe(201);
+    expect((await reviewRoster(f)).rows[0].review.contributions).toEqual([]);
   });
 });

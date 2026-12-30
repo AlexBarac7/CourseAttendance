@@ -4,6 +4,7 @@ import { accountForRequest, forbidden, isId, json, readBody } from "../api/cours
 import { serverPool } from "../api/database";
 import { browserPseudonym, prepareProfile, profileCookie, syntheticProfilesEnabled } from "./browser";
 import { networkPseudonyms, syntheticNetworkHeaders } from "./network";
+import { classifyLocation } from "./location";
 import { arrival, classifyCode, codeAt, rotation } from "./code";
 import { instructorHistory, meetingResult } from "./history";
 import { correct, roster } from "./roster";
@@ -33,12 +34,19 @@ export function handler(action: Action) {
       pool ??= serverPool(process.env.DATABASE_URL, 5);
       if (prepare) {
         const { rows } = await pool.query(
-          `select s.expires_at from attendance_sessions s join meetings m on m.id=s.meeting_id
+          `select s.expires_at, exists (
+             select 1 from private.synthetic_review_inputs
+             where session_id=$1 and student_id=$2 and location_scenario is not null
+           ) as simulate_location
+           from attendance_sessions s join meetings m on m.id=s.meeting_id
            join enrollments e using(course_id,group_id)
            where s.id=$1 and e.student_id=$2 and s.closed_at is null and s.expires_at > now()`,
           [id, account.id],
         );
-        return rows.length ? prepareProfile(request, id, rows[0].expires_at) : forbidden();
+        if (!rows.length) return forbidden();
+        const response = prepareProfile(request, id, rows[0].expires_at);
+        if (!process.env.VERCEL && rows[0].simulate_location) response.headers.set("X-Synthetic-Location", "1");
+        return response;
       }
       db = await pool.connect();
       await db.query("begin");
@@ -156,7 +164,33 @@ async function manage(db: PoolClient, id: string, user: string, action: Action, 
   return json({ ...s, active });
 }
 
+// Synthetic offsets north of a fictitious building. Only the server selects a scenario.
+const northMeters: Record<string, number> = { lab: 30, near: 95, far: 105, campus: 200, boundary: 305, remote: 500 };
+const syntheticCampus = [
+  { east: -300, north: -300 }, { east: 300, north: -300 },
+  { east: 300, north: 300 }, { east: -300, north: 300 },
+];
+
+async function applySyntheticLocation(db: PoolClient, session: string, student: string, consent: boolean) {
+  const { rows } = await db.query(
+    `select location_scenario from private.synthetic_review_inputs
+     where session_id=$1 and student_id=$2 and location_scenario is not null for update`,
+    [session, student],
+  );
+  if (!rows.length) return;
+  const north = consent ? northMeters[rows[0].location_scenario] : undefined;
+  const reading = north === undefined ? null : { latitude: north * 180 / (Math.PI * 6371000), longitude: 0, accuracy: 10 };
+  const result = classifyLocation(reading, { latitude: 0, longitude: 0 }, syntheticCampus);
+  await db.query(
+    `update private.synthetic_review_inputs set classification=$3, location_scenario=null
+     where session_id=$1 and student_id=$2`,
+    [session, student, result],
+  );
+}
+
 async function checkIn(db: PoolClient, id: string, user: string, body: Body, request: Request) {
+  if ("classification" in body || "score" in body || "location" in body || "locationScenario" in body) return invalid();
+  if (body.locationConsent !== undefined && typeof body.locationConsent !== "boolean") return invalid();
   if (body.attemptId !== undefined && !isId(body.attemptId)) return invalid();
   if (typeof body.code !== "string" || !/^\d{6}$/.test(body.code)) return invalid();
   // A shared lock permits independent students while excluding manual closure.
@@ -245,6 +279,8 @@ async function checkIn(db: PoolClient, id: string, user: string, body: Body, req
   );
   await db.query("delete from private.attendance_limits where session_id=$1 and student_id=$2", [id, user]);
   await recordAttempt("accepted", classification, matchedWindow);
+  if (syntheticProfilesEnabled() && !process.env.VERCEL)
+    await applySyntheticLocation(db, id, user, body.locationConsent === true);
   return json({ status, checked_in_at: now }, 201);
 }
 

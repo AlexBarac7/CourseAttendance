@@ -3,6 +3,20 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-30 · Optional location and synthetic attendance checks
+
+Codex drafted this entry at my request. I reviewed and approved it.
+
+I asked what to implement next for fraud detection, approved the synthetic location plan and asked how the Haversine calculation works. I chose a polygon for the campus and approved [D-075](docs/agents/decisions/fraud-review.md#d-075--score-uncertain-campus-membership-beyond-the-lab-radius). A reading entirely beyond the 100 m lab radius whose accuracy area touches or crosses the campus boundary adds 20 points once.
+
+Codex wrote tests first and implemented [distance, bearing, polygon membership and uncertainty](docs/FRAUD-DETECTION.md#synthetic-location-classification). A test exposed a case where negative accuracy produced an outside warning. The classifier now returns unavailable for that input. I requested local commit `add9c04` for the classifier, scoring, instructor explanation, tests and documentation.
+
+I then chose server controlled scenarios and an unchecked option before scanning. Codex added a [local walkthrough](docs/FRAUD-DETECTION.md#local-location-walkthrough), applied the migration to local Supabase and connected both QR and manual entry to instructor review. The first accepted submission replaces the private scenario with its class. Refusal and simulated failure both add zero. Retries preserve the result. These integration changes were still uncommitted when this entry was drafted.
+
+Local verification passed with 142 Vitest tests and 99 Playwright tests. After adding two more cases and extending the QR check, Codex ran six targeted Playwright tests. All six passed, including the 90 point combined score and disabled review. The six overlap the full run. TypeScript, build, lint and ledger checks passed. The build needed a run outside the sandbox, Chromium needed temporary system libraries and lint passed separately after Playwright recreated its results directory.
+
+I asked whether campus information and access to university staff could block the project. We reviewed the brief, administrator responsibilities and [location limitations](docs/FRAUD-DETECTION.md#location-limitations-and-pilot-approval). I chose to retain the synthetic demonstration and defer real collection, building administration and campus mapping. We will resume if the necessary approvals and verified site information become available. No real device locations were collected, no pilot false positive rate was measured and no deployment was made.
+
 ## 2026-12-29 · Concurrent scoring and load for #27
 
 Codex drafted this entry at my request using local Supabase, Playwright, k6 and Vitest. I reviewed and approved it.

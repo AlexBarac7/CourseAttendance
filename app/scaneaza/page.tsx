@@ -7,8 +7,14 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import styles from "../attendance/attendance.module.css";
 
-function Scanner() {
+function SessionScanner() {
   const id = useSearchParams().get("session");
+  return <Scanner key={id} id={id} />;
+}
+
+function Scanner({ id }: { id: string | null }) {
+  const [simulateLocation, setSimulateLocation] = useState(false);
+  const consent = useRef<HTMLInputElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState("");
@@ -18,7 +24,9 @@ function Scanner() {
     if (!id || !/^[a-f0-9-]{36}$/i.test(id)) return;
     if (!["localhost", "127.0.0.1"].includes(location.hostname)) return;
     // Optional synthetic evidence must never delay submission of a rotating code.
-    void fetch("/api/attendance/" + id.toLowerCase() + "/check-in", { cache: "no-store" }).catch(() => {});
+    void fetch("/api/attendance/" + id.toLowerCase() + "/check-in", { cache: "no-store" })
+      .then((response) => setSimulateLocation(response.ok && response.headers.get("X-Synthetic-Location") === "1"))
+      .catch(() => {});
   }, [id]);
 
   useEffect(() => {
@@ -85,7 +93,7 @@ function Scanner() {
       const response = await fetch("/api/attendance/" + session.toLowerCase() + "/check-in", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, attemptId: crypto.randomUUID?.() }),
+        body: JSON.stringify({ code, attemptId: crypto.randomUUID?.(), locationConsent: consent.current?.checked }),
       });
       if (!response.ok) {
         const errors: Record<number, string> = {
@@ -133,6 +141,16 @@ function Scanner() {
       <p role="status">{pending ? "Se verifică…" : message}</p>
       {!done && (
         <>
+          {simulateLocation && (
+            <div className={styles.location}>
+              <label>
+                <input type="checkbox" ref={consent} disabled={pending || scanning} autoComplete="off" />
+                Permite localizarea simulată pentru această sesiune
+              </label>
+              <p>Simulăm verificarea apropierii de laborator fără să accesăm locația reală.
+                Păstrăm doar rezultatul. Poți înregistra prezența și fără să bifezi.</p>
+            </div>
+          )}
           {scanning && <video muted playsInline ref={video} />}
           <Button
             type="button"
@@ -177,7 +195,7 @@ export default function Page() {
   return (
     <section className={`${ui.panel} ${styles.scanner}`}>
       <Suspense>
-        <Scanner />
+        <SessionScanner />
       </Suspense>
     </section>
   );
