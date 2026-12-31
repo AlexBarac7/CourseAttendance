@@ -2,6 +2,8 @@ import type { PoolClient } from "pg";
 import type { Correction, Status } from "./correction";
 import { sessionEvaluators } from "./review";
 import type { roster } from "./roster";
+import { getStudentOutcomes } from "./outcomes";
+import { summarizeAttendance } from "./summary";
 
 // Shared by the two histories. Keep PostgreSQL timestamp precision when ordering
 // corrections across sessions. A dismissal or deferral never changes attendance.
@@ -118,6 +120,9 @@ export async function instructorHistory(
           : undefined,
     };
   }
+  const outcomes = new Map(person.student_id
+    ? (await getStudentOutcomes(db, person.student_id, scope.course_id)).map((row) => [row.meeting, row.status])
+    : []);
   const meetings = Array.from(
     Map.groupBy(rows, (row) => row.meeting),
     ([id, group]) => {
@@ -131,13 +136,11 @@ export async function instructorHistory(
             : sessions.some((s) => s.status === "absent")
               ? "absent"
               : "unregistered";
-      return { id, startsAt: group[0].starts_at.toISOString(), status, sessions };
+      return { id, startsAt: group[0].starts_at.toISOString(), status: outcomes.get(id) ?? status, sessions };
     },
   );
   const totals = {
-    present: meetings.filter((m) => m.status === "late" || m.status === "present").length,
-    late: meetings.filter((m) => m.status === "late").length,
-    absent: meetings.filter((m) => m.status === "absent").length,
+    ...summarizeAttendance(meetings.map((meeting) => meeting.status), limit?.allowed ?? null),
     pending: meetings.flatMap((m) => m.sessions).filter((s) => s.review?.pending).length,
   };
   return { name: person.name, course: scope.course, group: scope.group, enabled, limit, totals, meetings };

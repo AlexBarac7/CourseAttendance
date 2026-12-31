@@ -14,7 +14,7 @@ const { data, error } = await admin.auth.admin.createUser({ email, password, ema
 if (error || !data.user) throw new Error("Could not provision the local smoke-test account.");
 
 try {
-  const result = spawnSync("npx", ["--no-install", "playwright", "test"], {
+  const result = spawnSync("npx", ["--no-install", "playwright", "test", ...process.argv.slice(2)], {
     stdio: "inherit",
     env: {
       ...process.env,

@@ -1,0 +1,21 @@
+.stack, .form, .items, .request, .review { display: grid; gap: 16px; min-width: 0; }
+.form fieldset { display: grid; gap: 10px; margin: 0; border: var(--hairline); border-radius: var(--radius); padding: 16px; min-width: 0; }
+.form legend { font-weight: 600; }
+.check { display: flex; align-items: center; gap: 10px; }
+.check input { width: 20px; min-height: 20px; height: 20px; flex-shrink: 0; }
+.form textarea, .review textarea { font: inherit; color: inherit; width: 100%; padding: 10px 12px; border: 1px solid var(--text-secondary); border-radius: var(--radius); resize: vertical; }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.items { list-style: none; padding: 0; margin: 0; }
+.items > li { display: grid; gap: 8px; padding-block: 12px; border-bottom: var(--hairline); }
+.items > li:last-child { border-bottom: 0; }
+.request summary { cursor: pointer; min-height: 44px; padding-block: 10px; font-weight: 600; }
+.request details > div { display: grid; gap: 12px; padding-block: 8px; }
+.badge { display: inline-block; padding: 5px 10px; border-radius: var(--radius); font-size: .9rem; font-weight: 600; width: fit-content; }
+.badge[data-state="pending"] { color: #713f12; background: #fef9c3; }
+.badge[data-state="approved"] { color: #166534; background: #dcfce7; }
+.badge[data-state="partial"] { color: #9a3412; background: #ffedd5; }
+.badge[data-state="rejected"] { color: #991b1b; background: #fee2e2; }
+.badge[data-state="cancelled"] { color: #334155; background: #e2e8f0; }
+.file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.file button { min-height: 44px; padding-inline: 8px; text-decoration: underline; }
+.note { white-space: pre-wrap; overflow-wrap: anywhere; }

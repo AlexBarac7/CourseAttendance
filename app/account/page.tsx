@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, LogOut, UsersRound } from "lucide-react";
+import { CalendarDays, FileCheck, LogOut, UsersRound } from "lucide-react";
 import { signOut } from "../auth/actions";
 import { AppShell } from "../components/layout/app-shell";
 import { navigationRole } from "../components/layout/role";
@@ -17,6 +17,9 @@ export default async function Account({ searchParams }: PageProps<"/account">) {
         <Link href="/orar" className={ui.primary}><CalendarDays size={18} />Vezi orarul</Link>
         {role === "instructor" && (
           <Link href="/lista-studenti" className={ui.secondary}><UsersRound size={18} />Importă lista de studenți</Link>
+        )}
+        {(role === "student" || role === "instructor") && (
+          <Link href="/motivari" className={ui.secondary}><FileCheck size={18} />Motivări</Link>
         )}
         <form action={signOut} lang="en">
           <Button variant="secondary" type="submit"><LogOut size={18} /> Sign out</Button>

@@ -1,4 +1,5 @@
-import { countsAsPresent, reasons, statuses, type Correction } from "../attendance/correction";
+import { reasons, statuses, type Correction } from "../attendance/correction";
+import type { summarizeAttendance } from "../attendance/summary";
 import { History, ScanQrCode } from "lucide-react";
 import { AttendanceStatus } from "../components/ui/attendance-status";
 import ui from "../components/ui/ui.module.css";
@@ -17,7 +18,7 @@ type Session = {
   active: boolean;
   expires_at: string;
   checked_in_at: string | null;
-  status: "present" | "late" | "absent" | null;
+  status: "present" | "late" | "absent" | "excused" | null;
   reason?: string;
   corrections?: Omit<Correction, "note">[];
   unregistered?: boolean;
@@ -60,6 +61,7 @@ const clock = new Intl.DateTimeFormat("ro-RO", { timeStyle: "short", timeZone: "
 
 function Confirmation({ session }: { session: Session }) {
   if (session.unregistered) return <strong>Neînregistrat · Înscriere după închiderea sesiunii</strong>;
+  if (session.status === "excused") return <strong className={ui.badge}>Absență motivată</strong>;
   if (session.status === "absent")
     return (
       <strong>
@@ -132,6 +134,62 @@ const meetingDate = new Intl.DateTimeFormat("ro-RO", {
   timeZone: "Europe/Bucharest",
 });
 
+type CourseSummary = ReturnType<typeof summarizeAttendance> & {
+  id: string;
+  name: string;
+  period: { start: string; end: string } | null;
+  upcoming: { id: string; starts_at: string }[];
+};
+
+export function AttendanceOverview({ sessions }: { sessions: Session[] | null | undefined }) {
+  const [courses, setCourses] = useState<CourseSummary[] | null>();
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const response = await fetch("/api/attendance/summary", { cache: "no-store", signal: controller.signal });
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        if (!controller.signal.aborted) setCourses(data.courses);
+      } catch {
+        if (!controller.signal.aborted) setCourses(null);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [sessions]);
+  return (
+    <section className={ui.panel} aria-labelledby="overview-heading">
+      <h2 id="overview-heading">Situația prezențelor</h2>
+      {!courses ? <p role="status">{courses === null ? "Situația nu este disponibilă. Se reîncearcă automat." : "Se încarcă situația…"}</p>
+        : courses.length === 0 ? <p>Nu ești înscris încă la niciun curs.</p>
+        : <div className={styles.overview}>{courses.map((course) => (
+          <section key={course.id}>
+            <h3>Prezențe · {course.name}</h3>
+            <p><strong>{course.present + course.excused} / {course.total}</strong> întâlniri eligibile
+              {course.percentage !== null && <> · <strong>{course.percentage}%</strong></>}</p>
+            <p>{course.excused} motivate · {course.late} întârzieri · {course.absent} absențe</p>
+            {course.period ? <p>Perioada: {course.period.start} – {course.period.end}</p>
+              : <p>Toate întâlnirile înregistrate. Perioada și limita nu sunt confirmate.</p>}
+            {course.warning && <p className={styles.warning} data-level={course.warning.index}>
+              <strong>{course.warning.label}</strong> · {course.absent} din {course.allowed} absențe permise
+            </p>}
+            {course.unregistered > 0 && <p>{course.unregistered} întâlniri „Neînregistrat” sunt excluse temporar din calcul.</p>}
+            <p>Procentul afișat nu confirmă eligibilitatea finală pentru examen.</p>
+            <a href={"#istoric-" + course.id} onClick={() => {
+              const history = document.getElementById("istoric-" + course.id);
+              if (history instanceof HTMLDetailsElement) history.open = true;
+            }}>Vezi istoricul</a>
+            <h4>Activități viitoare</h4>
+            {course.upcoming.length ? <ul>{course.upcoming.map((meeting) => (
+              <li key={meeting.id}>{meetingDate.format(new Date(meeting.starts_at))}</li>
+            ))}</ul> : <p>Nu există întâlniri viitoare programate.</p>}
+          </section>
+        ))}</div>}
+    </section>
+  );
+}
+
 export function AttendanceHistory({
   courses,
   sessions,
@@ -139,6 +197,7 @@ export function AttendanceHistory({
   courses: { id: string; name: string }[];
   sessions: Session[];
 }) {
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const meetings = sessions
     .filter((s) => s.in_history && (s.status || s.unregistered))
     .sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at));
@@ -150,9 +209,9 @@ export function AttendanceHistory({
       </h2>
       {courses.map((course) => {
         const entries = meetings.filter((s) => s.course_id === course.id);
-        const count = entries.filter((s) => countsAsPresent(s.status)).length;
+        const count = entries.filter((s) => s.status === "present" || s.status === "late" || s.status === "excused").length;
         return (
-          <details className={styles.history} key={course.id}>
+          <details className={styles.history} key={course.id} id={"istoric-" + course.id}>
             <summary>
               {course.name}
               <strong>
@@ -165,10 +224,19 @@ export function AttendanceHistory({
               <ul className={styles.meetings}>
                 {entries.map((session) => (
                   <li key={session.meeting}>
-                    <div>
-                      {meetingDate.format(new Date(session.starts_at))} · Grupa {session.subgroup}
-                    </div>
-                    <Confirmation session={session} />
+                    <button className={styles.historyMeeting}
+                      aria-expanded={Boolean(expanded[session.meeting])}
+                      aria-controls={"detalii-" + session.meeting}
+                      onClick={() => setExpanded((values) => ({ ...values, [session.meeting]: !values[session.meeting] }))}>
+                        <span>{meetingDate.format(new Date(session.starts_at))} · Grupa {session.subgroup}</span>
+                        <Confirmation session={session} />
+                    </button>
+                    {session.status === "absent" && <p><Link href={"/motivari?course=" + course.id + "&meeting=" + session.meeting}>
+                      Solicită motivarea
+                    </Link></p>}
+                    <div id={"detalii-" + session.meeting} hidden={!expanded[session.meeting]}>
+                    {session.checked_in_at && <p>Înregistrare: {meetingDate.format(new Date(session.checked_in_at))}</p>}
+                    {!session.corrections?.length && <p>Nu există corecții manuale.</p>}
                     {session.corrections?.map((change, i) => (
                       <p key={i}>
                         {new Date(change.at).toLocaleString("ro-RO", { timeZone: "Europe/Bucharest" })} ·{" "}
@@ -176,6 +244,7 @@ export function AttendanceHistory({
                         {statuses[change.status]} · {reasons[change.reason]}
                       </p>
                     ))}
+                    </div>
                   </li>
                 ))}
               </ul>

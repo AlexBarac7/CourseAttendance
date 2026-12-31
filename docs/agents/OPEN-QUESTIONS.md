@@ -35,7 +35,8 @@
 
 ## Q-003 · Which attendance rules, approvals and export format apply to the real course?
 - **Status:** investigating
-- **Blocks:** Excused absences, exam eligibility and report acceptance.
+- **Blocks:** Document retention for real use, unresolved exam eligibility and report acceptance.
+- **Document lifecycle:** Confirm any submission deadline, retention and deletion rules for abandoned uploads, submitted versions and backups before using real documents. Synthetic development follows D-057 through D-068, D-076 and D-077. No deadline or automatic deletion period has been inferred.
 - **Who answers:** Instructor for lab practice. Course coordinator or secretariat for official reporting.
 - **Confirmed policy:** [D-004 through D-006](DECISIONS.md#d-004--count-late-arrivals-as-present-at-rețele-locale) record late attendance, the one-absence allowance and early departures at Rețele locale.
 - **Context:** The instructor described accepting a justified absence once and asking the student to submit a lab exercise through Classroom. She offered feedback and answered questions. When feasible, she prefers a makeup lab with her other subgroup. Both subgroups meet on the same day. See [email answer 5](../../INTERVIEW.md#email-questions-and-answers).
