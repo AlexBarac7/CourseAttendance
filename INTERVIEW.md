@@ -7,7 +7,7 @@
 | Interviewee | Georgiana-Daniela Muntean, instructor for the Rețele locale (Local Networks) lab. |
 | In-person discussion | Tuesday, 8 December 2026, around 11:00, in lab room IE006. Approximately 20 minutes. |
 | Email reply | 9 December 2026 at 07:25. |
-| Consent | The instructor agreed to the use and documentation of the information she shared and to trying the application in her lab. She offered to try it at any of her lab meetings once the application was ready, potentially as early as the week after her reply. Meeting dates and participant counts are pending. |
+| Consent | The instructor agreed to the use and documentation of the information she shared and to trying the application in her lab. She offered to try it at any of her lab meetings once the application was ready, potentially as early as the week after her reply. See the December follow up below for proposed meetings. |
 
 During the in-person discussion, the project owner presented the idea and purpose of the application. The instructor described two problems with the current process. The person taking attendance can accidentally skip a student while going through the Excel roster, and one student can answer for another during roll call. She raised both points again in her email and added details about the lab's attendance rules and the features she would find useful.
 
@@ -89,6 +89,16 @@ The questions and quoted excerpts below preserve the original Romanian wording f
 10. **Dacă aplicația îți semnalează o prezență suspectă, ce informații ai vrea să vezi pentru a putea lua o decizie?**
 
     > Mi-ar plăcea să văd numele studentului, motivul pentru care semnalează o prezență suspectă (să îmi ofere un mesaj concret, nu doar un pop-up „Prezență suspectă”), informații despre oră, dacă au existat mai multe încercări de confirmare, eventual un link care să mă trimită la istoricul studentului respectiv, să pot vedea dacă a mai fost prezent în alte laboratoare sau dacă a mai avut „prezențe suspecte” în trecut. Și ar mai fi fain să pot adăuga o notiță acolo care să rămână în istoric, ca un reminder pentru dățile următoare. Și un mecanism prin care să dau „Suspiciune confirmată” – și să fie trecut automat absent, „Suspiciune neconfirmată” – student trecut prezent, „Necesită verificare” (situația nu poate fi clarificată pe moment și rămâne în așteptare pentru o analiză ulterioară). Aceste situații pot fi strânse ca mai apoi să fie analizate pentru îmbunătățiri ulterioare.
+
+### Instructor follow up on 30 December 2026
+
+The instructor replied by email at 21:53. She liked the interface as shown and had no color preference.
+
+- **Signals.** She agreed with all four checks. She ranked a shared browser profile highest and repeated invalid attempts in the middle. Expired codes and closely spaced scans are weaker on their own because a slow connection can delay submissions and students often scan together.
+- **Verification.** She chose to check whether each flagged student is in the room and spot check a few students without alerts. She expects this to be quick in a small subgroup.
+- **Consent.** Each participating student must also consent to processing their data for this trial. She proposed bringing a sheet describing the data and purpose for willing students to sign. She mentioned a template. Any later adoption would require the university and its data protection officer to determine the processing conditions.
+- **Access and retention.** She proposed seeing all pilot alerts, letting students see only their own status and limiting project owner access to what testing requires. She suggested deleting attendance data from the app within 30 days after semester end, choosing that interval as a rough guideline.
+- **Dates.** She agreed to 12 and 19 January 2027. If everyone passes the lab and nobody needs a retake, the final week may have no students. She will be there and will give advance notice. The owner could invite volunteers to test the app. If development runs late, she offered to arrive early on Tuesday for a demonstration.
 
 ### Project implications and remaining evidence
 

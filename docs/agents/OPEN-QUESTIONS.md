@@ -9,7 +9,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-- Q-001 · Which course, instructor and three meetings will be used for the pilot?
+- Q-001 · Which course, instructor and three meetings will be used for the pilot? · _investigating_
 - Q-002 · Which stack and production hosting will the project use? · _answered_
 - Q-003 · Which attendance rules, approvals and export format apply to the real course? · _investigating_
 - Q-004 · Which fraud signals and data can the pilot collect? · _investigating_
@@ -21,8 +21,9 @@
 ---
 
 ## Q-001 · Which course, instructor and three meetings will be used for the pilot?
-- **Status:** open
-- **Blocks:** The three pilot meeting dates and expected number of distinct students.
+- **Status:** investigating
+- **Blocks:** Confirm the three actual subgroup meetings and expected distinct participant count.
+- **Proposed answer:** [Instructor email](../../INTERVIEW.md#instructor-follow-up-on-30-december-2026) confirms availability on 12 and 19 January 2027. Confirm which subgroup meetings will run and whether 19 January will have a real lab. A volunteer test alone cannot establish a real class meeting.
 - **Who answers:** Project owner and instructor
 - **Context:** The [Rețele locale instructor agreed to a trial](../../INTERVIEW.md#instructor-interview--rețele-locale). The in-person discussion in IE006 introduced the application.
 - **Confirmed subgroups:** The project owner selected third-year ISM subgroups 31/1 and 31/2 for the pilot on 10 December 2026.
@@ -56,6 +57,8 @@
 
 ## Q-004 · Which fraud signals and data can the pilot collect?
 - **Status:** investigating
+- **Proposed answer:** [Instructor email](../../INTERVIEW.md#instructor-follow-up-on-30-december-2026) supports the four checks and relative ranking in D-037 through D-040. Confirm the exact code age and timing rules. For D-046, check every alert in person and sample students without alerts. Confirm sampling and eligibility per signal before estimating rates.
+- **Pilot conditions:** Obtain individual student consent for the trial. Confirm the notice, permitted fields and access for the instructor, individual students and project owner. Clarify whether the proposed deletion within 30 days after semester end covers technical evidence, decisions and backups separately from the proposed session based deadline.
 - **Blocks:** Threshold validation, device fingerprinting, optional geolocation and signal-specific eligibility for false positive measurement.
 - **Who answers:** Project owner and instructor, informed by student interviews
 - **Context:** The instructor requested attempt times, repeated attempts, review notes and student history. Rotation is settled in D-013. Confirm which attempt data may be retained and who can see flags, notes and outcomes, including what the student may see. See [email answer 10 and the instructor's suggestions](../../INTERVIEW.md#email-questions-and-answers).
