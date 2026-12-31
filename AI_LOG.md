@@ -3,6 +3,20 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2026-12-31 · Absence excuses and attendance overview (#43, #44, #45)
+
+Codex drafted this entry at my request.
+
+I approved one delivery for the student request, instructor review and attendance overview. I chose one active request per absence and asked that a late decision never overwrite a corrected presence or makeup lab. Codex recorded those choices in [D-076 and D-077](docs/agents/DECISIONS.md#d-076--keep-one-active-excuse-request-per-absence).
+
+Codex added the [Motivări page](app/motivari/requests.tsx) and an entry point from attendance history. Students can group dates from one course and attach up to three private files of 10 MB each. The assigned instructor can decide all dates together or review them separately after checking Classroom. Students can edit or cancel pending dates and resubmit rejected dates. Earlier documents and rejection reasons remain available in the version history.
+
+Both histories use the [same meeting outcome](app/attendance/outcomes.ts). An approved excuse counts toward attendance without consuming the allowance. A makeup counts once. The overview excludes unresolved late enrollments and shows warnings only for a confirmed course period.
+
+Codex applied the migration locally and reported 149 passing unit tests, 13 passing excuse integration tests and seven passing attendance regressions across targeted runs. The [synthetic walkthrough](docs/EXCUSES.md) covers the test setup and limitations. The browser check used a mobile viewport and a synthetic PDF. Physical camera capture, real documents and final exam eligibility remain unverified.
+
+I tested the workflow locally as both student and instructor. After partial approval, I revised and resubmitted the rejected date twice. The approved date kept its status, the absence count updated correctly and I could open the supporting document from the instructor page. I approved the implementation for issues #43, #44 and #45 and asked Codex to commit it, push the branch and open one pull request to close all three issues on merge.
+
 ## 2026-12-30 · Optional location and synthetic attendance checks
 
 Codex drafted this entry at my request. I reviewed and approved it.

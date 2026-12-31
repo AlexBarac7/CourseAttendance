@@ -7,6 +7,7 @@ import { networkPseudonyms, syntheticNetworkHeaders } from "./network";
 import { classifyLocation } from "./location";
 import { arrival, classifyCode, codeAt, rotation } from "./code";
 import { instructorHistory, meetingResult } from "./history";
+import { getStudentOutcomes } from "./outcomes";
 import { correct, roster } from "./roster";
 import { decide, evaluateSession } from "./review";
 
@@ -319,12 +320,19 @@ export async function studentSessions() {
          where session_id=s.id and student_id=e.student_id and outcome='confirm'
          order by decided_at desc,id desc limit 1
        ) v on true
-       where e.student_id=$1 and ((s.closed_at is null and s.expires_at>now()) or r.status is not null
-         or e.joined_at>least(s.closed_at,s.expires_at) or x.session_id is not null)
+       where e.student_id=$1
        order by s.expires_at, s.id`,
       [account.id],
     );
-    return json({ sessions: rows });
+    const outcomes = new Map((await getStudentOutcomes(pool, account.id)).map((row) => [row.meeting, row]));
+    return json({ sessions: rows.map((row) => {
+      const outcome = outcomes.get(row.meeting);
+      if (!row.in_history || !outcome) return row;
+      return { ...row,
+        status: outcome.status === "open" || outcome.status === "unregistered" ? null : outcome.status,
+        unregistered: outcome.status === "unregistered",
+      };
+    }) });
   } catch {
     return json({ error: "Attendance unavailable" }, 503);
   }

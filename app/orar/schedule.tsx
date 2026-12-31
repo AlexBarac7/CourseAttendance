@@ -5,7 +5,7 @@ import ui from "../components/ui/ui.module.css";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AttendanceActions, type Session } from "./attendance-actions";
-import { ActiveSessions, AttendanceHistory, MeetingAttendance, useStudentSessions } from "./student-sessions";
+import { ActiveSessions, AttendanceHistory, AttendanceOverview, MeetingAttendance, useStudentSessions } from "./student-sessions";
 import styles from "./schedule.module.css";
 
 type Option = { id: string; name: string };
@@ -87,6 +87,7 @@ export function Schedule({ student }: { student: boolean }) {
   return (
     <>
       {student && <ActiveSessions sessions={sessions} />}
+      {student && <AttendanceOverview sessions={sessions} />}
       {student && sessions && courses && "items" in courses && courses.items.length > 0 && (
         <AttendanceHistory courses={courses.items} sessions={sessions} />
       )}

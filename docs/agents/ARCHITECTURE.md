@@ -88,7 +88,14 @@ to PostgreSQL. PostgreSQL verifies the instructor's assignment and saves the
 roster and any new account enrollments in one transaction. Reimporting can
 associate an account that has since been confirmed. Email or group conflicts
 leave the existing roster and enrollments intact. See [D-010 and D-011](DECISIONS.md#d-010--keep-roster-students-whose-accounts-are-pending).
-The private document bucket is pending.
+The [excuse migration](../../supabase/migrations/20261230180000_absence_excuses.sql)
+creates a private bucket when Supabase Storage is available. The [server](../../app/excuses/server.ts)
+reserves an immutable path for the signed upload. It checks the owner's document
+before committing the request, selected meetings and version snapshot together.
+Storage policies restrict access to the owner and the assigned instructor for
+submitted files. The [shared meeting query](../../app/attendance/outcomes.ts)
+applies decisions in both histories and the student overview. See the
+[synthetic walkthrough](../EXCUSES.md) for verification and limits.
 
 The [meeting Route Handlers](../../app/api/courses/) create weekly occurrences
 in one transaction and update a single occurrence by its ID. Input dates and

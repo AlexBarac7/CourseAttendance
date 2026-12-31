@@ -7,7 +7,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-**75 decisions** · 71 approved · 0 proposed · 4 superseded
+**77 decisions** · 73 approved · 0 proposed · 4 superseded
 
 - [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
 - [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
@@ -84,6 +84,8 @@
 - [D-073 · Count the latest instructor attendance change across reopened sessions](#d-073--count-the-latest-instructor-attendance-change-across-reopened-sessions)
 - [D-074 · Help instructors find and continue pending reviews](#d-074--help-instructors-find-and-continue-pending-reviews)
 - [D-075 · Score uncertain campus membership beyond the lab radius](decisions/fraud-review.md#d-075--score-uncertain-campus-membership-beyond-the-lab-radius)
+- [D-076 · Keep one active excuse request per absence](#d-076--keep-one-active-excuse-request-per-absence)
+- [D-077 · Preserve corrected attendance during pending excuse review](#d-077--preserve-corrected-attendance-during-pending-excuse-review)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
@@ -419,6 +421,24 @@
 - **Rule:** Keep an explicit deferral pending even below the automatic review threshold. Show limited or provisional information in individual history and preserve availability at decision time where recorded. Allow name search across roster filters. Sort pending reviews by descending score, preserving roster order for ties. After saving, offer an optional jump to the next matching pending case.
 - **Why:** Instructors need to find a student quickly and resume unfinished reviews without losing low-scoring deferrals.
 - **Evidence:** Project owner approved the instructor workflow improvements for #26 on 2026-12-29.
+- **Source:** user · confidence high
+
+## D-076 · Keep one active excuse request per absence
+- **Status:** approved
+- **Date:** 2026-12-30
+- **Confirmed:** 2026-12-30
+- **Rule:** Keep one active request for a student's absence. Direct a duplicate submission to the existing request for pending edits or rejected-date resubmission. A cancelled item no longer reserves that absence. Preserve earlier decisions and document versions under D-064 and D-065.
+- **Why:** Multiple requests must not produce competing decisions for the same absence.
+- **Evidence:** The owner supplied and reconfirmed the approved delivery plan for issues #43, #44 and #45 on 2026-12-30, including its two proposed edge cases.
+- **Source:** user · confidence high
+
+## D-077 · Preserve corrected attendance during pending excuse review
+- **Status:** approved
+- **Date:** 2026-12-30
+- **Confirmed:** 2026-12-30
+- **Rule:** If an instructor records presence or makeup attendance while an excuse is pending, retain the request and its history, show that attendance was corrected and prevent a delayed excuse decision from overwriting presence. Serialize decisions with attendance writes and count the meeting once. Existing pending items can still be cancelled by their owner.
+- **Why:** A stale review must not undo the instructor's correction or count the meeting twice.
+- **Evidence:** The owner supplied and reconfirmed the approved delivery plan for issues #43, #44 and #45 on 2026-12-30, including its two proposed edge cases.
 - **Source:** user · confidence high
 
 ## Finding and updating decisions
