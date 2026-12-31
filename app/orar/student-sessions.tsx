@@ -180,7 +180,7 @@ export function AttendanceOverview({ sessions }: { sessions: Session[] | null | 
               const history = document.getElementById("istoric-" + course.id);
               if (history instanceof HTMLDetailsElement) history.open = true;
             }}>Vezi istoricul</a>
-            <h4>Următoarele întâlniri</h4>
+            <h4>Activități viitoare</h4>
             {course.upcoming.length ? <ul>{course.upcoming.map((meeting) => (
               <li key={meeting.id}>{meetingDate.format(new Date(meeting.starts_at))}</li>
             ))}</ul> : <p>Nu există întâlniri viitoare programate.</p>}
