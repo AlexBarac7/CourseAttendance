@@ -1,3 +1,4 @@
+import ExcelJS from "exceljs";
 import { networkPseudonyms } from "../app/attendance/network";
 import { evaluateBrowserSignals, evaluateNetworkSignals, explainStaleCode } from "../app/attendance/signals";
 import { spawnSync } from "node:child_process";
@@ -88,6 +89,17 @@ test("course report counts closed meetings once and retains an unlinked late add
     const summary = await (await accounts.student.api.get("/api/attendance/summary")).json();
     expect(summary.courses.find((item: { id: string }) => item.id === course))
       .toMatchObject(students.find((s) => s.studentId === accounts.student.id)!.totals);
+    const file = await accounts.instructor.api.get("/api/courses/" + course + "/report/export?" + new URLSearchParams(period));
+    expect(file.ok()).toBe(true);
+    const workbook = new ExcelJS.Workbook();
+    await workbook.xlsx.load(new Uint8Array(await file.body()).buffer);
+    const [summarySheet, detail] = workbook.worksheets;
+    const pending = summarySheet.getCell("B7").text === "001" ? 7 : 8;
+    expect(summarySheet.getCell("I" + pending).value).toBe(1);
+    expect(summarySheet.getCell("H" + pending).value).toBe(0);
+    expect(summarySheet.getCell("L" + pending).value).toBe("De verificat");
+    expect(detail.getCell("D" + (pending - 2)).value).toBe("N");
+    expect(detail.getCell("D" + (pending === 7 ? 6 : 5)).value).toBe("Î");
     expect(await courseReport(db, accounts.instructor.id, c.otherCourse, period)).toBeNull();
     expect(await courseReport(db, accounts.secretariat.id, course, period)).toBeNull();
   });

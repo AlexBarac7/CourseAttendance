@@ -43,6 +43,10 @@ Assigned instructors can [correct attendance](docs/ATTENDANCE.md#manual-correcti
 with a reason even when fraud checks are disabled. Students added after a session
 closed remain unregistered for that session until an instructor resolves it.
 
+Assigned instructors can review course attendance at `/rapoarte`, correct
+individual records and download a two-sheet Excel workbook for all authorized
+groups. See the [report guide and sample](docs/REPORTS.md).
+
 ## Hosted demo and deployment
 
 Open the [hosted demo](https://courseattendance.vercel.app/). On pushes to
@@ -189,8 +193,8 @@ scenario by running `RUN_ATTENDANCE_LOAD=1 node scripts/test-local.mjs`.
   three real meetings with at least 20 students. Pilot permissions are pending.
 - Add university sign-in, PWA installation and offline session synchronization.
 - Support absence documents, approval by authorized staff and exam eligibility.
-- Add instructor reports and
-  semester Excel export. The instructor still needs to accept the export format.
+- Confirm the official semester report format and delivery process with the
+  instructor and record acceptance of the sample workbook.
 
 ## Project references
 

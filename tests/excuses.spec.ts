@@ -1,3 +1,4 @@
+import ExcelJS from "exceljs";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 import { expect, test, type APIRequestContext } from "@playwright/test";
@@ -319,6 +320,20 @@ test("approved excuses count toward attendance without consuming the allowance o
     expect(history.totals).toMatchObject({ excused: 1, absent: 0 });
     expect(history.meetings).toHaveLength(1);
     expect(history.meetings[0].status).toBe("excused");
+    const { rows: [period] } = await c.db.query(
+      'select starts_on::text as start,ends_on::text as "end" from private.attendance_terms where course_id=$1', [c.course],
+    );
+    const file = await c.accounts.instructor.api.get(
+      "/api/courses/" + c.course + "/report/export?" + new URLSearchParams(period),
+    );
+    expect(file.ok()).toBe(true);
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(new Uint8Array(await file.body()).buffer);
+    expect(book.worksheets[0].getCell("G7").value).toBe(1);
+    expect(book.worksheets[0].getCell("J7").value).toBe(1);
+    expect(book.worksheets[1].getCell("D5").value).toBe("M");
+    expect(JSON.stringify(book.worksheets.map((sheet) => sheet.getRows(1, sheet.rowCount)?.map((r) => r.values))))
+      .not.toContain(saved.files[0]);
   });
 });
 

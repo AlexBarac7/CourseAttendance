@@ -9,12 +9,12 @@
   padding: 12px 24px; position: sticky; top: 0; background: var(--surface);
   border-bottom: var(--hairline); z-index: 1;
 }
-.drawer button, .session a {
+:where(.drawer) button, .session a {
   display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px;
   font-size:.9rem; font-weight:600; color:var(--primary-hover);
 }
-.drawer button { padding: 8px 12px; border-radius: var(--radius); border:var(--hairline); }
-.drawer button:hover, .drawer button[aria-pressed=true] { border-color: var(--primary); background:var(--accent-background); }
+:where(.drawer) button { padding: 8px 12px; border-radius: var(--radius); border:var(--hairline); }
+:where(.drawer) button:where(:hover:not(:disabled), [aria-pressed=true]) { border-color: var(--primary); background:var(--accent-background); }
 .body { padding: 24px; display:grid; gap:20px; grid-template-columns:minmax(0,1fr); }
 .body h2 { font-size:1.35rem; margin-bottom:4px; }
 .body h3 { font-size:1.05rem; margin:0 0 8px; }

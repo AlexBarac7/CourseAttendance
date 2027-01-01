@@ -26,9 +26,16 @@
 .scroll { overflow: auto; max-height: 60dvh; border: var(--hairline); border-radius: var(--radius); }
 .table { border-spacing: 0; text-align: center; width: 100%; min-width: 1160px; }
 .table :is(th, td) { padding: 12px 10px; border-bottom: var(--hairline); }
-.table thead th { position: sticky; top: 0; z-index: 1; background: var(--sidebar); color: white; font-weight: 550; }
-.table tr > :first-child { position: sticky; left: 0; width: 184px; text-align: left; }
+.table thead th {
+  position: sticky; top: 0; z-index: 1; background: var(--sidebar); color: white; font-weight: 550;
+  overflow-wrap: normal; word-break: normal; text-wrap: balance; vertical-align: middle;
+}
+.table tr > :first-child { position: sticky; left: 0; min-width: 184px; text-align: left; }
 .table thead th:first-child { z-index: 2; }
+.table tr > :last-child { min-width: 168px; }
+.table td:last-child span {
+  overflow-wrap: normal; text-wrap: balance; text-align: center;
+}
 .table tbody tr { cursor: pointer; --row: var(--surface); }
 .table tbody tr:nth-child(even) { --row: #f8fafc; }
 .table tbody tr:hover, .table tbody tr:focus-within { --row: #eef2ff; }
@@ -47,6 +54,6 @@
 @media (max-width: 760px) {
   .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .card { padding: 12px; }
-  .table tr > :first-child { width: 132px; }
+  .table tr > :first-child { min-width: 132px; }
   .export { flex-direction: column; align-items: stretch; }
 }

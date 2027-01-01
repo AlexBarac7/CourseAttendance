@@ -3,6 +3,8 @@ import { getOutcomes, sessionClosed } from "./outcomes";
 import { rosterKey, outcomeVersion } from "./roster";
 import { summarizeMeetings } from "./summary";
 
+export type CourseReport = NonNullable<Awaited<ReturnType<typeof courseReport>>>;
+
 type Period = { start: string; end: string };
 type Member = { student_id: string | null; matriculation_number: string | null; name: string };
 type Meeting = { id: string; starts_at: Date; held: boolean; active: boolean };
@@ -20,8 +22,8 @@ export async function courseReport(pool: Pool, instructor: string, course: strin
       return null;
     }
     if (period.start > period.end) throw new RangeError("Invalid report period");
-    const { rows: terms } = await db.query<{ allowed: number; ended: boolean; exact: boolean }>(
-      `select allowed_absences as allowed, ends_on < (now() at time zone 'Europe/Bucharest')::date as ended,
+    const { rows: terms } = await db.query<{ allowed: number; ended: boolean; exact: boolean; academic_year: string | null; semester: string | null }>(
+      `select academic_year,semester,allowed_absences as allowed, ends_on < (now() at time zone 'Europe/Bucharest')::date as ended,
               starts_on=$2 and ends_on=$3 as exact
        from private.attendance_terms where course_id=$1 and starts_on<=$3 and ends_on>=$2`,
       [course, period.start, period.end],
@@ -32,7 +34,7 @@ export async function courseReport(pool: Pool, instructor: string, course: strin
     );
     const { rows: members } = await db.query<Member & { group_id: string }>(
       `select group_id,student_id,matriculation_number,
-              coalesce(full_name,'Student ' || left(student_id::text,8)) as name
+              coalesce(full_name,'Student fără nume în listă') as name
        from private.attendance_members where course_id=$1 order by name,matriculation_number,student_id`, [course],
     );
     const { rows: meetings } = await db.query<Meeting & { group_id: string }>(
@@ -50,6 +52,7 @@ export async function courseReport(pool: Pool, instructor: string, course: strin
     const pendingAccounts = Map.groupBy(byStudent.get(null) ?? [], (row) => row.matriculation_number);
     const report = {
       periodEnded: term?.ended ?? null,
+      academicYear: term?.academic_year ?? null, semester: term?.semester ?? null,
       course: assignment.name, period, allowed: term?.allowed ?? null,
       groups: groups.map((group) => {
         const scheduled = meetings.filter((m) => m.group_id === group.id);

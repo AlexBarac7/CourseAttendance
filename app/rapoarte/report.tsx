@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { courseReport } from "../attendance/course-report";
+import type { CourseReport as Report } from "../attendance/course-report";
+import { periodName, reportHeaders, reportLabels, reportValues, situation, type Filter } from "../attendance/report-presentation";
 import { Button } from "../components/ui/button";
 import ui from "../components/ui/ui.module.css";
 import styles from "./report.module.css";
@@ -9,39 +10,43 @@ import { StudentPanel } from "./student-panel";
 
 type Course = { id: string; name: string };
 type Period = { start: string; end: string };
-type Report = NonNullable<Awaited<ReturnType<typeof courseReport>>>;
 type Data = { periods: Period[]; report: Report | null };
 type Group = Report["groups"][number];
 export type Student = Group["students"][number];
 export type Selection = { student: Student; group: Group };
-const labels = {
-  all: "Total studenți", met: "Cerință îndeplinită", unmet: "Cerință neîndeplinită",
-  undetermined: "De verificat",
-};
-type Filter = keyof typeof labels;
-
-function situation(student: Student, ended: boolean | null): Filter {
-  const { situation, recognized, minimum } = student.totals;
-  if (situation !== "current") return situation;
-  if (ended || minimum === null) return "undetermined";
-  return recognized >= minimum ? "met" : "unmet";
-}
-
-function periodName({ start, end }: Period) {
-  return [start, end].map((s) => s.split("-").reverse().join(".")).join(" – ");
-}
-
 function normalize(input: string) {
   return input.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().trim();
 }
 
-function ReportTable({ report, refresh }: { report: Report; refresh: () => void }) {
+function ReportTable({ report, refresh, course }: { report: Report; refresh: () => void; course: string }) {
+  const [downloading, setDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState(false);
+  async function download() {
+    setDownloadError(false);
+    setDownloading(true);
+    try {
+      const { start, end } = report.period;
+      const params = new URLSearchParams({ start, end });
+      const response = await fetch(`/api/courses/${course}/report/export?${params}`);
+      if (!response.ok) throw new Error();
+      const url = URL.createObjectURL(await response.blob());
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `prezenta-${start}-${end}.xlsx`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch {
+      setDownloadError(true);
+    } finally {
+      setDownloading(false);
+    }
+  }
+
   const [groupId, setGroup] = useState("");
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string>();
-  const categories = report.periodEnded === false
-    ? { ...labels, met: "Prag atins până acum", unmet: "Sub prag momentan" } : labels;
+  const categories = reportLabels(report.periodEnded);
   const rows = report.groups.flatMap((group) => group.students.map((student) => ({
     group, student, state: situation(student, report.periodEnded),
     id: group.id + ":" + (student.studentId ?? "pending:" + student.matriculation),
@@ -58,7 +63,7 @@ function ReportTable({ report, refresh }: { report: Report; refresh: () => void 
       <section className={ui.panel} aria-label="Regula de prezență">
         <h2>Regula de prezență</h2>
         {report.allowed === null ? <p>Perioada sau regula de prezență nu este confirmată.</p> :
-          <p>Absențe permise: <strong>{report.allowed}</strong>. Pragul se calculează separat pentru fiecare subgrupă.
+          <p>Absențe permise: <strong>{report.allowed}</strong>. Pragul se calculează separat pentru fiecare semigrupă.
             {report.periodEnded ? " Situația finală așteaptă confirmarea." : " Situație curentă."}</p>}
         {pending.map((group) => <p key={group.id}>{group.name} · Întâlniri de verificat: {group.pending.length}</p>)}
       </section>
@@ -75,8 +80,8 @@ function ReportTable({ report, refresh }: { report: Report; refresh: () => void 
         <div className={styles.fields}>
           <label>Caută student<input type="search" placeholder="Nume sau număr matricol" value={search}
             onChange={(event) => setSearch(event.target.value)} /></label>
-          <label>Subgrupa<select aria-label="Subgrupa" value={groupId} onChange={(event) => setGroup(event.target.value)}>
-            <option value="">Toate subgrupele</option>
+          <label>Semigrupa<select aria-label="Semigrupa" value={groupId} onChange={(event) => setGroup(event.target.value)}>
+            <option value="">Toate semigrupele</option>
             {report.groups.map((group) => <option key={group.id} value={group.id}>{group.name}</option>)}
           </select></label>
           <label>Situația<select aria-label="Situația" value={filter} onChange={(event) => setFilter(event.target.value as Filter)}>
@@ -87,17 +92,13 @@ function ReportTable({ report, refresh }: { report: Report; refresh: () => void 
         <div className={styles.scroll} tabIndex={0} role="region" aria-label="Tabelul studenților">
           <table className={styles.table}>
             <thead><tr>
-              {["Nume și prenume", "Nr. matricol", "Subgrupa", "Laboratoare ținute", "Prezențe",
-                "Din care întârzieri", "Motivate aprobate", "Absențe", "Neînregistrate", "Total recunoscut",
-                "Minimum necesar", "Situația"].map((label) => <th scope="col" key={label}>{label}</th>)}
+              {reportHeaders.map((label) => <th scope="col" key={label}>{label}</th>)}
             </tr></thead>
             <tbody>{visible.map(({ student, group, state, id }) => {
-              const t = student.totals;
+              const [name, ...values] = reportValues(student, group.name);
               return <tr key={id} onClick={() => setSelected(id)}>
-                <th scope="row"><button aria-haspopup="dialog">{student.name}</button></th>
-                <td>{student.matriculation ?? "—"}</td><td>{group.name}</td>
-                <td>{t.held}</td><td>{t.present}</td><td>{t.late}</td><td>{t.excused}</td>
-                <td>{t.absent}</td><td>{t.unregistered}</td><td>{t.recognized}</td><td>{t.minimum ?? "—"}</td>
+                <th scope="row"><button aria-haspopup="dialog">{name}</button></th>
+                {values.map((value, i) => <td key={i}>{value}</td>)}
                 <td><span className={ui.badge} data-state={state}>{categories[state]}</span></td>
               </tr>;
             })}</tbody>
@@ -112,8 +113,11 @@ function ReportTable({ report, refresh }: { report: Report; refresh: () => void 
           <strong>{report.course} · {periodName(report.period)}</strong>
           <p>{report.groups.map((group) => group.name).join(", ")} · {rows.length} studenți</p>
           <p>Filtrele aplicate nu afectează exportul.</p>
+          {downloadError && <p role="alert">Fișierul nu a putut fi descărcat. Încearcă din nou.</p>}
         </div>
-        <Button disabled>Descarcă Excel</Button>
+        <Button disabled={downloading} onClick={download}>
+          {downloading ? "Se pregătește fișierul…" : "Descarcă Excel"}
+        </Button>
       </section>
     </>
   );
@@ -191,7 +195,7 @@ function CourseReport({ course }: { course: string }) {
       </section>
       {loading && !data?.report && <p role="status">Se încarcă raportul…</p>}
       {error && <p role="alert">{error} <button onClick={refresh}>Reîncearcă</button></p>}
-      {data?.report && <ReportTable report={data.report} refresh={refresh} />}
+      {data?.report && <ReportTable course={course} report={data.report} refresh={refresh} />}
     </>
   );
 }
