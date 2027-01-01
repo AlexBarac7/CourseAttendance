@@ -1,5 +1,38 @@
 import { expect, test } from "vitest";
-import { summarizeAttendance } from "../app/attendance/summary";
+import { summarizeAttendance, summarizeMeetings } from "../app/attendance/summary";
+
+test("an active or reopened session cannot finalize the student's situation", () => {
+  const entries = [
+    { status: "present", held: true, active: true },
+    { status: "open", held: false, active: true },
+  ] as const;
+  expect(summarizeMeetings([...entries], 0)).toMatchObject({
+    held: 1, recognized: 1, minimum: 1, situation: "undetermined",
+  });
+  expect(summarizeMeetings([entries[0]], 0, { held: 2, incomplete: true }))
+    .toMatchObject({ held: 2, minimum: 2, situation: "undetermined" });
+});
+
+test("the subgroup threshold is independent of the student's percentage denominator", () => {
+  const statuses = [...Array(10).fill("present"), "late", "late", "excused", "unregistered"];
+  expect(summarizeAttendance(statuses, 1, { held: 14, final: true })).toMatchObject({
+    held: 14, minimum: 13, recognized: 13, present: 12, late: 2, total: 13,
+    percentage: 100, unregistered: 1, situation: "undetermined",
+  });
+  expect(summarizeAttendance(statuses.slice(0, 13), 1, { held: 13, final: true }))
+    .toMatchObject({ minimum: 12, situation: "met" });
+  expect(summarizeAttendance(statuses.slice(0, 13), 2, { held: 13, final: false }))
+    .toMatchObject({ minimum: 11, situation: "current" });
+});
+
+test("a shortfall is final only with a confirmed policy and a complete period", () => {
+  const statuses = ["present", "absent", "absent"];
+  expect(summarizeAttendance(statuses, 1, { held: 3, final: false }).situation).toBe("current");
+  expect(summarizeAttendance(statuses, 1, { held: 3, final: true }).situation).toBe("unmet");
+  expect(summarizeAttendance(statuses, null, { held: 3, final: true }))
+    .toMatchObject({ minimum: null, situation: "undetermined" });
+  expect(summarizeAttendance([], 1, { held: 0, final: true }).situation).toBe("undetermined");
+});
 
 test("one permitted absence moves directly from good to limit reached", () => {
   expect(summarizeAttendance(["present", "excused", "late"], 1)).toMatchObject({ present: 2, excused: 1, total: 3, percentage: 100, warning: { index: 0 } });

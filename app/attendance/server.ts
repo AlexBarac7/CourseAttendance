@@ -6,7 +6,7 @@ import { browserPseudonym, prepareProfile, profileCookie, syntheticProfilesEnabl
 import { networkPseudonyms, syntheticNetworkHeaders } from "./network";
 import { classifyLocation } from "./location";
 import { arrival, classifyCode, codeAt, rotation } from "./code";
-import { instructorHistory, meetingResult } from "./history";
+import { instructorHistory } from "./history";
 import { getStudentOutcomes } from "./outcomes";
 import { correct, roster } from "./roster";
 import { decide, evaluateSession } from "./review";
@@ -298,7 +298,6 @@ export async function studentSessions() {
               r.status, r.checked_in_at,
               r.status is null and (coalesce(e.joined_at>least(s.closed_at,s.expires_at),false)
                 or x.session_id is not null) as unregistered,
-              ${meetingResult},
               case when h.last_change is null or h.last_change<=v.decided_at then v.reason end as reason,
               h.corrections
        from enrollments e0
@@ -327,8 +326,9 @@ export async function studentSessions() {
     const outcomes = new Map((await getStudentOutcomes(pool, account.id)).map((row) => [row.meeting, row]));
     return json({ sessions: rows.map((row) => {
       const outcome = outcomes.get(row.meeting);
-      if (!row.in_history || !outcome) return row;
-      return { ...row,
+      const in_history = outcome?.session_id === row.id;
+      if (!in_history || !outcome) return { ...row, in_history };
+      return { ...row, in_history,
         status: outcome.status === "open" || outcome.status === "unregistered" ? null : outcome.status,
         unregistered: outcome.status === "unregistered",
       };

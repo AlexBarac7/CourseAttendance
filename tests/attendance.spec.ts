@@ -5,6 +5,7 @@ import { expect, test, type APIResponse } from "@playwright/test";
 import { createHmac, randomUUID } from "node:crypto";
 import type { PoolClient } from "pg";
 import { setup } from "./fixtures/course";
+import { courseReport } from "../app/attendance/course-report";
 
 test.skip(Boolean(process.env.SMOKE_BASE_URL), "Local PostgreSQL required");
 type Course = Parameters<Parameters<typeof setup>[0]>[0];
@@ -47,6 +48,50 @@ async function finalRoster(f: Awaited<ReturnType<typeof active>>) {
   expect(await reviewRoster(f)).toEqual(roster);
   return roster.rows;
 }
+
+test("course report counts closed meetings once and retains an unlinked late addition", async () => {
+  await setup(async (c) => {
+    const { db, course, group, accounts } = c;
+    const f = await active(c);
+    expect((await f.submit()).ok()).toBe(true);
+    await f.teacher.post(f.path + "/close", { data: {} });
+    const reopened = await f.open();
+    const { id } = await reopened.json();
+    await f.teacher.post("/api/attendance/" + id + "/close", { data: {} });
+    await db.query(
+      "insert into roster_entries(course_id,group_id,matriculation_number,full_name,email) values($1,$2,'001','Demo','demo@ulbsibiu.ro')",
+      [course, group],
+    );
+    const { rows: [period] } = await db.query(
+      `insert into private.attendance_terms(course_id,starts_on,ends_on,allowed_absences)
+       values($1,current_date-2,current_date+2,0)
+       returning starts_on::text as start,ends_on::text as "end"`, [course],
+    );
+    const report = await courseReport(db, accounts.instructor.id, course, period);
+    expect(report?.groups).toHaveLength(2);
+    const students = report!.groups.find((g) => g.id === group)!.students;
+    expect(students).toHaveLength(2);
+    expect(students.find((s) => s.matriculation === "001")?.totals)
+      .toMatchObject({ held: 1, unregistered: 1, absent: 0, situation: "undetermined" });
+    expect(students.find((s) => s.studentId === accounts.student.id)?.totals)
+      .toMatchObject({ held: 1, recognized: 1, minimum: 1, situation: "current" });
+    const roster = await finalRoster(f);
+    for (const student of students) {
+      const row = roster.find((r: { unregistered: boolean }) => r.unregistered === !student.studentId);
+      const response = await f.teacher.post(f.path + "/history", { data: { key: row.key } });
+      expect(response.ok()).toBe(true);
+      const history = await response.json();
+      expect(history.totals).toMatchObject(student.totals);
+      expect(history.meetings).toHaveLength(1);
+      expect(history.meetings[0].status).toBe(student.entries[0].status);
+    }
+    const summary = await (await accounts.student.api.get("/api/attendance/summary")).json();
+    expect(summary.courses.find((item: { id: string }) => item.id === course))
+      .toMatchObject(students.find((s) => s.studentId === accounts.student.id)!.totals);
+    expect(await courseReport(db, accounts.instructor.id, c.otherCourse, period)).toBeNull();
+    expect(await courseReport(db, accounts.secretariat.id, course, period)).toBeNull();
+  });
+});
 
 test("restrict opening and reject invalid durations", async ({ request }) => {
   await setup(async (c) => {

@@ -1,7 +1,7 @@
 import { accountForRequest, forbidden, json } from "../../courses/access";
 import { serverPool } from "../../database";
 import { getStudentOutcomes } from "../../../attendance/outcomes";
-import { summarizeAttendance } from "../../../attendance/summary";
+import { summarizeMeetings } from "../../../attendance/summary";
 
 let pool: ReturnType<typeof serverPool> | undefined;
 export async function GET() {
@@ -26,7 +26,7 @@ export async function GET() {
       const term = periods.length === 1 ? periods[0] : null;
       const entries = outcomes.filter((entry) => entry.course_id === course.id && (!term ||
         (date.format(entry.starts_at) >= term.start && date.format(entry.starts_at) <= term.end)));
-      return { ...course, ...summarizeAttendance(entries.map((entry) => entry.status), term?.allowed ?? null),
+      return { ...course, ...summarizeMeetings(entries, term?.allowed ?? null),
         period: term ? { start: term.start, end: term.end } : null,
         upcoming: upcoming.filter((meeting) => meeting.course_id === course.id) };
     }) });
