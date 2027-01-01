@@ -3,9 +3,23 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2027-01-01 · Instructor reports and semester Excel export (#48)
+
+Codex drafted this entry at my request. I approved this entry.
+
+I asked Codex to propose an Excel report that the lab instructor could share with the course instructor and secretariat. I chose one workbook with two sheets and approved four stages covering the calculations, the instructor page, the export and verification. I asked for the same totals in the individual history, the course report and the file.
+
+Codex added [Rapoarte](app/rapoarte/report.tsx) to the instructor menu and linked it from Orar. I can filter by semigroup, search for a student and correct attendance with a reason from the history panel. The report counts reopened meetings once, includes late arrivals in attendance and counts approved excuses toward the minimum. Each semigroup has its own threshold. Students without linked accounts remain visible, and unresolved entries stay separate from absences.
+
+The [Excel export](app/attendance/report-workbook.ts) uses one database snapshot for both sheets. It includes all authorized semigroups for the selected period, regardless of the filters on screen. I tried the local demo and asked Codex to use the Romanian term “semigrupă”, restore contrast on the save button, keep header words intact and fit the colored status labels into at most two lines.
+
+Codex reported 155 passing unit tests and 122 passing local Playwright tests. Lint, the build and ledger checks passed. The [sample workbook](docs/examples/attendance-report-demo.xlsx) contains 48 fictional students. Codex checked all 648 meeting entries against the totals and used desktop Excel to verify the print layout. The [report guide](docs/REPORTS.md) records the checks and the adjustment that kept the last date column on the same page.
+
+I authorized the commits and push to `feature/attendance-report-calculation` ([87c7b64](https://github.com/AlexBarac7/CourseAttendance/commit/87c7b64), [7dc3f01](https://github.com/AlexBarac7/CourseAttendance/commit/7dc3f01), [0967252](https://github.com/AlexBarac7/CourseAttendance/commit/0967252)). [Issue #48](https://github.com/AlexBarac7/CourseAttendance/issues/48) remains open while the instructor confirms the official format, delivery process and treatment of unresolved meetings. I still need to record her dated acceptance under [Q-003](docs/agents/OPEN-QUESTIONS.md#q-003--which-attendance-rules-approvals-and-export-format-apply-to-the-real-course) and DOD-04.
+
 ## 2026-12-31 · Absence excuses and attendance overview (#43, #44, #45)
 
-Codex drafted this entry at my request.
+Codex drafted this entry at my request. I approved this entry.
 
 I approved one delivery for the student request, instructor review and attendance overview. I chose one active request per absence and asked that a late decision never overwrite a corrected presence or makeup lab. Codex recorded those choices in [D-076 and D-077](docs/agents/DECISIONS.md#d-076--keep-one-active-excuse-request-per-absence).
 
@@ -99,9 +113,13 @@ Manual verification: I completed the correction flow in the local demo and confi
 
 ## 2026-12-29 · Late enrollment and historical attendance
 
+I approved this entry.
+
 The owner asked Codex to check whether keeping earlier meetings unresolved conflicts with P42. Codex checked the brief, requirements and instructor interview and recorded D-070. The synthetic review showed that the current roster displays a later addition as absent for a closed session without a saved absence. The approved rule separates these cases from absences while preserving the course requirement. Q-003 tracks final eligibility when cases remain unresolved. This update covers documentation only.
 
 ## 2026-12-29 · Review button contrast
+
+I approved this entry.
 
 The owner verified that the closed synthetic session updated as expected and reported poor contrast on “Salvează decizia”. Codex reproduced the indigo text in Chromium and limited the roster text color to the expansion controls. The mobile browser test now verifies white text before and during hover. The isolated build, 112 unit tests, targeted mobile test, lint and ledger check passed. The new session walkthrough remains unverified.
 
@@ -209,6 +227,8 @@ What I did with it: I required valid windows to take priority in collisions and 
 
 ## 2026-12-23 · Production automation for [issue #6](https://github.com/AlexBarac7/CourseAttendance/issues/6)
 
+I approved this entry.
+
 Tool used: Codex with GitHub CLI, Supabase CLI, Vitest and Playwright.
 
 What I asked for (briefly): Check what was missing from issue #6 and automate production migrations, deployment and HTTPS checks before the pilot.
@@ -218,6 +238,8 @@ What I received: Codex added a [production job](.github/workflows/ci.yml) and [v
 What I did with it: I approved the plan, added both access tokens to GitHub Actions and authorized the merge and production deployment after CI passed. With my laptop off, I used mobile data on my phone and saw the timetable and attendance records. Health returned `ok` and the session endpoint confirmed I was signed in.
 
 ## 2026-12-21 · Authenticated workspace and sidebar refinements
+
+I approved this entry.
 
 Tool used: Codex with Playwright, Chromium, Vitest and local Supabase.
 
@@ -229,6 +251,8 @@ What I did with it: I approved the navigation plan, reviewed the local result, r
 
 ## 2026-12-21 · Home and sign-in redesign · [afff973](https://github.com/AlexBarac7/CourseAttendance/commit/afff9736b54898ca7c3f775cfea56c144fbf61bc)
 
+I approved this entry.
+
 Tool used: Codex with Playwright, Chromium and Vitest.
 
 What I asked for (briefly): Use my reference images to give both public pages a richer indigo background. Explain attendance, rotating QR codes and course history. Keep the existing email and password sign-in flow.
@@ -238,6 +262,8 @@ What I received: Codex added a shared layout with indigo gradients and transluce
 What I did with it: After reviewing the phone layout, I asked Codex to keep the cards on the home page only. I then requested the commit, push and [pull request #14](https://github.com/AlexBarac7/CourseAttendance/pull/14).
 
 ## 2026-12-21 · Responsive footer and Romanian sign-in · [0ed72fd](https://github.com/AlexBarac7/CourseAttendance/commit/0ed72fd35779ffbb6634324613f4a78b4e1119e8)
+
+I approved this entry.
 
 Tool used: Codex with Playwright, Vitest, local Supabase and PostgreSQL.
 
@@ -249,6 +275,8 @@ What I did with it: I approved the minimalist footer, specified the Romanian lab
 
 ## 2026-12-21 · Academic Modern redesign with Midnight Indigo
 
+I approved this entry.
+
 Tool used: Codex with Playwright, Vitest, local Supabase and PostgreSQL.
 
 What I asked for (briefly): Make the existing screens easier to navigate on desktop and mobile, use the Midnight Indigo palette and document the design with mockups. Preserve all workflows and keep sample data out of the application.
@@ -259,6 +287,8 @@ What I did with it: I approved the plan and D-014. I liked the graduation cap ic
 
 ## 2026-12-21 · Student timetable and attendance history by subject
 
+I approved this entry.
+
 Tool used: Codex with Vitest, Playwright, local Supabase, PostgreSQL and k6.
 
 What I asked for (briefly): Make active sessions easier to find and let students see how many meetings they attended for each subject.
@@ -268,6 +298,8 @@ What I received: The timetable now shows active sessions across enrolled groups 
 What I did with it: I reviewed the student interface locally, liked the result and approved committing and pushing the changes to the feature branch.
 
 ## 2026-12-21 · Online attendance and rotating QR codes
+
+I approved this entry.
 
 Tool used: Codex with Vitest, Playwright, local Supabase, PostgreSQL and k6.
 
@@ -283,6 +315,8 @@ Live follow-up on 21 December 2026: After [PR #12](https://github.com/AlexBarac7
 
 ## 2026-12-11 · Adding and verifying the Docker Compose quickstart
 
+I approved this entry.
+
 Tool used: Codex, with Docker Compose, Supabase CLI, and GitHub Actions.
 
 What I asked for (briefly): Update the README so an evaluator can start the app locally in five minutes with Docker Compose. Include an environment variable example, an architecture diagram, and the status of the application features.
@@ -292,6 +326,8 @@ What I received: Codex added `compose.yaml`, a Dockerfile, and `.env.example`. T
 What I did with it: I approved the Compose setup, asked how it differed from the existing local workflow, and authorized integrating it into the Excel import branch before merging both changes into `main` through a pull request.
 
 ## 2026-12-11 · Implementing and testing the Excel roster import
+
+I approved this entry.
 
 Tool used: Codex, with the Graffino `/plan` and `/build` workflows, Supabase CLI, and Playwright.
 
@@ -303,6 +339,8 @@ What I did with it: I approved keeping unmatched students on the roster and reje
 
 ## 2026-12-11 · Verifying the student timetable and preparing issue #5 for merge
 
+I approved this entry.
+
 Tool used: Codex, with the Graffino `/plan` and `/build` workflows, Playwright, and GitHub CLI.
 
 What I asked for (briefly): Add a timetable I could use in the browser, with buttons to choose a course and group and a list of the corresponding meetings. After testing locally, I asked Codex to record the session, open a pull request, and merge it once the checks were green.
@@ -312,6 +350,8 @@ What I received: Codex added a timetable link to the account page and a timetabl
 What I did with it: I approved the timetable plan, tested the local interface, and confirmed the expected behavior. I checked the three acceptance criteria in issue #5 and approved merging the pull request after its checks pass. [Issue #5](https://github.com/AlexBarac7/CourseAttendance/issues/5)
 
 ## 2026-12-11 · Implementing and trying the first scheduling workflow
+
+I approved this entry.
 
 Tool used: Codex, with the Graffino `/plan` and `/build` workflows, Supabase CLI, and Playwright.
 
@@ -323,6 +363,8 @@ What I did with it: I approved the role boundaries and weekly scheduling for the
 
 ## 2026-12-10 · Confirming the Excel workflow and planning implementation
 
+I approved this entry.
+
 Tool used: Codex, with the Graffino `/plan` skill and GitHub CLI.
 
 What I asked for (briefly): Update the project documentation based on my follow-up with the Rețele locale instructor. Then re-read the P42 requirements, organize the next implementation steps, and create GitHub issues after I approved the plan.
@@ -332,6 +374,8 @@ What I received: In the previous Codex session, we updated the project context, 
 What I did with it: I confirmed third-year ISM subgroups 31/1 and 31/2 for the pilot, the Excel roster layout, and the semester Excel export from the lab instructor to the course instructor. The export template is still open. I asked Codex to clarify what had to be built before using the app with students and approved the issue list. I had completed four of the five student interviews. I chose to finish and document the interviews before starting implementation and merging the documentation PR. [Decision D-007](docs/agents/DECISIONS.md#d-007--import-the-roster-and-export-the-attendance-report-in-excel-at-rețele-locale) · [Requirements matrix](docs/REQUIREMENTS.md#human-input-and-pilot-setup) · [Documentation PR](https://github.com/AlexBarac7/CourseAttendance/pull/4)
 
 ## 2026-12-09 · Documenting the instructor interview and approving attendance rules
+
+I approved this entry.
 
 Tool used: Codex.
 
@@ -343,6 +387,8 @@ What I did with it: I supplied the actual email, added the date, room and durati
 
 ## 2026-12-07 · Deploying and verifying the demo
 
+I approved this entry.
+
 Tool used: Codex, with the project build workflow, the Supabase and Vercel CLIs, and Playwright.
 
 What I asked for (briefly): Publish a public home page and a demo login, add a PostgreSQL health check, add login and health checks to CI, and verify the hosted demo over HTTPS.
@@ -353,6 +399,8 @@ What I did with it: I approved the demo sign-in and hosted deployment, authorize
 
 ## 2026-12-07 · Local Next.js and Supabase setup
 
+I approved this entry.
+
 Tool used: Codex, with the project plan, build, and check workflows and the Supabase skills.
 
 What I asked for (briefly): Set up the approved Next.js and Supabase stack locally, verify it in WSL, and identify what remained before deployment.
@@ -362,6 +410,8 @@ What I received: A minimal Next.js App Router application with TypeScript and a 
 What I did with it: I started Docker Desktop and confirmed the engine responded. I approved the local setup plan, asked how the Next.js frontend and API fit together, and chose to commit the verified setup before adding the database connection, login, and health check.
 
 ## 2026-12-07 · CourseAttendance stack selection
+
+I approved this entry.
 
 Tool used: Codex, with free-form prompts and local Supabase, PostgreSQL, Vercel CLI, and Docker Compose skills consulted.
 
