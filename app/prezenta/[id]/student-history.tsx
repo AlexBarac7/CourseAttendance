@@ -217,13 +217,9 @@ export function StudentHistory({
   studentKey: string;
   close: () => void;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [history, setHistory] = useState<InstructorHistory>();
   const [error, setError] = useState("");
   const [attempt, retry] = useState(0);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
   useEffect(() => {
     const controller = new AbortController();
     async function load() {
@@ -248,14 +244,7 @@ export function StudentHistory({
     return () => controller.abort();
   }, [path, studentKey, attempt]);
   return (
-    <dialog ref={dialog} aria-label="Istoricul studentului" className={styles.drawer} onClose={close}>
-      <header>
-        <strong>Istoricul studentului</strong>
-        <button aria-label="Închide istoricul" onClick={() => dialog.current?.close()}>
-          <X size={18} aria-hidden /> Închide
-        </button>
-      </header>
-      <div className={styles.body}>
+    <HistoryDrawer close={close}>
         {error ? (
           <>
             <p role="alert">{error}</p>
@@ -273,6 +262,25 @@ export function StudentHistory({
         ) : (
           <p role="status">Se încarcă istoricul…</p>
         )}
+    </HistoryDrawer>
+  );
+}
+
+export function HistoryDrawer({ close, children }: { close: () => void; children: React.ReactNode }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    dialog.current?.showModal();
+  }, []);
+  return (
+    <dialog ref={dialog} aria-label="Istoricul studentului" className={styles.drawer} onClose={close}>
+      <header>
+        <strong>Istoricul studentului</strong>
+        <button aria-label="Închide istoricul" onClick={() => dialog.current?.close()}>
+          <X size={18} aria-hidden /> Închide
+        </button>
+      </header>
+      <div className={styles.body}>
+        {children}
       </div>
     </dialog>
   );

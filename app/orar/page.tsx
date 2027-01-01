@@ -10,7 +10,7 @@ export default async function SchedulePage() {
   return (
     <AppShell current="schedule" role={role}>
       <h1>Orar</h1>
-      <Schedule student={role === "student"} />
+      <Schedule instructor={role === "instructor"} student={role === "student"} />
     </AppShell>
   );
 }

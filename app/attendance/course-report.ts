@@ -1,5 +1,6 @@
 import type { Pool } from "pg";
 import { getOutcomes, sessionClosed } from "./outcomes";
+import { rosterKey, outcomeVersion } from "./roster";
 import { summarizeMeetings } from "./summary";
 
 type Period = { start: string; end: string };
@@ -59,7 +60,11 @@ export async function courseReport(pool: Pool, instructor: string, course: strin
             ? byStudent.get(member.student_id)
             : pendingAccounts.get(member.matriculation_number);
           const completed = (results ?? []).filter((row) => row.group_id === group.id && row.held);
-          const entries = completed.map((row) => ({ meeting: row.meeting, status: row.status }));
+          const entries = completed.map((row) => ({
+            meeting: row.meeting, status: row.status, session: row.session_id,
+            active: row.active, outcomeVersion: outcomeVersion(row),
+            key: rosterKey(row.session_id, member.student_id, member.matriculation_number),
+          }));
           const totals = summarizeMeetings(completed, term?.allowed ?? null, {
             held: held.length, incomplete: pending.length > 0,
           });

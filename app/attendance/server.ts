@@ -26,7 +26,8 @@ export function handler(action: Action) {
     if (account.role !== (action === "check-in" ? "student" : "instructor")) return forbidden();
     const id = (await params).id.toLowerCase();
     if (!isId(id)) return invalid();
-    const body = request.method === "POST" ? await readBody(request) : {};
+    const body = request.method === "POST" ? await readBody(request) :
+      action === "roster" ? { key: new URL(request.url).searchParams.get("key") } : {};
     if (body instanceof Response) return body;
 
     let db: PoolClient | undefined;
@@ -151,6 +152,12 @@ async function manage(db: PoolClient, id: string, user: string, action: Action, 
       await db.query("select id from courses where id=$1 for share", [s.course_id]);
     const rows = await roster(db, id, active);
     if (action === "correct") return correct(db, id, user, rows, active, body);
+    if (action === "roster" && body.key != null) {
+      const row = rows.find((person) => person.key === body.key);
+      if (!row) return forbidden();
+      const { version, status, unregistered, corrections } = row;
+      return json({ active, row: { version, status, unregistered, corrections } });
+    }
     const evaluation = enabled ? await evaluateSession(db, id) : null;
     if (action === "review")
       return decide(db, id, user, rows.filter(p => !p.unregistered), evaluation!.evaluate, body);

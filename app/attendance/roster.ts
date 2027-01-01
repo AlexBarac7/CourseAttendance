@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { PoolClient } from "pg";
+import { getOutcomes, type MeetingOutcome } from "./outcomes";
 import { json } from "../api/courses/access";
 import { correctionStatus, reasons, statuses, type Correction, type Status } from "./correction";
 
@@ -14,6 +15,14 @@ type Person = {
   corrections: Correction[];
 };
 const digest = (...values: unknown[]) => createHash("sha256").update(JSON.stringify(values)).digest("hex");
+
+export function rosterKey(session: string, student: string | null, matriculation: string | null) {
+  return digest(session, student, matriculation);
+}
+
+export function outcomeVersion(row: MeetingOutcome) {
+  return digest(row.session_id, row.status, row.changed_at, row.active);
+}
 
 export async function roster(db: PoolClient, id: string, active: boolean) {
   const { rows } = await db.query<Person>(
@@ -36,7 +45,7 @@ export async function roster(db: PoolClient, id: string, active: boolean) {
     [id],
   );
   return rows.map((p) => {
-    const key = digest(id, p.student_id, p.matriculation_number);
+    const key = rosterKey(id, p.student_id, p.matriculation_number);
     const status = p.status ?? p.corrections.at(-1)?.status ?? null;
     const unregistered = !active && p.joined_later && !status;
     const version = digest(key, active, status, unregistered, p.corrections.length, p.checked_in_at);
@@ -66,6 +75,15 @@ export async function correct(
     return invalid();
   const person = rows.find((p) => p.version === version);
   if (!person) return json({ error: "Attendance changed" }, 409);
+  if (body.outcomeVersion !== undefined) {
+    const outcomes = await getOutcomes(db, {
+      student: person.student_id, matriculation: person.matriculation_number, session: id,
+    });
+    const outcome = outcomes.find((row) => row.session_id === id);
+    if (!outcome || outcomeVersion(outcome) !== body.outcomeVersion || outcome.active) {
+      return json({ error: "Attendance changed" }, 409);
+    }
+  }
   const previous = correctionStatus(person.status, active, person.unregistered);
   if (previous === status) return invalid();
   await db.query(

@@ -32,9 +32,10 @@ export async function getOutcomes(
     matriculation?: string | null;
     period?: { start: string; end: string };
     group?: string;
+    session?: string;
   },
 ) {
-  const { course, student, matriculation, period, group } = scope;
+  const { course, student, matriculation, period, group, session } = scope;
   const { rows } = await db.query<MeetingOutcome>(
     `with sessions as (
       select m.id as meeting,m.course_id,c.name as course,m.starts_at,s.id as session_id,
@@ -61,7 +62,8 @@ export async function getOutcomes(
         and ($3::text is null or e.matriculation_number=$3)
         and ($4::date is null or (m.starts_at at time zone 'Europe/Bucharest')::date between $4 and $5)
         and ($6::uuid is null or e.group_id=$6)
-        and ($1::uuid is null or $6::uuid is not null or exists(select 1 from enrollments en
+        and ($7::uuid is null or m.id=(select meeting_id from attendance_sessions where id=$7))
+        and ($1::uuid is null or $6::uuid is not null or $7::uuid is not null or exists(select 1 from enrollments en
           where en.course_id=e.course_id and en.group_id=e.group_id and en.student_id=e.student_id))
     ), meetings_state as (
       select chosen.*, case when chosen.status is not null then chosen.status
@@ -79,7 +81,7 @@ export async function getOutcomes(
     from meetings_state m left join lateral (
       select max(decided_at) as decided_at from private.excuse_items
       where meeting_id=m.meeting and student_id=m.student_id and status='approved'
-    ) e on true order by m.starts_at desc,m.meeting`, [student, course, matriculation, period?.start, period?.end, group],
+    ) e on true order by m.starts_at desc,m.meeting`, [student, course, matriculation, period?.start, period?.end, group, session],
   );
   return rows;
 }
