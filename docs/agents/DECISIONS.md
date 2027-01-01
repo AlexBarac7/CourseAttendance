@@ -7,7 +7,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-**77 decisions** · 73 approved · 0 proposed · 4 superseded
+**80 decisions** · 76 approved · 0 proposed · 4 superseded
 
 - [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
 - [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
@@ -86,6 +86,9 @@
 - [D-075 · Score uncertain campus membership beyond the lab radius](decisions/fraud-review.md#d-075--score-uncertain-campus-membership-beyond-the-lab-radius)
 - [D-076 · Keep one active excuse request per absence](#d-076--keep-one-active-excuse-request-per-absence)
 - [D-077 · Preserve corrected attendance during pending excuse review](#d-077--preserve-corrected-attendance-during-pending-excuse-review)
+- [D-078 · Keep semester attendance provisional until completion is confirmed](#d-078--keep-semester-attendance-provisional-until-completion-is-confirmed)
+- [D-079 · Show current progress and select the confirmed reporting period](#d-079--show-current-progress-and-select-the-confirmed-reporting-period)
+- [D-080 · Generate the shared attendance workbook on the server](#d-080--generate-the-shared-attendance-workbook-on-the-server)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
@@ -452,3 +455,30 @@ Follow the replacement ID to find the current rule.
 After adding or moving an entry, run `python3 docs/agents/tools/ledger-lint.py --fix`
 from the repository root. It rebuilds the links and counts from the entries.
 Keep each description in one place and leave this guide at the end of the file.
+
+## D-078 · Keep semester attendance provisional until completion is confirmed
+- **Status:** approved
+- **Date:** 2027-01-01
+- **Confirmed:** 2027-01-01
+- **Rule:** For the course report, count each past or current meeting with a closed or expired attendance session once in its subgroup. List elapsed meetings without a session separately for verification. Exclude future and cancelled meetings. Apply the confirmed course allowance to the selected official period. Keep the final result undetermined when the policy or period is unclear, attendance remains unregistered, or completion has not been confirmed. The calendar end date alone does not confirm completion.
+- **Why:** The schedule alone cannot distinguish a cancelled lab from a lab held without the app. A late enrollment must not create an absence or an automatic eligibility decision.
+- **Evidence:** The project owner approved the first reporting stage and its provisional calculation on 2027-01-01. See D-005, D-067, D-070, D-073 and Q-003.
+- **Source:** user · confidence high
+
+## D-079 · Show current progress and select the confirmed reporting period
+- **Status:** approved
+- **Date:** 2027-01-01
+- **Confirmed:** 2027-01-01
+- **Rule:** In instructor reports, select the current confirmed period automatically only when exactly one applies. Otherwise require a period selection. Use the confirmed allowance only for an exact, unambiguous period. During the term, label progress “Prag atins până acum” or “Sub prag momentan”. Use “De verificat” for unresolved cases. Reserve final labels for confirmed completion under D-078. Filter the counters by course, period and subgroup. Export all authorized subgroups regardless of search or table filters.
+- **Why:** The instructor can check progress before the semester ends and see which rows need review without declaring a final result.
+- **Evidence:** The project owner approved the second reporting stage, including the default period and labels, on 2027-01-01. See Q-003.
+- **Source:** user · confidence high
+
+## D-080 · Generate the shared attendance workbook on the server
+- **Status:** approved
+- **Date:** 2027-01-01
+- **Confirmed:** 2027-01-01
+- **Rule:** Use ExcelJS to generate one workbook from the assigned instructor's course report snapshot. Include all authorized subgroups for the selected period, independent of filters. Use the same summary and progress labels as the page. Store optional academic year and semester on confirmed terms and show “Neconfirmat” when missing. Use the sheets “Situație semestrială” and “Prezențe pe laborator”. Repeat the subgroup and meeting headers for each print block. Keep personal contact data, internal identifiers, notes, documents and fraud evidence out of the workbook.
+- **Why:** The instructor and secretariat need consistent totals and unambiguous meeting dates in the same file.
+- **Evidence:** The project owner approved stage three, including ExcelJS, optional metadata and subgroup print headers, on 2027-01-01. See D-069, D-078, D-079 and Q-003.
+- **Source:** user · confidence high

@@ -4,13 +4,15 @@ import { Button } from "../../components/ui/button";
 import styles from "../../attendance/attendance.module.css";
 
 type Props = {
+  outcomeVersion?: string;
+  excused?: boolean;
   path: string;
   refresh: () => void;
   row: { version: string; status: Status | null; corrections: Correction[]; unregistered: boolean };
   active: boolean;
 };
 
-export function AttendanceCorrection({ path, refresh, row, active }: Props) {
+export function AttendanceCorrection({ path, refresh, row, active, outcomeVersion, excused }: Props) {
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -23,8 +25,8 @@ export function AttendanceCorrection({ path, refresh, row, active }: Props) {
           o decizie.
         </p>
       )}
-      <details>
-        <summary>Modifică prezența</summary>
+      <details open={outcomeVersion ? true : undefined}>
+        <summary>{outcomeVersion ? "Corecție" : "Modifică prezența"}</summary>
         <form
           onSubmit={async (event) => {
             event.preventDefault();
@@ -37,6 +39,7 @@ export function AttendanceCorrection({ path, refresh, row, active }: Props) {
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({
                   version: row.version,
+                  outcomeVersion,
                   status: form.get("status"),
                   reason,
                   note: form.get("note"),
@@ -54,6 +57,8 @@ export function AttendanceCorrection({ path, refresh, row, active }: Props) {
             }
           }}
         >
+          {outcomeVersion && <p>Stare anterioară: {excused ? "Absență motivată" :
+            current === "unregistered" ? "Neînregistrat" : statuses[current]}</p>}
           <label>
             Stare nouă
             <select name="status" required defaultValue="">

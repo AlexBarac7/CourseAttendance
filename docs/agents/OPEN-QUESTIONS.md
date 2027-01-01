@@ -53,7 +53,7 @@
 - **Reporting context:** In [email answer 8](../../INTERVIEW.md#email-questions-and-answers), the lab instructor was unsure whether the attendance record had to be submitted at the end of the semester.
 - **Reporting evidence:** In an email follow-up shared by the project owner on 10 December 2026, the lab instructor relayed a discussion with the course coordinator. Attendance records are used to verify compliance with the attendance rules and whether students meet the minimum attendance required to sit the exam. The lab instructor manages the grade and attendance records and makes decisions about attendance. The attendance record may be checked at the exam in borderline cases.
 - **Confirmed reporting workflow:** The lab instructor exports the semester attendance report in Excel and gives it to the course instructor. See [D-007](DECISIONS.md#d-007--import-the-roster-and-export-the-attendance-report-in-excel-at-rețele-locale).
-- **Remaining reporting questions:** Confirm the workbook layout and whether a template is required. Obtain the instructor's acceptance of a sample Excel export under DOD-04.
+- **Remaining reporting questions:** Confirm the workbook layout and whether a template is required. Obtain the instructor's acceptance of the [sample Excel report](../examples/attendance-report-demo.xlsx) under DOD-04. Confirm the official term dates and labels, the required fields and signatures, the recipients and deadline, and how to record labs held without an attendance session. Ask separately about a student who reaches the minimum with unresolved meetings.
 
 ## Q-004 · Which fraud signals and data can the pilot collect?
 - **Status:** investigating

@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { CalendarDays, CircleUserRound, FileCheck, GraduationCap, UsersRound } from "lucide-react";
+import { ChartNoAxesColumn, CalendarDays, CircleUserRound, FileCheck, GraduationCap, UsersRound } from "lucide-react";
 import styles from "./layout.module.css";
 
 export function Brand({ stacked = false }: { stacked?: boolean }) {
@@ -11,7 +11,7 @@ export function Brand({ stacked = false }: { stacked?: boolean }) {
   );
 }
 
-export type Navigation = { role?: string; current: "account" | "schedule" | "roster" | "scan" | "session" | "excuses" };
+export type Navigation = { role?: string; current: "account" | "schedule" | "roster" | "reports" | "scan" | "session" | "excuses" };
 
 export function Sidebar({ role, current }: Navigation) {
   return (
@@ -24,6 +24,11 @@ export function Sidebar({ role, current }: Navigation) {
         {role === "instructor" && (
           <Link href="/lista-studenti" aria-current={current === "roster" ? "page" : undefined}>
             <UsersRound size={20} /> Lista studenților
+          </Link>
+        )}
+        {role === "instructor" && (
+          <Link href="/rapoarte" aria-current={current === "reports" ? "page" : undefined}>
+            <ChartNoAxesColumn size={20} /> Rapoarte
           </Link>
         )}
         {(role === "student" || role === "instructor") && (

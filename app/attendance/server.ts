@@ -6,7 +6,7 @@ import { browserPseudonym, prepareProfile, profileCookie, syntheticProfilesEnabl
 import { networkPseudonyms, syntheticNetworkHeaders } from "./network";
 import { classifyLocation } from "./location";
 import { arrival, classifyCode, codeAt, rotation } from "./code";
-import { instructorHistory, meetingResult } from "./history";
+import { instructorHistory } from "./history";
 import { getStudentOutcomes } from "./outcomes";
 import { correct, roster } from "./roster";
 import { decide, evaluateSession } from "./review";
@@ -26,7 +26,8 @@ export function handler(action: Action) {
     if (account.role !== (action === "check-in" ? "student" : "instructor")) return forbidden();
     const id = (await params).id.toLowerCase();
     if (!isId(id)) return invalid();
-    const body = request.method === "POST" ? await readBody(request) : {};
+    const body = request.method === "POST" ? await readBody(request) :
+      action === "roster" ? { key: new URL(request.url).searchParams.get("key") } : {};
     if (body instanceof Response) return body;
 
     let db: PoolClient | undefined;
@@ -151,6 +152,12 @@ async function manage(db: PoolClient, id: string, user: string, action: Action, 
       await db.query("select id from courses where id=$1 for share", [s.course_id]);
     const rows = await roster(db, id, active);
     if (action === "correct") return correct(db, id, user, rows, active, body);
+    if (action === "roster" && body.key != null) {
+      const row = rows.find((person) => person.key === body.key);
+      if (!row) return forbidden();
+      const { version, status, unregistered, corrections } = row;
+      return json({ active, row: { version, status, unregistered, corrections } });
+    }
     const evaluation = enabled ? await evaluateSession(db, id) : null;
     if (action === "review")
       return decide(db, id, user, rows.filter(p => !p.unregistered), evaluation!.evaluate, body);
@@ -298,7 +305,6 @@ export async function studentSessions() {
               r.status, r.checked_in_at,
               r.status is null and (coalesce(e.joined_at>least(s.closed_at,s.expires_at),false)
                 or x.session_id is not null) as unregistered,
-              ${meetingResult},
               case when h.last_change is null or h.last_change<=v.decided_at then v.reason end as reason,
               h.corrections
        from enrollments e0
@@ -327,8 +333,9 @@ export async function studentSessions() {
     const outcomes = new Map((await getStudentOutcomes(pool, account.id)).map((row) => [row.meeting, row]));
     return json({ sessions: rows.map((row) => {
       const outcome = outcomes.get(row.meeting);
-      if (!row.in_history || !outcome) return row;
-      return { ...row,
+      const in_history = outcome?.session_id === row.id;
+      if (!in_history || !outcome) return { ...row, in_history };
+      return { ...row, in_history,
         status: outcome.status === "open" || outcome.status === "unregistered" ? null : outcome.status,
         unregistered: outcome.status === "unregistered",
       };

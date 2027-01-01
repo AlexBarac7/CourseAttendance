@@ -10,12 +10,19 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run tests/attendance-code.test.ts tests/attendance-signals.test.ts tests/attendance-browser.test.ts tests/attendance-network.test.ts tests/attendance-scoring.test.ts tests/attendance-location.test.ts tests/attendance-correction.test.ts tests/attendance-summary.test.ts tests/excuses.test.ts"
+    "test": "vitest run tests/attendance-code.test.ts tests/attendance-signals.test.ts tests/attendance-browser.test.ts tests/attendance-network.test.ts tests/attendance-scoring.test.ts tests/attendance-location.test.ts tests/attendance-correction.test.ts tests/attendance-summary.test.ts tests/report-workbook.test.ts tests/excuses.test.ts"
+  },
+  "overrides": {
+    "exceljs": {
+      "unzipper": "0.12.5",
+      "uuid": "11.1.1"
+    }
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.120.0",
     "datareader-excel": "0.2.0",
+    "exceljs": "^4.4.0",
     "jsqr": "^1.4.0",
     "lucide-react": "^1.94.0",
     "next": "16.5.1",

@@ -2,19 +2,10 @@ import type { PoolClient } from "pg";
 import type { Correction, Status } from "./correction";
 import { sessionEvaluators } from "./review";
 import type { roster } from "./roster";
-import { getStudentOutcomes } from "./outcomes";
-import { summarizeAttendance } from "./summary";
-
-// Shared by the two histories. Keep PostgreSQL timestamp precision when ordering
-// corrections across sessions. A dismissal or deferral never changes attendance.
-export const meetingResult = `row_number() over (
-  partition by m.id
-  order by greatest(h.last_change, v.decided_at) desc nulls last,
-           r.checked_in_at asc nulls last, r.status is null, s.id
-) = 1 as in_history`;
+import { getOutcomes } from "./outcomes";
+import { summarizeMeetings } from "./summary";
 
 type Session = {
-  in_history: boolean;
   id: string;
   meeting: string;
   starts_at: Date;
@@ -43,7 +34,7 @@ export async function instructorHistory(
   // An ambiguous term must not produce an academic warning.
   const limit = terms.length === 1 ? terms[0] : null;
   const { rows } = await db.query<Session>(
-    `select s.id,m.id as meeting,m.starts_at,s.opened_at,${meetingResult},
+    `select s.id,m.id as meeting,m.starts_at,s.opened_at,
        s.closed_at is null and s.expires_at>now() as active,
        r.status,r.checked_in_at,
        (coalesce($5::timestamptz>least(s.closed_at,s.expires_at),false) or x.session_id is not null) as joined_later,
@@ -52,15 +43,11 @@ export async function instructorHistory(
      left join attendance_records r on r.session_id=s.id and r.student_id=$3
      left join private.pre_enrollment_sessions x on x.session_id=s.id and x.student_id=$3
      left join lateral (
-       select max(changed_at) as last_change, jsonb_agg(jsonb_build_object('previous',previous_status,'status',status,'reason',reason,
+       select jsonb_agg(jsonb_build_object('previous',previous_status,'status',status,'reason',reason,
          'note',note,'at',changed_at) order by id) as changes
        from private.attendance_corrections a where a.session_id=s.id and
          (a.student_id=$3 or ($3::uuid is null and a.student_id is null and a.matriculation_number=$4))
      ) h on true
-     left join lateral (
-       select max(decided_at) as decided_at from private.attendance_reviews
-       where session_id=s.id and student_id=$3 and outcome='confirm'
-     ) v on true
      where m.course_id=$1 and m.group_id=$2 and
        ($6::date is null or (m.starts_at at time zone 'Europe/Bucharest')::date between $6 and $7::date)
      order by m.starts_at desc,m.id,s.opened_at desc,s.id`,
@@ -120,27 +107,17 @@ export async function instructorHistory(
           : undefined,
     };
   }
-  const outcomes = new Map(person.student_id
-    ? (await getStudentOutcomes(db, person.student_id, scope.course_id)).map((row) => [row.meeting, row.status])
-    : []);
-  const meetings = Array.from(
-    Map.groupBy(rows, (row) => row.meeting),
-    ([id, group]) => {
-      const sessions = group.map(session);
-      const chosen = sessions[group.findIndex((row) => row.in_history)];
-      const status: Status | "open" | "unregistered" =
-        chosen && !chosen.implicitAbsence && chosen.status !== "unregistered" && chosen.status !== "open"
-          ? chosen.status
-          : sessions.some((s) => s.status === "open")
-            ? "open"
-            : sessions.some((s) => s.status === "absent")
-              ? "absent"
-              : "unregistered";
-      return { id, startsAt: group[0].starts_at.toISOString(), status: outcomes.get(id) ?? status, sessions };
-    },
-  );
+  const outcomes = await getOutcomes(db, {
+    course: scope.course_id, group: scope.group_id, student: person.student_id,
+    matriculation: person.matriculation_number, period: limit ?? undefined,
+  });
+  const byMeeting = Map.groupBy(rows, (row) => row.meeting);
+  const meetings = outcomes.map((row) => ({
+    id: row.meeting, startsAt: row.starts_at.toISOString(), status: row.status,
+    sessions: (byMeeting.get(row.meeting) ?? []).map(session),
+  }));
   const totals = {
-    ...summarizeAttendance(meetings.map((meeting) => meeting.status), limit?.allowed ?? null),
+    ...summarizeMeetings(outcomes, limit?.allowed ?? null),
     pending: meetings.flatMap((m) => m.sessions).filter((s) => s.review?.pending).length,
   };
   return { name: person.name, course: scope.course, group: scope.group, enabled, limit, totals, meetings };

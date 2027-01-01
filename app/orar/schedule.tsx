@@ -69,7 +69,7 @@ const localDateTime = new Intl.DateTimeFormat("ro-RO", {
   timeZone: "Europe/Bucharest",
 });
 
-export function Schedule({ student }: { student: boolean }) {
+export function Schedule({ student, instructor }: { student: boolean; instructor: boolean }) {
   const sessions = useStudentSessions(student);
   const [course, setCourse] = useState("");
   const [group, setGroup] = useState("");
@@ -99,6 +99,9 @@ export function Schedule({ student }: { student: boolean }) {
               ? <Picker options={courses.items} selected={course} onSelect={selectCourse} />
               : <p role="status">Nu ai cursuri disponibile.</p>
           ) : <LoadMessage status={courses?.status} />}
+          {instructor && course && (
+            <Link href={`/rapoarte?course=${course}`}>Vezi raportul</Link>
+          )}
         </section>
         {course && (
           <section aria-labelledby="group-heading">
