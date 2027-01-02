@@ -284,3 +284,50 @@ changes while the form is open, reload the roster before saving.
 While unresolved, the case stays outside presence and absence totals, percentages and
 threshold decisions. The same label appears in the student history, instructor report
 and workbook. The report shows **De verificat** until the case is resolved.
+
+### Local iPhone check on 2027-01-02
+
+The owner scanned a projected QR on an iPhone using a synthetic student account and
+returned to the timetable. The instructor roster showed one presence. In two runs
+with browser developer tools set to offline, the server had already received the
+session before the scan. The owner also saw an online timetable on exit and a
+browser network error after repeated reloads. Those runs were inconclusive.
+
+A separate local proxy then disconnected only the instructor's browser from the
+application. The owner reopened the offline timetable, started and closed the
+session, and saw one pending change. The iPhone showed **În curs de validare**.
+PostgreSQL showed one pending attempt and no synchronized session. After restoring
+access and refreshing, both views showed **Prezent**. The database confirmed a closed
+session, one accepted attempt and one attendance record with the original receipt time.
+
+The first visit to the alternate local origin required signing out and back in
+before offline preparation succeeded. The cause remains unverified. The owner
+opened the site in Safari, added it to the iPhone home screen and continued the
+test from the icon. The owner confirmed that ePrezent opened in its own window
+without the Safari address bar.
+
+### Two instructor devices on 2027-01-02
+
+The owner prepared the same synthetic meeting on a laptop and a second PC. The
+database showed distinct device and session IDs. Both devices started offline.
+The student scanned the laptop QR on the iPhone and saw **În curs de validare**.
+The second PC recorded an explicit absence. The laptop synchronized first and
+the student saw a late arrival. After the second PC synchronized, both views
+showed **În curs de clarificare**.
+
+Both devices had recorded their closing times locally, but the offline projection
+had marked closure as already acknowledged. The two original times were recovered
+from IndexedDB and replayed through the local synchronization function. The owner
+resolved the case as present with the technical reason. PostgreSQL confirmed two
+closed sessions, one original late scan, one manual absence and one resolution.
+The laptop and iPhone displayed the final presence.
+
+The [offline closure regression](../tests/offline.spec.ts) reproduced a missing
+server closure and passed after the projection began queuing manual closure.
+The original two-device run used manual recovery for both closing times. In a
+follow-up on the same laptop with Microsoft Edge and the corrected build, the
+owner opened and closed a new session offline and reconnected. The roster showed
+a closed session with zero of one present. PostgreSQL confirmed that the prepared
+session opened at 19:24:53.829 and closed at 19:25:21.499 Bucharest time on
+2027-01-02, before expiry, with no scans or corrections. No manual recovery was
+needed for this follow-up.

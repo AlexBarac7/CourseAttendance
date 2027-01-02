@@ -118,7 +118,7 @@ export function Projection({ id, offline = false }: { id: string; offline?: bool
           <p>Actualizare în {frame.seconds} s</p>
           {offline && <button onClick={async () => {
             try {
-              await closeLocal(id, undefined, true);
+              await closeLocal(id);
               setClosing(true);
             } catch {
               setMessage("Închiderea nu a putut fi salvată. Încearcă din nou.");

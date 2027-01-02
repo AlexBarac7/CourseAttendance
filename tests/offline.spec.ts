@@ -70,6 +70,33 @@ test("offline start rotates locally and survives reload, duplicate starts and cl
   });
 });
 
+test("manual closure offline synchronizes the actual closing time after reconnection", async ({ page, context }) => {
+  await setup(async ({ accounts, db, course, group }) => {
+    const meeting = randomUUID();
+    await db.query("insert into meetings values ($1,$2,$3,$1,now())", [meeting, course, group]);
+    await accounts.instructor.signIn(page);
+    await preparePage(page);
+    await context.setOffline(true);
+    await page.goto("/orar");
+    await page.getByText("Demo lab", { exact: true }).click();
+    await page.getByText("Pornește prezența").click();
+    await expect(page.locator("output")).toHaveText(/^\d{6}$/);
+    await page.getByText("Închide sesiunea").click();
+    await expect(page.getByText("Sesiune închisă")).toBeVisible();
+    const localClose = await page.evaluate(() => new Promise<number>(resolve => {
+      const request = indexedDB.open("eprezent");
+      request.onsuccess = () => {
+        const labs = request.result.transaction("labs").objectStore("labs").getAll();
+        labs.onsuccess = () => resolve(labs.result[0].closedAt);
+      };
+    }));
+    await context.setOffline(false);
+    await expect.poll(async () => (await db.query(
+      "select closed_at from attendance_sessions where meeting_id=$1", [meeting])).rows)
+      .toEqual([{ closed_at: new Date(localClose) }]);
+  });
+});
+
 test("offline projection respects expiry and rejects a backwards clock on recovery", async ({ page, context }) => {
   await setup(async ({ accounts, db, course, group }) => {
     await db.query("insert into meetings values ($1,$2,$3,$1,now())", [randomUUID(), course, group]);
