@@ -7,7 +7,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-**86 decisions** · 80 approved · 0 proposed · 6 superseded
+**88 decisions** · 82 approved · 0 proposed · 6 superseded
 
 - [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
 - [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
@@ -95,6 +95,8 @@
 - [D-084 · Require reconnection after a backwards clock change](#d-084--require-reconnection-after-a-backwards-clock-change)
 - [D-085 · Open student check-in directly from the timetable](#d-085--open-student-check-in-directly-from-the-timetable)
 - [D-086 · Separate student scanning from the timetable](#d-086--separate-student-scanning-from-the-timetable)
+- [D-087 · Wait for closure of a second open offline session](#d-087--wait-for-closure-of-a-second-open-offline-session)
+- [D-088 · Keep manual presence against a late scan](#d-088--keep-manual-presence-against-a-late-scan)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
@@ -524,4 +526,22 @@ Keep each description in one place and leave this guide at the end of the file.
 - **Navigation:** Both “Scanare” in the bottom bar and “Scanează QR” in the timetable open /scaneaza directly under D-085. Provide a visible exit to /orar#sesiuni-active that stops the camera and creates no attendance. On accepted submission, return automatically to that section and highlight the matching session with its confirmed, duplicate or pending result. Include pending offline attempts even before the session appears online. Keep errors on the scanner with retry and exit available.
 - **Why:** Students can scan without selecting a course and see the outcome alongside their sessions.
 - **Evidence:** The project owner approved the stage three navigation and replacement of D-014 and D-054 on 2027-01-02.
+- **Source:** user · confidence high
+
+## D-087 · Wait for closure of a second open offline session
+- **Status:** approved
+- **Date:** 2027-01-02
+- **Confirmed:** 2027-01-02
+- **Rule:** When another session for the meeting is active online, keep the second open offline session on its device and its scans pending on the server. Retry synchronization on local closure or expiry. Preserve each session's actual interval and reconcile under D-082.
+- **Why:** D-013 and D-083 permit one active online session per meeting.
+- **Evidence:** Project owner approved the stage four plan and both clarifications on 2027-01-02.
+- **Source:** user · confidence high
+
+## D-088 · Keep manual presence against a late scan
+- **Status:** approved
+- **Date:** 2027-01-02
+- **Confirmed:** 2027-01-02
+- **Rule:** When one independent offline session records manual presence and another records a late scan, use the manual presence under D-073. Retain the scan time in history. Apply D-082 to the reverse case of a manual late mark and an on-time scan.
+- **Why:** An explicit instructor correction takes priority over an uncorrected late scan.
+- **Evidence:** Project owner approved the stage four plan and both clarifications on 2027-01-02.
 - **Source:** user · confidence high

@@ -34,6 +34,7 @@ export async function registerShell() {
 type Change = Omit<Correction, "at"> & { id: string; key: string; at: number };
 type Queue = Pick<Lab, "instructor" | "session" | "scope" | "openedAt" | "expiresAt" | "closedAt"> & {
   revision: string;
+  waitingForClosure?: boolean;
   changes: Change[];
 };
 
@@ -165,7 +166,7 @@ function enqueue(queue: IDBObjectStore, lab: Lab, change?: Change) {
     const changes = request.result?.changes ?? [];
     if (change) changes.push(change);
     queue.put({ instructor, session, scope, openedAt, expiresAt, closedAt, changes,
-      revision: crypto.randomUUID() });
+      waitingForClosure: request.result?.waitingForClosure, revision: crypto.randomUUID() });
   };
 }
 
@@ -205,6 +206,16 @@ export async function pending(instructor?: string) {
     const read = queue.getAll();
     read.onsuccess = () => done(read.result.filter((item: Queue) =>
       instructor ? item.instructor === instructor : item.scope === scope()));
+  });
+}
+
+export async function waitForClosure(item: Queue) {
+  await transaction<void>("readwrite", (_, done, queue) => {
+    const read = queue.get(item.session);
+    read.onsuccess = () => {
+      if (read.result?.revision === item.revision) queue.put({ ...item, waitingForClosure: true });
+      done(undefined);
+    };
   });
 }
 

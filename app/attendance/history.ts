@@ -69,7 +69,7 @@ export async function instructorHistory(
         )
       : null;
   function session(row: Session) {
-    const recorded = row.status ?? row.corrections.at(-1)?.status;
+    const recorded = row.status ?? row.corrections.filter(change => change.previous !== "clarification").at(-1)?.status;
     const status: Status | "open" | "unregistered" =
       recorded ?? (row.active ? "open" : row.joined_later ? "unregistered" : "absent");
     const review =

@@ -62,7 +62,7 @@ export default function OfflinePage() {
               setLabs(await readLabs());
             }} />}
             {member.corrections?.map((change, index) => <p key={index}>
-              {time.format(new Date(change.at))} · {change.previous === "unregistered" ? "Neînregistrat" : statuses[change.previous]}
+              {time.format(new Date(change.at))} · {change.previous === "clarification" ? "În curs de clarificare" : change.previous === "unregistered" ? "Neînregistrat" : statuses[change.previous]}
               {" → "}{statuses[change.status]} · {reasons[change.reason]} · {change.note}
             </p>)}
           </li>)}</ul>

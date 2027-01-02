@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { setup } from "./fixtures/course";
 import jsQR from "jsqr";
@@ -241,7 +241,7 @@ test("prepared check-ins are deferred and synchronized once at receipt time", as
     const changes = [{ id: randomUUID(), key: lab.roster[0].key, status: "late", reason: "other", note: "Verified", at: Date.now() }];
     const responses = await Promise.all([sync(id, changes), sync(id, changes)]);
     for (const response of responses) expect(response.ok()).toBe(true);
-    expect((await sync(other.session)).status()).toBe(409);
+    expect((await sync(other.session)).status()).toBe(200);
     expect((await db.query("select status,checked_in_at from attendance_records where session_id=$1", [id])).rows)
       .toEqual([{ status: "late", checked_in_at: new Date(pending.checked_in_at) }]);
     expect((await db.query("select reason,note from private.attendance_corrections where session_id=$1", [id])).rows)
@@ -479,5 +479,179 @@ test("manual entry finds a prepared lab and the timetable updates after synchron
       { data: { openedAt, expiresAt: openedAt + 1800000, changes: [] } });
     expect(result.ok()).toBe(true);
     await expect(panel).toContainText("Prezență înregistrată", { timeout: 8000 });
+  });
+});
+
+for (const reverse of [false, true]) {
+  test("offline reconciliation preserves both histories and resolves contradictions once " + (reverse ? "B first" : "A first"), async () => {
+    await setup(async ({ accounts, db, course, group, addStudentAccount }) => {
+      const teacher = accounts.instructor.api;
+      const student = accounts.student.api;
+      const second = await addStudentAccount();
+      const third = await addStudentAccount();
+      const fourth = await addStudentAccount();
+      const meeting = randomUUID();
+      await db.query("insert into meetings values ($1,$2,$3,$1,now())", [meeting, course, group]);
+      const prepare = async () => (await teacher.post("/api/meetings/" + meeting + "/offline",
+        { data: { device: randomUUID() } })).json();
+      const a = await prepare();
+      const b = await prepare();
+      const { codeAt } = await import("../app/attendance/code");
+      const rosterKey = (session: string, id: string, matriculation: null) =>
+        createHash("sha256").update(JSON.stringify([session, id, matriculation])).digest("hex");
+      const path = (lab: typeof a) => "/api/attendance/" + lab.session;
+      const scan = async (lab: typeof a, api: typeof student) => {
+        const code = codeAt(Buffer.from(lab.key, "base64"), Date.now());
+        const response = await api.post(path(lab) + "/check-in", { data: { code, attemptId: randomUUID() } });
+        expect(response.status()).toBe(202);
+        return (await response.json()).checked_in_at;
+      };
+      const firstReceipt = await scan(a, student);
+      await scan(b, student);
+      await scan(a, second.api);
+      await scan(a, third.api);
+      const change = (lab: typeof a, id: string, status: string) => ({
+        id: randomUUID(), key: rosterKey(lab.session, id, null), status, reason: "technical", at: Date.now(),
+      });
+      const changesA = [change(a, fourth.id, "present")];
+      const changesB = [change(b, second.id, "absent"), change(b, third.id, "late"), change(b, fourth.id, "late")];
+      const openedAt = Date.parse(a.serverTime);
+      const closedAt = Date.now();
+      const sync = (lab: typeof a) => teacher.post(path(lab) + "/sync", {
+        data: { openedAt, expiresAt: openedAt + 1800000, closedAt, changes: lab === a ? changesA : changesB },
+      });
+      for (const lab of reverse ? [b,a] : [a,b]) expect((await sync(lab)).status()).toBe(200);
+      for (const response of await Promise.all([sync(a),sync(b)])) expect(response.status()).toBe(200);
+      const mine = async (api: typeof student) => (await (await api.get("/api/attendance/mine")).json()).sessions
+        .filter((row: { in_history: boolean }) => row.in_history);
+      expect(await mine(student)).toMatchObject([{ status: "present", checked_in_at: firstReceipt }]);
+      for (const account of [second,third,fourth]) {
+        const { rows } = await db.query("select status, jsonb_path_query_array(evidence, '$[*].status') as sources from private.offline_reconciliation where meeting_id=$1 and student_id=$2", [meeting,account.id]);
+        expect(rows[0].sources).toContain(account === second ? "absent" : "late");
+        expect(rows).toMatchObject([{ status: "clarification" }]);
+        expect(await mine(account.api)).toMatchObject([{ status: "clarification" }]);
+      }
+      const roster = async (lab: typeof a) => (await (await teacher.get(path(lab) + "/roster")).json()).rows;
+      const row = (await roster(a)).find((p: { key: string }) => p.key === rosterKey(a.session, second.id, null));
+      expect(row.clarification).toBe(true);
+      const data = { version: row.version, status: "present", reason: "other", note: "Reviewed both" };
+      expect((await second.api.post(path(a) + "/correct", { data })).status()).toBe(403);
+      const results = await Promise.all([1,2].map(() => teacher.post(path(a) + "/correct", { data })));
+      expect(results.map(r => r.status()).sort()).toEqual([200,409]);
+      const confirmed = await mine(second.api);
+      expect(confirmed).toMatchObject([{ status: "present" }]);
+      expect(JSON.stringify(confirmed)).not.toContain("Reviewed both");
+      expect((await roster(b)).find((p: { key: string }) => p.key === rosterKey(b.session, second.id, null)).status).toBe("present");
+      expect((await db.query(
+        "select previous_status,status from private.attendance_corrections where session_id=any($1::uuid[]) and student_id=$2 order by id",
+        [[a.session,b.session],second.id])).rows).toEqual([
+        { previous_status: "unregistered", status: "absent" },
+        { previous_status: "clarification", status: "present" },
+      ]);
+      const updated = (await roster(b)).find((p: { key: string }) => p.key === rosterKey(b.session, second.id, null));
+      expect((await teacher.post(path(b) + "/correct", { data: { ...data, status: "late", version: updated.version } })).status()).toBe(200);
+      expect(await mine(second.api)).toMatchObject([{ status: "late" }]);
+      expect((await teacher.post(path(a) + "/correct", { data })).status()).toBe(409);
+    });
+  });
+}
+
+test("a second open offline session waits for its own closure before reconciliation", async () => {
+  await setup(async ({ accounts, db, course, group }) => {
+    const meeting = randomUUID();
+    await db.query("insert into meetings values ($1,$2,$3,$1,now())", [meeting, course, group]);
+    const teacher = accounts.instructor.api;
+    const prepare = async () => (await teacher.post("/api/meetings/" + meeting + "/offline",
+      { data: { device: randomUUID() } })).json();
+    const a = await prepare();
+    const b = await prepare();
+    const openedAt = Date.parse(a.serverTime);
+    const sync = (session: string, closedAt?: number) => teacher.post("/api/attendance/" + session + "/sync",
+      { data: { openedAt, expiresAt: openedAt + 1800000, closedAt, changes: [] } });
+    expect((await sync(a.session)).status()).toBe(200);
+    expect((await sync(b.session)).status()).toBe(409);
+    expect((await sync(b.session, Date.now())).status()).toBe(200);
+    expect((await db.query("select id from attendance_sessions where meeting_id=$1 and closed_at is null", [meeting])).rows)
+      .toEqual([{ id: a.session }]);
+  });
+});
+
+test("the roster and student timetable refresh after a second device creates a contradiction", async ({ page, browser }) => {
+  await setup(async ({ accounts, db, course, group }) => {
+    const teacher = accounts.instructor.api;
+    const meeting = randomUUID();
+    await db.query("insert into meetings values ($1,$2,$3,$1,now())", [meeting, course, group]);
+    const prepare = async () => (await teacher.post("/api/meetings/" + meeting + "/offline",
+      { data: { device: randomUUID() } })).json();
+    const a = await prepare();
+    const b = await prepare();
+    const { codeAt } = await import("../app/attendance/code");
+    const code = codeAt(Buffer.from(a.key, "base64"), Date.now());
+    const path = "/api/attendance/" + a.session;
+    expect((await accounts.student.api.post(path + "/check-in", { data: { code } })).status()).toBe(202);
+    const openedAt = Date.parse(a.serverTime);
+    const sync = (session: string, changes: object[]) => teacher.post("/api/attendance/" + session + "/sync",
+      { data: { openedAt, expiresAt: openedAt + 1800000, closedAt: Date.now(), changes } });
+    expect((await sync(a.session, [])).status()).toBe(200);
+    await accounts.instructor.signIn(page);
+    await page.goto("/prezenta/" + a.session);
+    await expect(page.getByText("1 / 1 prezenți")).toBeVisible();
+    const student = await browser.newPage();
+    try {
+      await accounts.student.signIn(student);
+      await student.goto("/orar");
+      expect((await sync(b.session, [{ id: randomUUID(), key: b.roster[0].key, status: "absent",
+        reason: "technical", at: Date.now() }])).status()).toBe(200);
+      const filter = page.getByRole("button", { name: /În curs de clarificare/ });
+      await expect(filter).toBeVisible({ timeout: 8000 });
+      await expect(page.getByText("0 / 0 prezenți")).toBeVisible();
+      await expect(student.getByRole("region", { name: "Sesiuni active" })).toContainText("În curs de clarificare", { timeout: 8000 });
+      await filter.click();
+      await page.getByText(/^Student /).first().click();
+      await page.getByText("Clarifică prezența").click();
+      await page.getByLabel("Stare nouă").selectOption("present");
+      await page.getByLabel("Motiv vizibil studentului").selectOption("technical");
+      await page.getByText("Salvează modificarea").click();
+      await expect(page.getByText("1 / 1 prezenți")).toBeVisible();
+      await expect(student.getByRole("region", { name: "Istoricul prezențelor" })).toContainText("Prezent", { timeout: 8000 });
+    } finally {
+      await student.close();
+    }
+  });
+});
+
+test("concurrent offline synchronization keeps compatible results and the late scan history", async () => {
+  await setup(async ({ accounts, db, course, group, addStudentAccount }) => {
+    const teacher = accounts.instructor.api;
+    const second = await addStudentAccount();
+    const third = await addStudentAccount();
+    const meeting = randomUUID();
+    await db.query("insert into meetings values ($1,$2,$3,$1,now())", [meeting, course, group]);
+    const prepare = async () => (await teacher.post("/api/meetings/" + meeting + "/offline",
+      { data: { device: randomUUID() } })).json();
+    const a = await prepare();
+    const b = await prepare();
+    const { codeAt } = await import("../app/attendance/code");
+    const code = codeAt(Buffer.from(a.key, "base64"), Date.now());
+    for (const api of [accounts.student.api,second.api])
+      expect((await api.post("/api/attendance/" + a.session + "/check-in", { data: { code } })).status()).toBe(202);
+    await db.query("update meetings set starts_at=now()-interval '11 minutes' where id=$1", [meeting]);
+    const change = (session: string, id: string) => ({
+      id: randomUUID(), key: createHash("sha256").update(JSON.stringify([session,id,null])).digest("hex"),
+      status: "present", reason: "no_phone", at: Date.now(),
+    });
+    const data = (session: string) => ({ openedAt: Date.parse(a.serverTime), expiresAt: Date.parse(a.serverTime) + 1800000,
+      closedAt: Date.now(), changes: [change(session, third.id), ...(session === b.session ? [change(session,accounts.student.id)] : [])] });
+    const responses = await Promise.all([a,b].map(lab => teacher.post("/api/attendance/" + lab.session + "/sync",
+      { data: data(lab.session) })));
+    for (const response of responses) expect(response.status()).toBe(200);
+    for (const [api,status] of [[accounts.student.api,"present"],[second.api,"late"],[third.api,"present"]] as const) {
+      const { sessions } = await (await api.get("/api/attendance/mine")).json();
+      expect(sessions.filter((row: { in_history: boolean }) => row.in_history)).toMatchObject([{ status }]);
+    }
+    const { rows } = await db.query("select status,checked_in_at from attendance_records where session_id=$1 and student_id=$2",
+      [a.session,accounts.student.id]);
+    expect(rows[0].status).toBe("late");
+    expect(rows[0].checked_in_at).toBeInstanceOf(Date);
   });
 });

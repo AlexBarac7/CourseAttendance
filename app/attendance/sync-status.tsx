@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { acknowledge, pending } from "./local-store";
+import { acknowledge, pending, waitForClosure } from "./local-store";
 
 export function SyncStatus({ refresh }: { refresh?: () => void }) {
   const [count, setCount] = useState(0);
@@ -27,11 +27,19 @@ export function SyncStatus({ refresh }: { refresh?: () => void }) {
         setCount(items.length);
         let blocked = false;
         for (const item of items) {
+          if (item.waitingForClosure && !item.closedAt && item.expiresAt && item.expiresAt > Date.now()) {
+            blocked = true;
+            continue;
+          }
           const result = await fetch("/api/attendance/" + item.session + "/sync", {
             method: "POST", headers: { "Content-Type": "application/json" }, signal,
             body: JSON.stringify(item),
           });
-          if (result.status === 409) blocked = true;
+          if (result.status === 409) {
+            blocked = true;
+            const data = await result.json();
+            if (data.error === "Wait for local closure") await waitForClosure(item);
+          }
           if (!result.ok) continue;
           await acknowledge(item);
           refresh?.();

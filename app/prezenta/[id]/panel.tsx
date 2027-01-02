@@ -56,7 +56,7 @@ export default function Panel({ params }: PageProps<"/prezenta/[id]">) {
           void prepareActive(id, signal).catch(() => { prepared = false; });
         }
         setError("");
-        if (!result.active && !result.rows.some((row) => row.review?.awaitingSync)) return;
+
       } catch {
         if (signal.aborted) return;
         setData(undefined);

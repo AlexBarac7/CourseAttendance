@@ -121,7 +121,17 @@ export async function sync(db: PoolClient, id: string, user: string, body: Recor
 
   if (!session) {
     if (!prepared) return forbidden();
-    if ((await db.query("select 1 from attendance_sessions where meeting_id=$1", [meeting.id])).rowCount) return conflict();
+    const existing = await db.query(
+      `select s.closed_at is null and s.expires_at>clock_timestamp() as active,
+         p.id is not null and not s.manual_only as independent
+       from attendance_sessions s left join private.offline_preparations p on p.id=s.id
+       where s.meeting_id=$1`, [meeting.id]);
+    if (existing.rows.some(row => !row.independent)) return conflict();
+    if (closedAt === undefined && Number(expiresAt) > now && existing.rows.some(row => row.active))
+      return json({ error: "Wait for local closure" }, 409);
+    await db.query(
+      `update attendance_sessions set closed_at=expires_at
+       where meeting_id=$1 and closed_at is null and expires_at<=clock_timestamp()`, [meeting.id]);
     const end = Math.min(Number(expiresAt), Number(closedAt ?? Infinity));
     const closed = closedAt !== undefined || end <= now ? new Date(end) : null;
     const { rows: [created] } = await db.query(
@@ -140,7 +150,7 @@ export async function sync(db: PoolClient, id: string, user: string, body: Recor
       `insert into private.offline_operations(session_id,operation_id,instructor_id) values($1,$2,$3)
        on conflict do nothing`, [id,change.id,user]);
     if (!saved.rowCount) continue;
-    const people = await roster(db,id,current.active);
+    const people = await roster(db,id,current.active,true);
     const person = people.find(p => p.key === change.key);
     if (!person) return conflict();
     const duringSession = change.at < Number(expiresAt) &&

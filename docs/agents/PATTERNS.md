@@ -17,6 +17,7 @@
 - PATTERN-009 · Cache the offline screen separately from the roster · candidate
 - PATTERN-010 · Share the rotation rules between server and browser · candidate
 - PATTERN-011 · Acknowledge the synchronized queue revision · candidate
+- PATTERN-012 · Bind a meeting decision to both source histories · candidate
 
 ## PATTERN-001 · Verify database health with a bounded query
 - **Status:** approved
@@ -101,3 +102,10 @@
 - **How:** Store the queue and cached roster in separate stores in one IndexedDB transaction. Give each edit a stable identifier and update the queue revision. Deduplicate edits in the meeting transaction. Delete only the revision acknowledged by the server.
 - **Why:** A lost response can be retried, and a delayed response cannot erase a newer edit.
 - **Example:** [Local queue](../../app/attendance/local-store.ts) and [meeting transaction](../../app/attendance/sync.ts).
+
+## PATTERN-012 · Bind a meeting decision to both source histories
+- **Status:** candidate
+- **When:** A decision resolves contradictory records from independent offline sessions.
+- **How:** Derive a stable evidence version from both sources in a fixed order. Lock the meeting, verify the roster version and append the decision to the correction journal. Apply the decision only to its matching evidence.
+- **Why:** A delayed decision cannot silently replace newly synchronized evidence, and later corrections remain traceable.
+- **Example:** [Reconciliation view](../../supabase/migrations/20270102140000_offline_reconciliation.sql) and [corrections](../../app/attendance/roster.ts).

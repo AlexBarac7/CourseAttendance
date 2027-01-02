@@ -268,3 +268,19 @@ If another offline session is already active online, the second device waits for
 closure or expiry before retrying. Each session keeps its own projection interval and scans.
 If the original device is lost, the assigned instructor can review pending attempts in
 the meeting and record a manual decision with a reason.
+
+### Reconcile independent sessions
+
+For one meeting, the server combines compatible evidence once per student. Two valid
+scans use the earliest receipt. A valid scan takes precedence over an empty record or
+automatic absence. A manual presence takes precedence over a late scan.
+
+A scan against an explicit absence, a manual late mark against an on-time scan, or
+different manual outcomes require clarification. The instructor can open **În curs de
+clarificare**, review both sources, choose **Clarifică prezența** and save a status and
+reason. The original records and subsequent decisions remain in history. If the evidence
+changes while the form is open, reload the roster before saving.
+
+While unresolved, the case stays outside presence and absence totals, percentages and
+threshold decisions. The same label appears in the student history, instructor report
+and workbook. The report shows **De verificat** until the case is resolved.

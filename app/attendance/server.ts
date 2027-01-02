@@ -107,6 +107,11 @@ async function open(db: PoolClient, meeting: string, user: string, body: Body) {
 
 async function manage(db: PoolClient, id: string, user: string, action: Action, body: Body) {
   const enabled = syntheticProfilesEnabled() && !process.env.VERCEL;
+  if (action === "correct" || action === "review") {
+    await db.query(
+      `select m.id from meetings m join attendance_sessions s on s.meeting_id=m.id
+       join course_instructors i using(course_id) where s.id=$1 and i.instructor_id=$2 for update of m`, [id,user]);
+  }
   const lock = action === "close" || action === "correct" || action === "review" ? "for update of s for share of i" :
     action === "roster" || action === "history" ? "for share of i" : "";
   if (action === "review" && !enabled) return forbidden();
@@ -169,8 +174,8 @@ async function manage(db: PoolClient, id: string, user: string, action: Action, 
     if (action === "roster" && body.key != null) {
       const row = rows.find((person) => person.key === body.key);
       if (!row) return forbidden();
-      const { version, status, unregistered, corrections } = row;
-      return json({ active, row: { version, status, unregistered, corrections } });
+      const { version, status, unregistered, corrections, clarification, evidence } = row;
+      return json({ active, row: { version, status, unregistered, corrections, clarification, evidence } });
     }
     const evaluation = enabled ? await evaluateSession(db, id) : null;
     if (action === "review")
@@ -179,6 +184,7 @@ async function manage(db: PoolClient, id: string, user: string, action: Action, 
       rows: rows.map(p => ({
         key: p.key, version: p.version, name: p.name, checked_in_at: p.checked_in_at,
         status: p.status, unregistered: p.unregistered, corrections: p.corrections,
+        clarification: p.clarification, evidence: p.evidence,
         review: p.student_id && !p.unregistered ? evaluation?.evaluate(p.student_id, p.version) : undefined,
       })),
     });
@@ -348,7 +354,9 @@ export async function studentSessions() {
          select max(a.changed_at) as last_change,
                 jsonb_agg(jsonb_build_object('at',a.changed_at,'previous',a.previous_status,
                   'status',a.status,'reason',a.reason) order by a.id) as corrections
-         from private.attendance_corrections a where a.session_id=s.id and a.student_id=e.student_id
+         from private.attendance_corrections a where a.student_id=e.student_id
+           and (a.session_id=s.id or (a.reconciliation_version is not null and a.session_id in
+             (select id from attendance_sessions where meeting_id=m.id)))
        ) h on true
        left join lateral (
          select reason,decided_at from private.attendance_reviews

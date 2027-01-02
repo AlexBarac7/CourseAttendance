@@ -95,3 +95,11 @@ test("unknown periods do not invent academic metadata or final eligibility", asy
   expect(summary.getCell("A2").text).toContain("Neconfirmat");
   expect(summary.getCell("L7").text).toBe("De verificat");
 });
+
+test("a disputed attendance cell displays the same status as the report", async () => {
+  const report = fixture();
+  const entry = report.groups[0].students[0].entries[0];
+  Object.assign(entry, { status: "clarification" });
+  const book = await read(report);
+  expect(book.worksheets[1].getRow(5).getCell(4).text).toBe("În curs de clarificare");
+});
