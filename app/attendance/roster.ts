@@ -29,7 +29,7 @@ export async function roster(db: PoolClient, id: string, active: boolean) {
     `
     select p.student_id,p.matriculation_number,p.joined_at,coalesce(p.full_name,'Student ' || left(p.student_id::text,8)) as name,
       r.checked_in_at,r.status,
-      (coalesce(p.joined_at>least(s.closed_at,s.expires_at),false) or x.session_id is not null) as joined_later,
+      (s.manual_only or coalesce(p.joined_at>least(s.closed_at,s.expires_at),false) or x.session_id is not null) as joined_later,
       coalesce(h.changes,'[]'::jsonb) as corrections
     from attendance_sessions s join meetings m on m.id=s.meeting_id
     join private.attendance_members p using(course_id,group_id)
@@ -60,6 +60,7 @@ export async function correct(
   rows: Awaited<ReturnType<typeof roster>>,
   active: boolean,
   body: Record<string, unknown>,
+  recordedAt?: Date,
 ) {
   const { version, status, reason, note = "" } = body;
   const invalid = () => json({ error: "Invalid correction" }, 400);
@@ -85,12 +86,12 @@ export async function correct(
     }
   }
   const previous = correctionStatus(person.status, active, person.unregistered);
-  if (previous === status) return invalid();
+  if (previous === status) return recordedAt ? json({ saved: true }) : invalid();
   await db.query(
     `insert into private.attendance_corrections
-    (session_id,student_id,matriculation_number,instructor_id,previous_status,status,reason,note)
-    values ($1,$2,$3,$4,$5,$6,$7,$8)`,
-    [id, person.student_id, person.matriculation_number, user, previous, status, reason, note.trim()],
+    (session_id,student_id,matriculation_number,instructor_id,previous_status,status,reason,note,changed_at)
+    values ($1,$2,$3,$4,$5,$6,$7,$8,coalesce($9,clock_timestamp()))`,
+    [id, person.student_id, person.matriculation_number, user, previous, status, reason, note.trim(), recordedAt],
   );
   if (person.student_id)
     await db.query(

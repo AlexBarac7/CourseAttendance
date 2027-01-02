@@ -72,7 +72,7 @@ student responses. See D-070 and D-071.
 
 ## Interface
 
-The [root layout](../../app/layout.tsx) loads Geist and global tokens. Authenticated workspaces render [AppShell](../../app/components/layout/app-shell.tsx) using the account role for navigation. The projection is a sibling of the instructor panel and has no workspace navigation. The student scan shortcut targets the active session list in the timetable. See [D-014](DECISIONS.md) and the [interface mockups](../design/README.md).
+The [root layout](../../app/layout.tsx) loads Geist and global tokens. Authenticated workspaces render [AppShell](../../app/components/layout/app-shell.tsx) using the account role for navigation. The projection is a sibling of the instructor panel and has no workspace navigation. The timetable and bottom navigation open /scaneaza. The scanner returns to the active session list and highlights the result. See [D-086](DECISIONS.md) and the [interface mockups](../design/README.md).
 
 ## State and storage
 The Supabase CLI configures PostgreSQL, Auth, and Storage for local development.
@@ -121,3 +121,8 @@ See the [deployment guide](../DEPLOY.md) for hosted configuration and verificati
 ## Boundaries
 The demo uses an administrator-created Auth account. University sign-in remains
 open under [Q-006](OPEN-QUESTIONS.md#q-006--which-university-identity-provider-can-the-pilot-use).
+
+
+## Offline attendance synchronization
+
+The [service worker](../../public/sw.js) serves the cached page when navigation fails. The local store keeps unsent changes in a separate IndexedDB store. The [synchronizer](../../app/attendance/sync-status.tsx) verifies the signed-in instructor before retrieving that instructor's queue. The [meeting transaction](../../app/attendance/sync.ts) checks assignment, applies the original receipt time to pending scans and journals manual changes. A second session for the same meeting stays pending. Manual recovery records a correction without assigning attendance to other students.

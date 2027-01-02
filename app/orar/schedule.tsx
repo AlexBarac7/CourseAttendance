@@ -5,6 +5,7 @@ import ui from "../components/ui/ui.module.css";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AttendanceActions, type Session } from "./attendance-actions";
+import { SyncStatus } from "../attendance/sync-status";
 import { OfflineAvailability } from "./offline";
 import { ActiveSessions, AttendanceHistory, AttendanceOverview, MeetingAttendance, useStudentSessions } from "./student-sessions";
 import styles from "./schedule.module.css";
@@ -33,6 +34,9 @@ function useScheduleData<T>(url: string | null, field: "courses" | "groups" | "m
     }
 
     void load(url);
+    const refresh = () => void load(url);
+    window.addEventListener("attendance-synced", refresh);
+    controller.signal.addEventListener("abort", () => window.removeEventListener("attendance-synced", refresh));
     return () => controller.abort();
   }, [url, field]);
 
@@ -87,6 +91,7 @@ export function Schedule({ student, instructor }: { student: boolean; instructor
 
   return (
     <>
+      {instructor && <SyncStatus />}
       {student && <ActiveSessions sessions={sessions} />}
       {student && <AttendanceOverview sessions={sessions} />}
       {student && sessions && courses && "items" in courses && courses.items.length > 0 && (

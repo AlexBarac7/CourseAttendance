@@ -7,7 +7,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-**84 decisions** · 80 approved · 0 proposed · 4 superseded
+**86 decisions** · 80 approved · 0 proposed · 6 superseded
 
 - [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
 - [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
@@ -22,7 +22,7 @@
 - [D-011 · Repeat an unchanged roster import and reject enrollment conflicts](#d-011--repeat-an-unchanged-roster-import-and-reject-enrollment-conflicts)
 - [D-012 · Docker Compose quickstart and Supabase CLI for development and CI](#d-012--docker-compose-quickstart-and-supabase-cli-for-development-and-ci)
 - [D-013 · Online attendance sessions and rotating codes](#d-013--online-attendance-sessions-and-rotating-codes)
-- [D-014 · Academic Modern interface with Midnight Indigo](#d-014--academic-modern-interface-with-midnight-indigo)
+- [D-014 · Academic Modern interface with Midnight Indigo](DECISIONS-SUPERSEDED.md#d-014--academic-modern-interface-with-midnight-indigo) · _superseded-by D-086_
 - [D-015 · Explain advisory scores in expandable instructor roster rows](decisions/fraud-review.md#d-015--explain-advisory-scores-in-expandable-instructor-roster-rows)
 - [D-016 · Limit browser pseudonyms to one attendance session](decisions/fraud-review.md#d-016--limit-browser-pseudonyms-to-one-attendance-session)
 - [D-017 · Explain shared browser profiles and rapid check-ins separately](decisions/fraud-review.md#d-017--explain-shared-browser-profiles-and-rapid-check-ins-separately)
@@ -62,7 +62,7 @@
 - [D-051 · Center the lab radius on the scheduled building](decisions/fraud-review.md#d-051--center-the-lab-radius-on-the-scheduled-building)
 - [D-052 · Let instructors propose buildings for administrator approval](decisions/fraud-review.md#d-052--let-instructors-propose-buildings-for-administrator-approval)
 - [D-053 · Skip location checks for a meeting moved to an unapproved building](decisions/fraud-review.md#d-053--skip-location-checks-for-a-meeting-moved-to-an-unapproved-building)
-- [D-054 · Show an attendance dashboard on the student home page](#d-054--show-an-attendance-dashboard-on-the-student-home-page)
+- [D-054 · Show an attendance dashboard on the student home page](DECISIONS-SUPERSEDED.md#d-054--show-an-attendance-dashboard-on-the-student-home-page) · _superseded-by D-086_
 - [D-055 · Show attendance warnings against each course absence limit](#d-055--show-attendance-warnings-against-each-course-absence-limit)
 - [D-056 · Show student attendance history as a mobile list](#d-056--show-student-attendance-history-as-a-mobile-list)
 - [D-057 · Start an absence excuse request from either student view](#d-057--start-an-absence-excuse-request-from-either-student-view)
@@ -93,6 +93,8 @@
 - [D-082 · Resolve contradictory offline attendance with the instructor](#d-082--resolve-contradictory-offline-attendance-with-the-instructor)
 - [D-083 · Prepare a distinct attendance session per instructor device](#d-083--prepare-a-distinct-attendance-session-per-instructor-device)
 - [D-084 · Require reconnection after a backwards clock change](#d-084--require-reconnection-after-a-backwards-clock-change)
+- [D-085 · Open student check-in directly from the timetable](#d-085--open-student-check-in-directly-from-the-timetable)
+- [D-086 · Separate student scanning from the timetable](#d-086--separate-student-scanning-from-the-timetable)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
@@ -206,15 +208,6 @@
 - **Evidence:** Project owner approval of the online attendance plan and D-013 on 2026-12-21. See [F-02, F-03, T-01 and T-03](../REQUIREMENTS.md).
 - **Source:** user · confidence high
 
-## D-014 · Academic Modern interface with Midnight Indigo
-- **Status:** approved
-- **Date:** 2026-12-21
-- **Confirmed:** 2026-12-21
-- **Rule:** Use the Midnight Indigo [design tokens](../../app/globals.css), Geist, Lucide, reusable components and role-specific responsive navigation. Use a dark sign-in screen, a navy instructor sidebar with a light workspace, mobile bottom navigation for students and a dedicated projection without global navigation. The student scan shortcut opens active sessions for explicit selection.
-- **Why:** Consistent controls and clear hierarchy keep attendance actions accessible across classroom and phone screens.
-- **Evidence:** Project owner approval of the [Academic Modern design](../design/README.md) and implementation plan on 2026-12-21.
-- **Source:** user · confidence high
-
 ## D-023 · Defer validation when only the instructor is offline
 - **Status:** approved
 - **Date:** 2026-12-28
@@ -233,20 +226,11 @@
 - **Evidence:** Project owner approval of option C on 2026-12-28. See [T-04](../REQUIREMENTS.md).
 - **Source:** user · confidence high
 
-## D-054 · Show an attendance dashboard on the student home page
-- **Status:** approved
-- **Date:** 2026-12-28
-- **Confirmed:** 2026-12-28
-- **Rule:** Give students an overview of their attendance, highlight courses where they risk falling short of the attendance requirement, show upcoming meetings for their enrolled groups and provide access to their detailed attendance for each course. Preserve the active-session selection flow in D-014. Base warnings on confirmed course rules.
-- **Why:** Students can see which courses need attention and when their next meetings take place without opening every course.
-- **Evidence:** Project owner approval of student home page option C on 2026-12-28. See [Q-003](OPEN-QUESTIONS.md#q-003--which-attendance-rules-approvals-and-export-format-apply-to-the-real-course) for outstanding policy and warning criteria.
-- **Source:** user · confidence high
-
 ## D-055 · Show attendance warnings against each course absence limit
 - **Status:** approved
 - **Date:** 2026-12-28
 - **Confirmed:** 2026-12-28
-- **Rule:** On the D-054 dashboard, show the counted absences against the confirmed course allowance. Use “Situație bună” (green), “Atenție” (yellow), “Limită atinsă” (orange) at the limit and “Limită depășită” (red) above it. Always include the text label. Do not infer exam ineligibility while rules for excuses and makeup labs remain unresolved.
+- **Rule:** On the D-086 dashboard, show the counted absences against the confirmed course allowance. Use “Situație bună” (green), “Atenție” (yellow), “Limită atinsă” (orange) at the limit and “Limită depășită” (red) above it. Always include the text label. Do not infer exam ineligibility while rules for excuses and makeup labs remain unresolved.
 - **Approved cases:** For allowances of two or more, show “Atenție” when exactly one permitted absence remains and “Situație bună” when more than one remains. With one allowed at Rețele locale under D-005, zero is green and the first absence reaches orange directly.
 - **Why:** Students can distinguish using their last permitted absence from exceeding the limit.
 - **Evidence:** Project owner approval of the four states and option A for the warning threshold on 2026-12-28.
@@ -256,9 +240,9 @@
 - **Status:** approved
 - **Date:** 2026-12-28
 - **Confirmed:** 2026-12-28
-- **Rule:** From the D-054 dashboard, show the student's attendance history for each course as a vertical list with the most recent meeting first. Show each meeting's date, scheduled time and attendance status without horizontal scrolling on a phone. Let students tap an entry to expand or collapse its details independently. Apply D-021 to check-in times, corrections and official reasons for changes.
+- **Rule:** From the D-086 dashboard, show the student's attendance history for each course as a vertical list with the most recent meeting first. Show each meeting's date, scheduled time and attendance status without horizontal scrolling on a phone. Let students tap an entry to expand or collapse its details independently. Apply D-021 to check-in times, corrections and official reasons for changes.
 - **Why:** Students can scan recent attendance on a small screen and open just the meeting they need.
-- **Evidence:** Project owner approval of option A and the mobile usability requirement on 2026-12-28. See D-014 for student navigation.
+- **Evidence:** Project owner approval of option A and the mobile usability requirement on 2026-12-28. See D-086 for student navigation.
 - **Source:** user · confidence high
 
 ## D-057 · Start an absence excuse request from either student view
@@ -521,4 +505,23 @@ Keep each description in one place and leave this guide at the end of the file.
 - **Rule:** Use elapsed monotonic time during local projection. On recovery, if the device time precedes the saved clock reference, withhold the code and ask the instructor to reconnect.
 - **Why:** The local device cannot verify the current window after a backwards clock change while the application was closed.
 - **Evidence:** The project owner approved the stage two plan and the reconnection rule on 2027-01-02. See D-083.
+- **Source:** user · confidence high
+
+## D-085 · Open student check-in directly from the timetable
+- **Status:** approved
+- **Date:** 2027-01-02
+- **Confirmed:** 2027-01-02
+- **Rule:** Show “Scanează QR” at the top of the signed-in student's timetable for both online and offline instructor sessions. Open the same scanner and manual code form without requiring course selection. Reject unrelated QR content with an explanation and allow another scan. Verify enrollment on the server. Match manual codes only against eligible active sessions and today's prepared labs. If several sessions match, ask for the QR. Apply D-013 and D-023 to the result. Keep unsynchronized instructor changes on the original device until server confirmation and recover them after reauthentication only for the verified instructor who made them.
+- **Why:** Students can check in before the instructor's offline session appears in the active list. Reauthentication must preserve pending work without exposing it to another account.
+- **Evidence:** The project owner approved direct scanning, ambiguous code handling and recovery across sign-ins on 2027-01-02.
+- **Source:** user · confidence high
+
+## D-086 · Separate student scanning from the timetable
+- **Status:** approved
+- **Date:** 2027-01-02
+- **Confirmed:** 2027-01-02
+- **Rule:** Use Midnight Indigo tokens, Geist, Lucide, reusable controls and responsive role-specific navigation. Keep the dark sign-in screen, navy instructor sidebar, light workspace, student bottom navigation and dedicated projection without global navigation. Keep the student attendance overview, warnings based on confirmed rules, upcoming enrolled meetings, detailed course history and active session links in the timetable.
+- **Navigation:** Both “Scanare” in the bottom bar and “Scanează QR” in the timetable open /scaneaza directly under D-085. Provide a visible exit to /orar#sesiuni-active that stops the camera and creates no attendance. On accepted submission, return automatically to that section and highlight the matching session with its confirmed, duplicate or pending result. Include pending offline attempts even before the session appears online. Keep errors on the scanner with retry and exit available.
+- **Why:** Students can scan without selecting a course and see the outcome alongside their sessions.
+- **Evidence:** The project owner approved the stage three navigation and replacement of D-014 and D-054 on 2027-01-02.
 - **Source:** user · confidence high

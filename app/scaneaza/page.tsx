@@ -1,10 +1,10 @@
 "use client";
-import { useEffect, useRef, useState, Suspense } from "react";
+import { useCallback, useEffect, useRef, useState, Suspense } from "react";
 import { ScanQrCode } from "lucide-react";
 import { Button } from "../components/ui/button";
 import ui from "../components/ui/ui.module.css";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import styles from "../attendance/attendance.module.css";
 
 function SessionScanner() {
@@ -19,7 +19,7 @@ function Scanner({ id }: { id: string | null }) {
   const [scanning, setScanning] = useState(false);
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
-  const [done, setDone] = useState(false);
+  const router = useRouter();
   useEffect(() => {
     if (!id || !/^[a-f0-9-]{36}$/i.test(id)) return;
     if (!["localhost", "127.0.0.1"].includes(location.hostname)) return;
@@ -28,6 +28,40 @@ function Scanner({ id }: { id: string | null }) {
       .then((response) => setSimulateLocation(response.ok && response.headers.get("X-Synthetic-Location") === "1"))
       .catch(() => {});
   }, [id]);
+
+  const send = useCallback(async (session: string, code: string) => {
+    setPending(true);
+    try {
+      const body = JSON.stringify({ code, attemptId: crypto.randomUUID?.(), locationConsent: consent.current?.checked });
+      const submit = () => fetch("/api/attendance/" + session.toLowerCase() + "/check-in", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body,
+      });
+      const response = await submit().catch(submit);
+      if (!response.ok) {
+        const errors: Record<number, string> = {
+          409: "Codul se potrivește cu mai multe sesiuni. Scanează codul QR.",
+          400: "Cod invalid sau expirat. Încearcă din nou.",
+          403: "Nu ai acces la această sesiune.",
+          410: "Sesiune închisă.",
+          401: "Autentifică-te din nou.",
+          429: "Prea multe încercări. Reîncearcă peste un minut.",
+        };
+        setMessage(errors[response.status] ?? "Serviciu indisponibil. Reîncearcă.");
+        return;
+      }
+      const result = await response.json();
+      sessionStorage.setItem("check-in", JSON.stringify({
+        id: result.session ?? session.toLowerCase(), duplicate: response.status === 200,
+      }));
+      router.replace("/orar#sesiuni-active");
+    } catch {
+      setMessage("Conexiune întreruptă. Încearcă din nou.");
+    } finally {
+      setPending(false);
+    }
+  }, [router]);
 
   useEffect(() => {
     if (!scanning) return;
@@ -67,9 +101,9 @@ function Scanner({ id }: { id: string | null }) {
               stop();
               setScanning(false);
               const [target, code, ...extra] = qr.data.split(":");
-              if (target !== id || !/^\d{6}$/.test(code) || extra.length)
-                setMessage("Codul nu aparține acestei sesiuni.");
-              else void send(id, code);
+              if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(target) || (id && target.toLowerCase() !== id.toLowerCase()) || !/^\d{6}$/.test(code) || extra.length)
+                setMessage("Cod QR invalid pentru prezență. Scanează din nou codul de pe proiector.");
+              else void send(target, code);
               return;
             }
           }
@@ -85,62 +119,15 @@ function Scanner({ id }: { id: string | null }) {
     }
     void start();
     return stop;
-  }, [scanning, id]);
+  }, [scanning, id, send]);
 
-  async function send(session: string, code: string) {
-    setPending(true);
-    try {
-      const response = await fetch("/api/attendance/" + session.toLowerCase() + "/check-in", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, attemptId: crypto.randomUUID?.(), locationConsent: consent.current?.checked }),
-      });
-      if (!response.ok) {
-        const errors: Record<number, string> = {
-          400: "Cod invalid sau expirat. Încearcă din nou.",
-          403: "Nu ai acces la această sesiune.",
-          410: "Sesiune închisă.",
-          401: "Autentifică-te din nou.",
-          429: "Prea multe încercări. Reîncearcă peste un minut.",
-        };
-        setMessage(errors[response.status] ?? "Serviciu indisponibil. Reîncearcă.");
-        return;
-      }
-      const result = await response.json();
-      if (result.status === "absent") {
-        setMessage("Absență înregistrată. Consultă istoricul prezențelor.");
-        setDone(true);
-        return;
-      }
-      if (!result.checked_in_at) {
-        setMessage("Prezență înregistrată manual.");
-        setDone(true);
-        return;
-      }
-      const time = new Date(result.checked_in_at).toLocaleTimeString("ro-RO", {
-        timeZone: "Europe/Bucharest",
-      });
-      setMessage(
-        (response.status === 201 ? "Prezență înregistrată" : "Prezență deja înregistrată") +
-          (result.status === "late" ? " cu întârziere" : "") +
-          " · " +
-          time,
-      );
-      setDone(true);
-    } catch {
-      setMessage("Conexiune întreruptă. Încearcă din nou.");
-    } finally {
-      setPending(false);
-    }
-  }
-  if (!id || !/^[a-f0-9-]{36}$/i.test(id)) return <Link href="/orar">Selectează întâlnirea din orar</Link>;
+
   return (
     <>
-      <Link href="/orar">← Înapoi la orar</Link>
+      <Link href="/orar#sesiuni-active" onClick={() => setScanning(false)}>← Înapoi la orar</Link>
       <h1>Înregistrează prezența</h1>
       <p role="status">{pending ? "Se verifică…" : message}</p>
-      {!done && (
-        <>
+
           {simulateLocation && (
             <div className={styles.location}>
               <label>
@@ -166,7 +153,7 @@ function Scanner({ id }: { id: string | null }) {
             <form
               onSubmit={(event) => {
                 event.preventDefault();
-                void send(id, String(new FormData(event.currentTarget).get("code")));
+                void send(id ?? "manual", String(new FormData(event.currentTarget).get("code")));
               }}
             >
               <p>sau introdu codul de pe proiector</p>
@@ -186,8 +173,6 @@ function Scanner({ id }: { id: string | null }) {
               </Button>
             </form>
           )}
-        </>
-      )}
     </>
   );
 }

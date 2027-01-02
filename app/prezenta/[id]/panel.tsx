@@ -3,6 +3,7 @@ import { use, useEffect, useState } from "react";
 import { QrCode, Square } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { ReviewRoster, type Roster } from "./review-details";
+import { SyncStatus } from "../../attendance/sync-status";
 import { closeLocal, prepareActive } from "../../attendance/local-store";
 
 import ui from "../../components/ui/ui.module.css";
@@ -79,7 +80,7 @@ export default function Panel({ params }: PageProps<"/prezenta/[id]">) {
         body: "{}",
       });
       if (!response.ok) throw new Error();
-      await closeLocal(id).catch(() => {});
+      await closeLocal(id, undefined, true).catch(() => {});
       refresh((n) => n + 1);
     } catch {
       setCloseFailed(true);
@@ -89,6 +90,7 @@ export default function Panel({ params }: PageProps<"/prezenta/[id]">) {
   }
   return (
     <>
+      <SyncStatus refresh={() => refresh(n => n + 1)} />
       <Link href="/orar">← Înapoi la orar</Link>
       {error && <p role="alert">{error}</p>}
       {info && data ? (

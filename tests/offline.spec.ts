@@ -213,3 +213,271 @@ test("the instructor can reopen today's prepared roster without a network", asyn
     await context.setOffline(false);
   });
 });
+
+test("prepared check-ins are deferred and synchronized once at receipt time", async () => {
+  await setup(async ({ accounts, db, course, group }) => {
+    const meeting = randomUUID();
+    await db.query("insert into meetings values ($1,$2,$3,$1,now())", [meeting, course, group]);
+    const teacher = accounts.instructor.api;
+    const student = accounts.student.api;
+    const prepare = async () => (await teacher.post("/api/meetings/" + meeting + "/offline",
+      { data: { device: randomUUID() } })).json();
+    const lab = await prepare();
+    const id = lab.session;
+    const { codeAt } = await import("../app/attendance/code");
+    const code = codeAt(Buffer.from(lab.key, "base64"), Date.now());
+    const data = { code, attemptId: randomUUID() };
+    const path = "/api/attendance/" + id;
+    const submit = () => student.post(path + "/check-in", { data });
+    const results = await Promise.all([submit(), submit()]);
+    for (const response of results) expect(await response.json()).toMatchObject({ status: "pending" });
+    const { sessions } = await (await student.get("/api/attendance/mine")).json();
+    const pending = sessions.find((row: { id: string }) => row.id === id);
+    expect(pending.status).toBe("pending");
+    const openedAt = Date.parse(lab.serverTime);
+    const sync = (session: string, changes: object[] = []) => teacher.post("/api/attendance/" + session + "/sync",
+      { data: { openedAt, expiresAt: openedAt + 1800000, closedAt: Date.now(), changes } });
+    const other = await prepare();
+    const changes = [{ id: randomUUID(), key: lab.roster[0].key, status: "late", reason: "other", note: "Verified", at: Date.now() }];
+    const responses = await Promise.all([sync(id, changes), sync(id, changes)]);
+    for (const response of responses) expect(response.ok()).toBe(true);
+    expect((await sync(other.session)).status()).toBe(409);
+    expect((await db.query("select status,checked_in_at from attendance_records where session_id=$1", [id])).rows)
+      .toEqual([{ status: "late", checked_in_at: new Date(pending.checked_in_at) }]);
+    expect((await db.query("select reason,note from private.attendance_corrections where session_id=$1", [id])).rows)
+      .toEqual([{ reason: "other", note: "Verified" }]);
+    expect((await db.query("select outcome from private.attendance_attempts where session_id=$1", [id])).rows)
+      .toEqual([{ outcome: "accepted" }]);
+  });
+});
+
+test("direct manual search rejects ambiguous codes and does not register attendance", async ({ page }) => {
+  await setup(async ({ accounts, db, course, group }) => {
+    const meeting = randomUUID();
+    await db.query("insert into meetings values ($1,$2,$3,$1,now())", [meeting, course, group]);
+    const prepare = () => accounts.instructor.api.post("/api/meetings/" + meeting + "/offline",
+      { data: { device: randomUUID() } });
+    const lab = await (await prepare()).json();
+    await prepare();
+    await db.query("update private.offline_preparations set secret=$2 where meeting_id=$1",
+      [meeting, Buffer.from(lab.key, "base64")]);
+    const { codeAt } = await import("../app/attendance/code");
+    await accounts.student.signIn(page);
+    await page.goto("/scaneaza");
+    await page.getByLabel("Cod de 6 cifre").fill(codeAt(Buffer.from(lab.key, "base64"), Date.now()));
+    await page.getByRole("button", { name: "Confirmă" }).click();
+    await expect(page.getByText(/mai multe sesiuni/)).toBeVisible();
+    expect((await db.query("select id from attendance_sessions where meeting_id=$1", [meeting])).rowCount).toBe(0);
+  });
+});
+
+test("offline correction survives reopening and a lost synchronization response", async ({ page, context }) => {
+  await setup(async ({ accounts, db, course, group }) => {
+    const meeting = randomUUID();
+    await db.query("insert into meetings values ($1,$2,$3,$1,now())", [meeting, course, group]);
+    await accounts.instructor.signIn(page);
+    await preparePage(page);
+    await context.setOffline(true);
+    await page.goto("/orar");
+    await page.getByText("Demo lab", { exact: true }).click();
+    await page.getByText("Pornește prezența").click();
+    await expect(page.locator("output")).toHaveText(/^\d{6}$/);
+    await page.getByText("Înapoi la orar").click();
+    await page.getByText("Demo lab", { exact: true }).click();
+    await expect(page.getByRole("combobox", { name: "Prezență" })).toBeVisible();
+    await page.getByRole("combobox", { name: "Prezență" }).selectOption("present");
+    await page.getByRole("combobox", { name: "Motiv" }).selectOption("other");
+    await page.getByLabel("Note").fill("Confirmed");
+    await page.getByText("Salvează").click();
+    await expect(page.getByText(/Confirmed/)).toBeVisible();
+    await expect(page.getByText(/1 modificare/)).toBeVisible();
+    await page.reload();
+    await page.getByText("Demo lab", { exact: true }).click();
+    await expect(page.getByText(/Confirmed/)).toBeVisible();
+    await page.route("**/attendance/*/sync", async route => {
+      await route.fetch();
+      await route.abort();
+    }, { times: 1 });
+    await context.setOffline(false);
+    await expect.poll(async () => (await db.query(
+      "select note from private.attendance_corrections c join attendance_sessions s on s.id=c.session_id where s.meeting_id=$1",
+      [meeting])).rows).toEqual([{ note: "Confirmed" }]);
+    await page.goto("/orar");
+    await expect.poll(() => page.evaluate(() => new Promise<number>(resolve => {
+      const request = indexedDB.open("eprezent");
+      request.onsuccess = () => {
+        const count = request.result.transaction("queue").objectStore("queue").count();
+        count.onsuccess = () => resolve(count.result);
+      };
+    }))).toBe(0);
+    await expect(page.getByText(/1 modificare/)).toHaveCount(0);
+  });
+});
+
+test("review of pending scans is restricted and manual recovery preserves its reason", async () => {
+  await setup(async ({ accounts, db, course, group }) => {
+    const meeting = randomUUID();
+    await db.query("insert into meetings values ($1,$2,$3,$1,now())", [meeting, course, group]);
+    const teacher = accounts.instructor.api;
+    const student = accounts.student.api;
+    const lab = await (await teacher.post("/api/meetings/" + meeting + "/offline",
+      { data: { device: randomUUID() } })).json();
+    const path = "/api/attendance/" + meeting + "/fallback";
+    const { codeAt } = await import("../app/attendance/code");
+    const code = codeAt(Buffer.from(lab.key, "base64"), Date.now());
+    const check = "/api/attendance/" + lab.session + "/check-in";
+    expect((await student.post(check, { data: { code } })).status()).toBe(202);
+    expect((await student.get(path)).status()).toBe(403);
+    const { attempts } = await (await teacher.get(path)).json();
+    expect(attempts).toHaveLength(1);
+    const data = { ...attempts[0], reason: "other", status: "present" };
+    expect((await teacher.post(path, { data })).status()).toBe(400);
+    expect((await teacher.post(path, { data: { ...data, note: "Reviewed" } })).status()).toBe(200);
+    expect((await db.query("select reason,note from private.attendance_corrections where session_id=$1", [lab.session])).rows)
+      .toEqual([{ reason: "other", note: "Reviewed" }]);
+    expect((await (await student.get("/api/attendance/mine")).json()).sessions[0].status).toBe("present");
+  });
+});
+
+test("prepared scans respect membership, retry limits and the original closing boundary", async () => {
+  await setup(async ({ accounts, db, course, group }) => {
+    const meeting = randomUUID();
+    await db.query("insert into meetings values ($1,$2,$3,$1,now())", [meeting, course, group]);
+    const teacher = accounts.instructor.api;
+    const student = accounts.student.api;
+    const lab = await (await teacher.post("/api/meetings/" + meeting + "/offline",
+      { data: { device: randomUUID() } })).json();
+    const path = "/api/attendance/" + lab.session;
+    const { codeAt, classifyCode } = await import("../app/attendance/code");
+    const key = Buffer.from(lab.key, "base64");
+    const code = codeAt(key, Date.now());
+    const submit = (value: string, attemptId = randomUUID()) => student.post(path + "/check-in", { data: { code: value, attemptId } });
+    await db.query("delete from enrollments where group_id=$1 and student_id=$2", [group, accounts.student.id]);
+    expect((await submit(code)).status()).toBe(403);
+    await db.query("insert into enrollments(course_id,group_id,student_id) values ($1,$2,$3)", [course, group, accounts.student.id]);
+    const invalid = ["000000", "111111", "222222"].find(c => classifyCode(key,c,Date.now()) === "invalid")!;
+    const attempt = randomUUID();
+    for (let i = 0; i < 6; i++) expect((await submit(invalid, attempt)).status()).toBe(400);
+    expect((await submit(code)).status()).toBe(202);
+    const { sessions } = await (await student.get("/api/attendance/mine")).json();
+    const closedAt = Date.parse(sessions[0].checked_in_at);
+    const openedAt = Date.parse(lab.serverTime);
+    const data = { openedAt, expiresAt: openedAt + 1800000, closedAt, changes: [] };
+    expect((await student.post(path + "/sync", { data })).status()).toBe(403);
+    expect((await teacher.post(path + "/sync", { data })).status()).toBe(200);
+    expect((await (await student.get("/api/attendance/mine")).json()).sessions[0].status).toBe("rejected");
+    expect((await db.query("select outcome from private.attendance_attempts where session_id=$1 order by received_at", [lab.session])).rows)
+      .toEqual([{ outcome: "invalid_code" }, { outcome: "session_closed" }]);
+    expect((await db.query("select * from attendance_records where session_id=$1", [lab.session])).rowCount).toBe(0);
+  });
+});
+
+test("the direct scanner rejects unrelated QR content and stops its camera on exit", async ({ page }) => {
+  await setup(async ({ accounts }) => {
+    await accounts.student.signIn(page);
+    await page.goto("/scaneaza");
+    const QRCode = await import("qrcode");
+    const src = await QRCode.toDataURL("https://example.com/product", { width: 640 });
+    await page.evaluate(async url => {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const canvas = document.createElement("canvas");
+      canvas.width = canvas.height = 640;
+      const ctx = canvas.getContext("2d")!;
+      navigator.mediaDevices.getUserMedia = async () => {
+        const stream = canvas.captureStream(10);
+        window.setInterval(() => ctx.drawImage(image, 0, 0), 100);
+        return stream;
+      };
+    }, src);
+    await page.getByText("Scanează QR").click();
+    await expect(page.getByText(/Cod QR invalid/)).toBeVisible();
+    await expect(page.getByLabel("Cod de 6 cifre")).toBeEnabled();
+    await page.getByText("Scanează QR").click();
+    await page.getByText("Înapoi la orar").click();
+    await expect(page).toHaveURL(/\/orar#sesiuni-active$/);
+    await expect(page.getByText("Nu ai sesiuni active.")).toBeVisible();
+  });
+});
+
+test("an interrupted online session recovers only for its instructor after the local day changes", async ({ page, context }) => {
+  await setup(async ({ accounts, db, course, group }) => {
+    const meeting = randomUUID();
+    await db.query("insert into meetings values ($1,$2,$3,$1,now())", [meeting, course, group]);
+    const { id } = await (await accounts.instructor.api.post("/api/meetings/" + meeting + "/attendance", { data: {} })).json();
+    await accounts.instructor.signIn(page);
+    await page.goto("/prezenta/" + id);
+    await page.getByText("Proiectează QR").click();
+    await expect(page.locator("output")).toHaveText(/^\d{6}$/);
+    await context.setOffline(true);
+    await page.goto("/orar");
+    await page.getByText("Demo lab", { exact: true }).click();
+    await page.getByRole("combobox", { name: "Prezență" }).selectOption("late");
+    await page.getByRole("combobox", { name: "Motiv" }).selectOption("no_phone");
+    await page.getByText("Salvează").click();
+    await expect(page.getByText(/Student fără telefon/).filter({ visible: true }).last()).toBeVisible();
+    await expect(page.getByText(/Neînregistrat → Întârziat/)).toBeVisible();
+    await page.close();
+    await context.setOffline(false);
+    const reopened = await context.newPage();
+    await accounts.student.signIn(reopened);
+    await reopened.goto("/orar");
+    await expect(reopened.getByText(/modificare în așteptare/)).toHaveCount(0);
+    expect((await db.query("select * from private.attendance_corrections where session_id=$1", [id])).rowCount).toBe(0);
+    await accounts.instructor.signIn(reopened);
+    await reopened.clock.setFixedTime(new Date(Date.now() + 86400000));
+    await reopened.goto("/orar");
+    await expect.poll(async () => (await db.query("select status,reason from private.attendance_corrections where session_id=$1", [id])).rows)
+      .toEqual([{ status: "late", reason: "no_phone" }]);
+  });
+});
+
+test("the original receipt determines the late boundary and expiry even after class", async () => {
+  await setup(async ({ accounts, db, course, group }) => {
+    const { codeAt } = await import("../app/attendance/code");
+    for (const offset of [600000, 600001, 1800000]) {
+      const meeting = randomUUID();
+      await db.query("insert into meetings values ($1,$2,$3,$1,now())", [meeting, course, group]);
+      const teacher = accounts.instructor.api;
+      const lab = await (await teacher.post("/api/meetings/" + meeting + "/offline",
+        { data: { device: randomUUID() } })).json();
+      const path = "/api/attendance/" + lab.session;
+      const code = codeAt(Buffer.from(lab.key, "base64"), Date.now());
+      const response = await accounts.student.api.post(path + "/check-in", { data: { code } });
+      expect(response.status()).toBe(202);
+      const received = Date.parse((await response.json()).checked_in_at);
+      const openedAt = received - offset;
+      await db.query("update meetings set starts_at=$2 where id=$1", [meeting, new Date(openedAt)]);
+      const result = await teacher.post(path + "/sync", { data: { openedAt, expiresAt: openedAt + 1800000, changes: [] } });
+      expect(result.status()).toBe(200);
+      const records = await db.query("select status from attendance_records where session_id=$1", [lab.session]);
+      expect(records.rows).toEqual(offset === 1800000 ? [] : [{ status: offset === 600000 ? "present" : "late" }]);
+    }
+  });
+});
+
+test("manual entry finds a prepared lab and the timetable updates after synchronization", async ({ page }) => {
+  await setup(async ({ accounts, db, course, group }) => {
+    const meeting = randomUUID();
+    await db.query("insert into meetings values ($1,$2,$3,$1,now())", [meeting, course, group]);
+    const teacher = accounts.instructor.api;
+    const lab = await (await teacher.post("/api/meetings/" + meeting + "/offline",
+      { data: { device: randomUUID() } })).json();
+    const { codeAt } = await import("../app/attendance/code");
+    await accounts.student.signIn(page);
+    await page.goto("/orar");
+    await page.getByRole("link", { name: "Scanează QR" }).click();
+    await page.getByLabel("Cod de 6 cifre").fill(codeAt(Buffer.from(lab.key, "base64"), Date.now()));
+    await page.getByRole("button", { name: "Confirmă" }).click();
+    await expect(page).toHaveURL(/\/orar#sesiuni-active$/);
+    const panel = page.getByRole("region", { name: "Sesiuni active" });
+    await expect(panel).toContainText("Demo lab · 31/1");
+    await expect(panel).toContainText("În curs de validare");
+    const openedAt = Date.parse(lab.serverTime);
+    const result = await teacher.post("/api/attendance/" + lab.session + "/sync",
+      { data: { openedAt, expiresAt: openedAt + 1800000, changes: [] } });
+    expect(result.ok()).toBe(true);
+    await expect(panel).toContainText("Prezență înregistrată", { timeout: 8000 });
+  });
+});

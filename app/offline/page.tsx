@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { readLabs, startLocal, type Lab } from "../attendance/local-store";
+import { SyncStatus } from "../attendance/sync-status";
+import { ManualAttendance } from "../attendance/manual";
+import { reasons, statuses } from "../attendance/correction";
+import { saveCorrection, readLabs, startLocal, type Lab } from "../attendance/local-store";
 import { Projection } from "../attendance/projection";
 import styles from "../attendance/attendance.module.css";
 
@@ -37,6 +40,7 @@ export default function OfflinePage() {
   return (
     <main lang="ro" style={{ maxWidth: "46rem", margin: "auto", padding: "1.5rem" }}>
       <h1>Orar offline</h1>
+      <SyncStatus />
       {error && <p role="alert">Datele locale nu sunt disponibile. Reconectează-te la internet.</p>}
       {!labs && !error && <p>Se încarcă laboratoarele…</p>}
       {labs?.length === 0 && <p>Nu ai laboratoare pregătite pentru astăzi.</p>}
@@ -51,7 +55,17 @@ export default function OfflinePage() {
               <button>Pornește prezența</button>
             </form>
           )}
-          <ul>{lab.roster?.map(member => <li key={member.key}>{member.name}</li>)}</ul>
+          <ul>{lab.roster?.map(member => <li key={member.key}>
+            {member.name} · {member.status ? statuses[member.status] : "Neînregistrat"}
+            {lab.openedAt && <ManualAttendance save={async data => {
+              await saveCorrection(lab, member.key, data);
+              setLabs(await readLabs());
+            }} />}
+            {member.corrections?.map((change, index) => <p key={index}>
+              {time.format(new Date(change.at))} · {change.previous === "unregistered" ? "Neînregistrat" : statuses[change.previous]}
+              {" → "}{statuses[change.status]} · {reasons[change.reason]} · {change.note}
+            </p>)}
+          </li>)}</ul>
         </details>
       ))}
       <a href="/orar">Reîncarcă orarul</a>

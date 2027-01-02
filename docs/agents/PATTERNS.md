@@ -16,6 +16,7 @@
 - PATTERN-008 · Check the evidence version before saving a review · candidate
 - PATTERN-009 · Cache the offline screen separately from the roster · candidate
 - PATTERN-010 · Share the rotation rules between server and browser · candidate
+- PATTERN-011 · Acknowledge the synchronized queue revision · candidate
 
 ## PATTERN-001 · Verify database health with a bounded query
 - **Status:** approved
@@ -93,3 +94,10 @@
 - **How:** Share the window length, counter encoding and digit extraction. Use each runtime's HMAC implementation and compare both outputs at simulated boundaries.
 - **Why:** Matching rules let the server validate a locally displayed code without changing the existing check-in protocol.
 - **Example:** [Local rotation](../../app/attendance/local-code.ts), [server rotation](../../app/attendance/code.ts) and [parity tests](../../tests/attendance-code.test.ts).
+
+## PATTERN-011 · Acknowledge the synchronized queue revision
+- **Status:** candidate
+- **When:** Several tabs can edit the same offline session while a request is in flight.
+- **How:** Store the queue and cached roster in separate stores in one IndexedDB transaction. Give each edit a stable identifier and update the queue revision. Deduplicate edits in the meeting transaction. Delete only the revision acknowledged by the server.
+- **Why:** A lost response can be retried, and a delayed response cannot erase a newer edit.
+- **Example:** [Local queue](../../app/attendance/local-store.ts) and [meeting transaction](../../app/attendance/sync.ts).

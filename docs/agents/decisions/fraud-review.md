@@ -127,7 +127,7 @@
 - **Status:** approved
 - **Date:** 2026-12-28
 - **Confirmed:** 2026-12-29
-- **Rule:** Label the advisory score “Prioritate de verificare”. It conveys review priority and has no statistical probability interpretation. Apply the [four named priorities and neutral availability treatment](../../design/README.md#instructor-review-roster) within D-014. Use compact text labels and distinguish the three evidence states specified there. Keep session context separate from individual scores under D-019 and D-021.
+- **Rule:** Label the advisory score “Prioritate de verificare”. It conveys review priority and has no statistical probability interpretation. Apply the [four named priorities and neutral availability treatment](../../design/README.md#instructor-review-roster) within D-086. Use compact text labels and distinguish the three evidence states specified there. Keep session context separate from individual scores under D-019 and D-021.
 - **Scope:** Preserve the zero contribution of missing optional data under D-015 and the indistinguishable unavailable outcomes under D-050. See D-036 for priority bands and D-033 for availability criteria.
 - **Why:** Instructors need to tell what the application could evaluate before interpreting a score.
 - **Evidence:** Project owner approval on 2026-12-28 for issue #26.

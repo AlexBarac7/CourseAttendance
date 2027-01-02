@@ -18,7 +18,7 @@ The [public pages](../../app/components/layout/public-page.tsx) share a decorati
 
 The shared [footer](../../app/components/layout/footer.tsx) follows page content on public and authenticated screens. The projection omits it. The authenticated workspace uses a soft indigo gradient with curved accents at opposite corners behind the content, and the navy sidebar fades into a deeper indigo.
 
-Use the palette and type scale in [globals.css](../../app/globals.css). Use the light indigo surface for selection and the darker indigo for actions. Labels and icons distinguish states without relying on color. On small screens the instructor menu becomes a modal drawer. The student scan shortcut targets the active sessions section so the student chooses the correct meeting.
+Use the palette and type scale in [globals.css](../../app/globals.css). Use the light indigo surface for selection and the darker indigo for actions. Labels and icons distinguish states without relying on color. On small screens the instructor menu becomes a modal drawer. Both student scan shortcuts open the camera and manual entry screen at /scaneaza. The student can exit to the active sessions section. A successful or pending submission returns there and highlights the session.
 
 ## Manual attendance
 

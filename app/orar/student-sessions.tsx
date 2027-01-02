@@ -18,7 +18,7 @@ type Session = {
   active: boolean;
   expires_at: string;
   checked_in_at: string | null;
-  status: "present" | "late" | "absent" | "excused" | null;
+  status: "pending" | "rejected" | "present" | "late" | "absent" | "excused" | null;
   reason?: string;
   corrections?: Omit<Correction, "note">[];
   unregistered?: boolean;
@@ -60,6 +60,8 @@ export function useStudentSessions(enabled: boolean) {
 const clock = new Intl.DateTimeFormat("ro-RO", { timeStyle: "short", timeZone: "Europe/Bucharest" });
 
 function Confirmation({ session }: { session: Session }) {
+  if (session.status === "pending") return <strong>În curs de validare</strong>;
+  if (session.status === "rejected") return <strong>Prezență respinsă · Încercare în afara sesiunii sau înscriere retrasă</strong>;
   if (session.unregistered) return <strong>Neînregistrat · Înscriere după închiderea sesiunii</strong>;
   if (session.status === "excused") return <strong className={ui.badge}>Absență motivată</strong>;
   if (session.status === "absent")
@@ -78,8 +80,21 @@ function Confirmation({ session }: { session: Session }) {
 }
 
 export function ActiveSessions({ sessions }: { sessions: Session[] | null | undefined }) {
-  const active = sessions?.filter((session) => session.active);
+  const [receipt, setReceipt] = useState<{ id: string; duplicate: boolean }>();
+  useEffect(() => {
+    const value = sessionStorage.getItem("check-in");
+    if (value) {
+      sessionStorage.removeItem("check-in");
+      queueMicrotask(() => setReceipt(JSON.parse(value)));
+    }
+  }, []);
+  const active = sessions?.filter(s => s.active || s.status === "pending" || s.id === receipt?.id);
+  useEffect(() => {
+    if (receipt) document.getElementById("sesiuni-active")?.scrollIntoView();
+  }, [receipt]);
   return (
+    <>
+    <Link className={ui.primary} href="/scaneaza"><ScanQrCode size={20} /> Scanează QR</Link>
     <section id="sesiuni-active" className={ui.panel} aria-labelledby="live-heading" aria-live="polite">
       <h2 id="live-heading">
         <ScanQrCode size={20} />
@@ -93,12 +108,19 @@ export function ActiveSessions({ sessions }: { sessions: Session[] | null | unde
         <p>Nu ai sesiuni active.</p>
       ) : (
         active.map((session) => (
-          <div className={styles.session} key={session.id}>
+          <div className={styles.session} key={session.id} style={session.id === receipt?.id ? { background: "#eef0ff", padding: "1rem" } : undefined}>
             <div>
               <strong>
                 {session.course} · {session.subgroup}
               </strong>
-              <p>Deschisă până la {clock.format(new Date(session.expires_at))}</p>
+              {session.active && <p>Deschisă până la {clock.format(new Date(session.expires_at))}</p>}
+              {session.id === receipt?.id && session.status && session.status !== "pending" && session.status !== "rejected" &&
+                <p>{session.status === "absent" ? "Absență înregistrată. Consultă istoricul prezențelor."
+                  : !session.checked_in_at ? "Prezență înregistrată manual."
+                  : (receipt.duplicate ? "Prezență deja înregistrată" : "Prezență înregistrată") +
+                    (session.status === "late" ? " cu întârziere" : "")}</p>}
+              {(session.status === "pending" || session.status === "rejected") && session.checked_in_at &&
+                <p>Primire · {clock.format(new Date(session.checked_in_at))}</p>}
             </div>
             {session.status || session.unregistered ? (
               <Confirmation session={session} />
@@ -111,12 +133,13 @@ export function ActiveSessions({ sessions }: { sessions: Session[] | null | unde
         ))
       )}
     </section>
+    </>
   );
 }
 
 export function MeetingAttendance({ sessions }: { sessions: Session[] }) {
   return sessions
-    .filter((session) => session.active || session.in_history)
+    .filter((session) => session.active || session.in_history || session.status === "pending")
     .map((session) => (
       <p key={session.id}>
         {session.status || session.unregistered ? (

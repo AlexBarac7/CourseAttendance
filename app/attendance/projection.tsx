@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import QRCode from "qrcode";
 import { localCode, rotation, sessionTime } from "./local-code";
+import { SyncStatus } from "./sync-status";
 import { closeLocal, prepareActive, readLabs, type Lab } from "./local-store";
 import styles from "./attendance.module.css";
 
@@ -51,7 +52,7 @@ export function Projection({ id, offline = false }: { id: string; offline?: bool
           if (signal.aborted) return;
           if (result?.status === 410) {
             stop("Sesiune închisă");
-            await closeLocal(id);
+            await closeLocal(id, undefined, true);
             return;
           }
           if (result && !result.ok) return stop("Sesiune indisponibilă");
@@ -109,6 +110,7 @@ export function Projection({ id, offline = false }: { id: string; offline?: bool
 
   return (
     <main className={styles.project} lang="ro">
+      {offline && <SyncStatus />}
       {frame ? (
         <>
           <Image unoptimized width={640} height={640} src={frame.src} alt="Cod QR" />
@@ -116,7 +118,7 @@ export function Projection({ id, offline = false }: { id: string; offline?: bool
           <p>Actualizare în {frame.seconds} s</p>
           {offline && <button onClick={async () => {
             try {
-              await closeLocal(id);
+              await closeLocal(id, undefined, true);
               setClosing(true);
             } catch {
               setMessage("Închiderea nu a putut fi salvată. Încearcă din nou.");

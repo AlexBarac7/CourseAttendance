@@ -13,10 +13,14 @@ Use the demo instructor in one and the linked demo student in the other.
    the countdown. Stop sharing before returning to the roster.
 3. In the student profile, open **Vezi orarul**. **Sesiuni active** lists sessions for all
    enrolled groups. It updates every four seconds while visible and on return to the tab.
-   Choose **Înregistrează prezența** beside the course and group.
+   Open **Scanează QR** at the top of the timetable or **Scanare** in the bottom navigation.
+   The per-session **Înregistrează prezența** link also opens the scanner.
    Select **Scanează QR** and allow camera access, or type the six digits including any leading
    zeros and select **Confirmă**. Camera access needs HTTPS or a trusted local browser context.
-   The scanner decodes frames locally. It does not send images to the server.
+   The scanner decodes frames locally and sends only the selected session and submission data.
+   For manual entry without a selected meeting, the server matches enrolled active sessions and
+   today's prepared labs. If the code matches several sessions, scan the QR instead.
+   Use **Înapoi la orar** to stop the camera and leave without submitting.
 4. After check-in, the timetable shows **Prezent** or **Prezent cu întârziere** and the
    recorded time. After closure, select the course and group to see the result under the
    meeting. Repeating a submission returns **Prezență deja înregistrată**.
@@ -244,3 +248,23 @@ synthetic 50 point case and 199 zero scores. The test checked contributions,
 priority and pending state. After closure two roster reads agreed and every
 saved status and scan time matched PostgreSQL. These measurements describe
 local traffic only.
+
+## Offline attendance
+
+Open today's lab and wait for **Disponibil offline** before disconnecting. Reopen the
+timetable on the same device, expand the lab and start attendance. Return from the
+projection to the offline roster for manual changes. Select a status and reason. Add
+an explanation for **Alt motiv**. The browser stores unsent changes separately from
+the daily roster.
+
+Students need internet access. The server verifies enrollment and the rotating code
+at receipt. A prepared session shows **În curs de validare** until the instructor's
+device synchronizes. The server uses the original receipt time and the actual opening,
+closure and expiry times to accept or reject the scan.
+
+Reopen the timetable as the original instructor to resume synchronization after a
+restart or a change of day. A lost response triggers a retry with the same change IDs.
+If another offline session is already active online, the second device waits for local
+closure or expiry before retrying. Each session keeps its own projection interval and scans.
+If the original device is lost, the assigned instructor can review pending attempts in
+the meeting and record a manual decision with a reason.

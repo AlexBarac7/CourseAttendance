@@ -10,12 +10,13 @@ import { instructorHistory } from "./history";
 import { getStudentOutcomes } from "./outcomes";
 import { correct, roster } from "./roster";
 import { decide, evaluateSession } from "./review";
+import { sync, pendingAttempt, manualMatch, fallback } from "./sync";
 import { prepareOffline } from "./offline";
 
 let pool: ReturnType<typeof serverPool> | undefined;
 const closed = () => json({ error: "Session closed" }, 410);
 const invalid = () => json({ error: "Invalid input" }, 400);
-type Action = "prepare" | "offline" | "open" | "details" | "code" | "history" | "roster" | "correct" | "review" | "close" | "check-in";
+type Action = "sync" | "fallback" | "prepare" | "offline" | "open" | "details" | "code" | "history" | "roster" | "correct" | "review" | "close" | "check-in";
 type Body = Record<string, unknown>;
 
 export function handler(action: Action) {
@@ -26,7 +27,7 @@ export function handler(action: Action) {
     if (account instanceof Response) return account;
     if (account.role !== (action === "check-in" ? "student" : "instructor")) return forbidden();
     const id = (await params).id.toLowerCase();
-    if (!isId(id)) return invalid();
+    if (!isId(id) && !(action === "check-in" && id === "manual" && !prepare)) return invalid();
     const body = request.method === "POST" ? await readBody(request) :
       action === "roster" ? { key: new URL(request.url).searchParams.get("key") } : {};
     if (body instanceof Response) return body;
@@ -54,14 +55,16 @@ export function handler(action: Action) {
       db = await pool.connect();
       await db.query("begin");
       const result =
-        action === "prepare"
+        action === "sync" ? await sync(db, id, account.id, body)
+          : action === "fallback" ? await fallback(db, id, account.id, body, request.method)
+          : action === "prepare"
           ? await prepareOffline(db, id, account.id, body.device)
           : action === "open"
           ? await open(db, id, account.id, body)
           : action === "check-in"
             ? await checkIn(db, id, account.id, body, request)
             : await manage(db, id, account.id, action, body);
-      await db.query("commit");
+      await db.query(!result.ok && (action === "sync" || action === "fallback") ? "rollback" : "commit");
       return result;
     } catch {
       // Discard the connection on error, rolling back any unfinished transaction.
@@ -207,11 +210,18 @@ async function applySyntheticLocation(db: PoolClient, session: string, student: 
   );
 }
 
-async function checkIn(db: PoolClient, id: string, user: string, body: Body, request: Request) {
+async function checkIn(db: PoolClient, id: string, user: string, body: Body, request: Request): Promise<Response> {
   if ("classification" in body || "score" in body || "location" in body || "locationScenario" in body) return invalid();
   if (body.locationConsent !== undefined && typeof body.locationConsent !== "boolean") return invalid();
   if (body.attemptId !== undefined && !isId(body.attemptId)) return invalid();
   if (typeof body.code !== "string" || !/^\d{6}$/.test(body.code)) return invalid();
+  if (id === "manual") {
+    const match = await manualMatch(db, user, body.code);
+    if (match instanceof Response) return match;
+    const result = await checkIn(db, match, user, body, request);
+    return result.ok ? json({ ...await result.json(), session: match }, result.status) : result;
+  }
+  const prepared = await db.query("select id from private.offline_preparations where id=$1 for share", [id]);
   // A shared lock permits independent students while excluding manual closure.
   const {
     rows: [s],
@@ -222,7 +232,7 @@ async function checkIn(db: PoolClient, id: string, user: string, body: Body, req
     where s.id=$1 and e.student_id=$2 for share of s,e,m`,
     [id, user],
   );
-  if (!s) return forbidden();
+  if (!s) return prepared.rowCount ? pendingAttempt(db, id, user, body.code, body.attemptId) : forbidden();
   await db.query("select pg_advisory_xact_lock(hashtext($1),hashtext($2))", [id, user]);
   const prior = await db.query(
     "select status,checked_in_at from attendance_records where session_id=$1 and student_id=$2",
@@ -256,6 +266,12 @@ async function checkIn(db: PoolClient, id: string, user: string, body: Body, req
     );
   }
 
+  if (prepared.rowCount && !prior.rowCount) {
+    const { rows: [attempt] } = await db.query(
+      "select outcome from private.offline_attempts where session_id=$1 and student_id=$2 and outcome in ('pending','rejected')",
+      [id, user]);
+    if (attempt) return json({ status: attempt.outcome });
+  }
   const recent = new Date(now.getTime() - 60_000);
   if (prior.rowCount) {
     await recordAttempt("duplicate", null, null, recent);
@@ -313,8 +329,9 @@ export async function studentSessions() {
     const { rows } = await pool.query(
       `select s.id, m.id as meeting, m.starts_at, c.id as course_id, c.name as course, g.name as subgroup,
               s.expires_at, s.closed_at is null and s.expires_at > now() as active,
-              r.status, r.checked_in_at,
-              r.status is null and (coalesce(e.joined_at>least(s.closed_at,s.expires_at),false)
+              coalesce(r.status, a.outcome) as status, coalesce(r.checked_in_at,a.received_at) as checked_in_at,
+              a.outcome as validation,
+              r.status is null and (s.manual_only or coalesce(e.joined_at>least(s.closed_at,s.expires_at),false)
                 or x.session_id is not null) as unregistered,
               case when h.last_change is null or h.last_change<=v.decided_at then v.reason end as reason,
               h.corrections
@@ -325,6 +342,7 @@ export async function studentSessions() {
        join course_groups g on g.id=m.group_id
        join attendance_sessions s on s.meeting_id=m.id
        left join attendance_records r on r.session_id=s.id and r.student_id=e.student_id
+       left join private.offline_attempts a on a.session_id=s.id and a.student_id=e.student_id and a.outcome in ('pending','rejected')
        left join private.pre_enrollment_sessions x on x.session_id=s.id and x.student_id=e.student_id
        left join lateral (
          select max(a.changed_at) as last_change,
@@ -341,16 +359,25 @@ export async function studentSessions() {
        order by s.expires_at, s.id`,
       [account.id],
     );
+    const waiting = await pool.query(
+      `select p.id,m.id as meeting,m.starts_at,c.id as course_id,c.name as course,g.name as subgroup,
+        false as active,false as in_history,a.received_at as checked_in_at,a.outcome as status
+      from private.offline_attempts a join private.offline_preparations p on p.id=a.session_id
+      join meetings m on m.id=p.meeting_id join enrollments e using(course_id,group_id)
+      join courses c on c.id=m.course_id join course_groups g on g.id=m.group_id
+      where a.student_id=$1 and e.student_id=$1 and a.outcome='pending'
+        and not exists(select 1 from attendance_sessions s where s.id=p.id)`, [account.id]);
     const outcomes = new Map((await getStudentOutcomes(pool, account.id)).map((row) => [row.meeting, row]));
-    return json({ sessions: rows.map((row) => {
+    return json({ sessions: [...waiting.rows, ...rows.map((row) => {
       const outcome = outcomes.get(row.meeting);
       const in_history = outcome?.session_id === row.id;
+      if (row.validation && row.status === row.validation) return { ...row, in_history };
       if (!in_history || !outcome) return { ...row, in_history };
       return { ...row, in_history,
         status: outcome.status === "open" || outcome.status === "unregistered" ? null : outcome.status,
         unregistered: outcome.status === "unregistered",
       };
-    }) });
+    })] });
   } catch {
     return json({ error: "Attendance unavailable" }, 503);
   }

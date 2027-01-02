@@ -203,6 +203,7 @@ test("teacher projects code and student confirms attendance on mobile", async ({
       await mobile.getByText("Înregistrează prezența").click();
       await mobile.getByLabel("Cod de 6 cifre").fill(await page.locator("output").innerText());
       await mobile.getByRole("button", { name: "Confirmă" }).click();
+      await expect(mobile).toHaveURL(/\/orar#sesiuni-active$/);
       await expect(mobile.getByText(/Prezență înregistrată/)).toBeVisible();
     } finally {
       await mobile.close();
@@ -310,6 +311,7 @@ test("camera reads the real projection, roster updates and closed results surviv
         };
       }, src);
       await mobile.getByText("Scanează QR").click();
+      await expect(mobile).toHaveURL(/\/orar#sesiuni-active$/);
       await expect(mobile.getByText(/Prezență înregistrată cu întârziere/)).toBeVisible();
       expect((await reviewRoster(f)).rows[0].review.total).toBe(20);
       await page.goto("/prezenta/" + f.id);
@@ -422,7 +424,11 @@ test("student discovers a new session without selecting a course and sees closur
     await expect(scan).toBeInViewport();
     await expect(page.getByRole("link", { name: "Lista studenților" })).toHaveCount(0);
     await scan.click();
+    await expect(page).toHaveURL(/\/scaneaza$/);
+    await expect(page.getByLabel("Cod de 6 cifre")).toBeVisible();
+    await page.getByText("Înapoi la orar").click();
     await expect(page).toHaveURL(/\/orar#sesiuni-active$/);
+    await expect(page.getByRole("link", { name: "Scanează QR" })).toHaveAttribute("href", "/scaneaza");
     await expect(page.getByText("Nu ai sesiuni active.")).toBeVisible();
     const { id } = await (await f.open()).json();
     const panel = page.getByRole("region", { name: "Sesiuni active" });
@@ -456,7 +462,7 @@ test("student sees saved attendance in the timetable and an explicit duplicate m
     await page.goto("/scaneaza?session=" + f.id);
     await page.getByLabel("Cod de 6 cifre").fill(f.code);
     await page.getByRole("button", { name: "Confirmă" }).click();
-    await expect(page.getByRole("status")).toContainText("Prezență deja înregistrată");
+    await expect(page.getByRole("region", { name: "Sesiuni active" })).toContainText("Prezență deja înregistrată");
     await f.teacher.post(f.path + "/close", { data: {} });
     await page.goto("/orar");
     await page.getByText("Demo lab", { exact: true }).click();
@@ -2380,6 +2386,7 @@ test("synthetic location opt-in resets and manual attendance works without it", 
       if (consent) await checkbox.check();
       await page.getByLabel("Cod de 6 cifre").fill(f.code);
       await page.getByText("Confirmă", { exact: true }).click();
+      await expect(page).toHaveURL(/\/orar#sesiuni-active$/);
       await expect(page.getByText(/Prezență înregistrată cu întârziere/)).toBeVisible();
       expect((await reviewRoster(f)).rows[0].review.total).toBe(consent ? 50 : 0);
       await f.teacher.post(f.path + "/close", { data: {} });
