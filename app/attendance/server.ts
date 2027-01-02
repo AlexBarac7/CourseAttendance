@@ -10,11 +10,12 @@ import { instructorHistory } from "./history";
 import { getStudentOutcomes } from "./outcomes";
 import { correct, roster } from "./roster";
 import { decide, evaluateSession } from "./review";
+import { prepareOffline } from "./offline";
 
 let pool: ReturnType<typeof serverPool> | undefined;
 const closed = () => json({ error: "Session closed" }, 410);
 const invalid = () => json({ error: "Invalid input" }, 400);
-type Action = "open" | "details" | "code" | "history" | "roster" | "correct" | "review" | "close" | "check-in";
+type Action = "prepare" | "open" | "details" | "code" | "history" | "roster" | "correct" | "review" | "close" | "check-in";
 type Body = Record<string, unknown>;
 
 export function handler(action: Action) {
@@ -53,7 +54,9 @@ export function handler(action: Action) {
       db = await pool.connect();
       await db.query("begin");
       const result =
-        action === "open"
+        action === "prepare"
+          ? await prepareOffline(db, id, account.id, body.device)
+          : action === "open"
           ? await open(db, id, account.id, body)
           : action === "check-in"
             ? await checkIn(db, id, account.id, body, request)

@@ -7,7 +7,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-**80 decisions** · 76 approved · 0 proposed · 4 superseded
+**83 decisions** · 79 approved · 0 proposed · 4 superseded
 
 - [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
 - [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
@@ -89,6 +89,9 @@
 - [D-078 · Keep semester attendance provisional until completion is confirmed](#d-078--keep-semester-attendance-provisional-until-completion-is-confirmed)
 - [D-079 · Show current progress and select the confirmed reporting period](#d-079--show-current-progress-and-select-the-confirmed-reporting-period)
 - [D-080 · Generate the shared attendance workbook on the server](#d-080--generate-the-shared-attendance-workbook-on-the-server)
+- [D-081 · Limit offline attendance to current labs](#d-081--limit-offline-attendance-to-current-labs)
+- [D-082 · Resolve contradictory offline attendance with the instructor](#d-082--resolve-contradictory-offline-attendance-with-the-instructor)
+- [D-083 · Prepare a distinct attendance session per instructor device](#d-083--prepare-a-distinct-attendance-session-per-instructor-device)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
@@ -481,4 +484,31 @@ Keep each description in one place and leave this guide at the end of the file.
 - **Rule:** Use ExcelJS to generate one workbook from the assigned instructor's course report snapshot. Include all authorized subgroups for the selected period, independent of filters. Use the same summary and progress labels as the page. Store optional academic year and semester on confirmed terms and show “Neconfirmat” when missing. Use the sheets “Situație semestrială” and “Prezențe pe laborator”. Repeat the subgroup and meeting headers for each print block. Keep personal contact data, internal identifiers, notes, documents and fraud evidence out of the workbook.
 - **Why:** The instructor and secretariat need consistent totals and unambiguous meeting dates in the same file.
 - **Evidence:** The project owner approved stage three, including ExcelJS, optional metadata and subgroup print headers, on 2027-01-01. See D-069, D-078, D-079 and Q-003.
+- **Source:** user · confidence high
+
+## D-081 · Limit offline attendance to current labs
+- **Status:** approved
+- **Date:** 2027-01-02
+- **Confirmed:** 2027-01-02
+- **Rule:** Show which of today's scheduled labs are available offline after the instructor loads the meeting and roster online. Allow offline startup even after reopening the app. If connectivity drops during an online session, continue that session with local code rotation and manual attendance. Preserve pending changes across restarts, show synchronization status and refresh the roster on reconnection. Apply D-023 and D-024. Future preparation and other workflows require internet access.
+- **Why:** The instructor can finish a lab during an outage and recover unsynchronized work.
+- **Evidence:** The project owner confirmed the current lab scope, offline reopening, recovery and conflict testing on 2027-01-02. See F-07 and T-04.
+- **Source:** user · confidence high
+
+## D-082 · Resolve contradictory offline attendance with the instructor
+- **Status:** approved
+- **Date:** 2027-01-02
+- **Confirmed:** 2027-01-02
+- **Rule:** For two independently started offline sessions for one meeting, apply D-025 in either synchronization order and on retries. Keep a valid check-in when the other session has no entry or only an automatic absence. For two valid scans, use the earliest successful check-in. Require the assigned instructor to resolve an explicit absence against a valid scan, a manual late mark against an on-time scan, or different manual outcomes. Show “În curs de clarificare” until resolution. Keep the result provisional and exclude it from presence and absence totals. Preserve both histories and allow later corrections under D-022 and D-024. Apply D-073 to reopened sessions.
+- **Why:** The instructor can assess what happened in class when records disagree.
+- **Evidence:** The project owner approved the five cases and provisional treatment on 2027-01-02.
+- **Source:** user · confidence high
+
+## D-083 · Prepare a distinct attendance session per instructor device
+- **Status:** approved
+- **Date:** 2027-01-02
+- **Confirmed:** 2027-01-02
+- **Rule:** When loading a lab under D-081, prepare a session identifier and rotation key on the server for each instructor device. Start the session on explicit instructor action. Use the prepared identifier for pending scans under D-023. Anchor local rotation to server time at preparation and elapsed device time. Validate pending scans at server receipt time. Keep one active online session per meeting. Reconcile independent offline sessions in a meeting transaction using stable change identifiers across retries and D-082.
+- **Why:** Students can submit scans while the instructor is offline, and repeated synchronization preserves each change once.
+- **Evidence:** The project owner approved the offline implementation choices on 2027-01-02.
 - **Source:** user · confidence high

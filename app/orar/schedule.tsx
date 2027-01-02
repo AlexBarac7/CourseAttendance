@@ -5,6 +5,7 @@ import ui from "../components/ui/ui.module.css";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AttendanceActions, type Session } from "./attendance-actions";
+import { OfflineAvailability } from "./offline";
 import { ActiveSessions, AttendanceHistory, AttendanceOverview, MeetingAttendance, useStudentSessions } from "./student-sessions";
 import styles from "./schedule.module.css";
 
@@ -127,6 +128,7 @@ export function Schedule({ student, instructor }: { student: boolean; instructor
                       {Number.isFinite(start.getTime())
                         ? <time dateTime={starts_at}>{localDateTime.format(start)}</time>
                         : "Data întâlnirii nu este disponibilă."}
+                      {instructor && meetings.role === "instructor" && <OfflineAvailability meeting={id} startsAt={starts_at} />}
                       {student ? <MeetingAttendance sessions={sessions?.filter(s => s.meeting === id) ?? []} /> :
                       <AttendanceActions meeting={id} role={meetings.role}
                         sessions={meetings.sessions?.filter(session => session.meeting === id) ?? []} />}

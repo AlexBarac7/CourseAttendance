@@ -14,6 +14,7 @@
 - PATTERN-006 · Keep navigation separate from access enforcement · approved
 - PATTERN-007 · Serialize production migrations and deployment · approved
 - PATTERN-008 · Check the evidence version before saving a review · candidate
+- PATTERN-009 · Cache the offline screen separately from the roster · candidate
 
 ## PATTERN-001 · Verify database health with a bounded query
 - **Status:** approved
@@ -77,3 +78,10 @@
 - **How:** Return an opaque version derived from the session, subject, observations and history. Recompute it under the session lock after verifying assignment. Reject stale submissions and refresh the view.
 - **Why:** An instructor should decide on the evidence they saw. A delayed request must not overwrite a later decision.
 - **Example:** [Review handler](../../app/attendance/review.ts) and [concurrent dismissal test](../../tests/attendance.spec.ts).
+
+## PATTERN-009 · Cache the offline screen separately from the roster
+- **Status:** candidate
+- **When:** An instructor needs a protected screen after losing connectivity.
+- **How:** Cache a static screen without personal data. Store the authorized snapshot in IndexedDB and show readiness only after the cache is ready and the transaction commits. Check the sign-in scope and local meeting date before rendering.
+- **Why:** The fallback can reopen without caching authenticated responses or displaying a previous account's roster.
+- **Example:** [Preparation](../../app/orar/offline.tsx), [worker](../../public/sw.js) and [offline tests](../../tests/offline.spec.ts).
