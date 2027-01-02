@@ -15,6 +15,7 @@
 - PATTERN-007 · Serialize production migrations and deployment · approved
 - PATTERN-008 · Check the evidence version before saving a review · candidate
 - PATTERN-009 · Cache the offline screen separately from the roster · candidate
+- PATTERN-010 · Share the rotation rules between server and browser · candidate
 
 ## PATTERN-001 · Verify database health with a bounded query
 - **Status:** approved
@@ -85,3 +86,10 @@
 - **How:** Cache a static screen without personal data. Store the authorized snapshot in IndexedDB and show readiness only after the cache is ready and the transaction commits. Check the sign-in scope and local meeting date before rendering.
 - **Why:** The fallback can reopen without caching authenticated responses or displaying a previous account's roster.
 - **Example:** [Preparation](../../app/orar/offline.tsx), [worker](../../public/sw.js) and [offline tests](../../tests/offline.spec.ts).
+
+## PATTERN-010 · Share the rotation rules between server and browser
+- **Status:** candidate
+- **When:** The same session must produce matching codes in Node.js and Web Crypto.
+- **How:** Share the window length, counter encoding and digit extraction. Use each runtime's HMAC implementation and compare both outputs at simulated boundaries.
+- **Why:** Matching rules let the server validate a locally displayed code without changing the existing check-in protocol.
+- **Example:** [Local rotation](../../app/attendance/local-code.ts), [server rotation](../../app/attendance/code.ts) and [parity tests](../../tests/attendance-code.test.ts).

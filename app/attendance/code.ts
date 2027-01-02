@@ -1,13 +1,10 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-export const rotation = 10_000;
+import { counterAt, digits, rotation } from "./local-code";
+export { rotation };
 
 export function codeAt(key: Buffer, time: number) {
-  const counter = Buffer.alloc(8);
-  counter.writeBigInt64BE(BigInt(Math.floor(time / rotation)));
-  const digest = createHmac("sha256", key).update(counter).digest();
-  const value = digest.readUInt32BE(digest[31] & 15) & 0x7fffffff;
-  return String(value % 1_000_000).padStart(6, "0");
+  return digits(createHmac("sha256", key).update(counterAt(time)).digest());
 }
 
 export function validCode(key: Buffer, code: string, received: number) {

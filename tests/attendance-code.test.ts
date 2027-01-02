@@ -1,11 +1,28 @@
 import * as crypto from "node:crypto";
 import { expect, it, vi } from "vitest";
 import { classifyCode, codeAt, validCode, arrival } from "../app/attendance/code";
+import { localCode, sessionTime } from "../app/attendance/local-code";
 
 vi.mock(import("node:crypto"), async (importOriginal) => ({ ...await importOriginal() }));
 
 const key = Buffer.alloc(32, 7);
 const token = codeAt(key, 20000);
+
+it("matches server rotation at boundaries and preserves leading zeroes", async () => {
+  const local = await crypto.webcrypto.subtle.importKey("raw", key,
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  let zero = 0;
+  while (!codeAt(key, zero).startsWith("0")) zero += 10000;
+  for (const time of [9999, 10000, 10001, zero, 1700000000000]) {
+    expect(await localCode(local, time)).toBe(codeAt(key, time));
+  }
+});
+
+it("uses elapsed time while running and rejects backwards time on recovery", () => {
+  const anchor = { serverTime: 100000, savedAt: 90000 };
+  expect(sessionTime(anchor, 93000)).toBe(103000);
+  expect(sessionTime(anchor, 89999)).toBeNull();
+});
 
 it("uses six digits", () => expect(token).toMatch(/^\d{6}$/));
 it("isolates sessions", () => expect(validCode(Buffer.alloc(32, 9), token, 20000)).toBe(false));

@@ -15,7 +15,7 @@ import { prepareOffline } from "./offline";
 let pool: ReturnType<typeof serverPool> | undefined;
 const closed = () => json({ error: "Session closed" }, 410);
 const invalid = () => json({ error: "Invalid input" }, 400);
-type Action = "prepare" | "open" | "details" | "code" | "history" | "roster" | "correct" | "review" | "close" | "check-in";
+type Action = "prepare" | "offline" | "open" | "details" | "code" | "history" | "roster" | "correct" | "review" | "close" | "check-in";
 type Body = Record<string, unknown>;
 
 export function handler(action: Action) {
@@ -110,7 +110,7 @@ async function manage(db: PoolClient, id: string, user: string, action: Action, 
   const {
     rows: [s],
   } = await db.query(
-    `select s.id,s.opened_at,s.expires_at,s.closed_at,
+    `select s.id,s.meeting_id,s.opened_at,s.expires_at,s.closed_at,
     m.group_id,m.course_id,c.name as course,g.name as "group",m.starts_at
     from attendance_sessions s join meetings m on m.id=s.meeting_id
     join course_instructors i on i.course_id=m.course_id
@@ -135,12 +135,20 @@ async function manage(db: PoolClient, id: string, user: string, action: Action, 
     );
     return json({ active: false });
   }
-  if (action === "code") {
+  if (action === "code" || action === "offline") {
     if (!active) return closed();
     const {
       rows: [{ secret }],
     } = await db.query("select secret from attendance_sessions where id=$1", [id]);
     const time = now.getTime();
+    if (action === "offline") {
+      return json({
+        meeting: s.meeting_id, session: s.id, instructor: user, key: secret.toString("base64"),
+        serverTime: time, openedAt: s.opened_at.getTime(), expiresAt: s.expires_at.getTime(),
+        startsAt: s.starts_at, course: s.course, group: s.group,
+        roster: (await roster(db, id, active)).map(({ name, key, status, corrections }) => ({ name, key, status, corrections })),
+      });
+    }
     return json({
       code: codeAt(secret, time),
       remaining: Math.min(rotation - (time % rotation), s.expires_at - time),

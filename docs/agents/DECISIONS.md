@@ -7,7 +7,7 @@
 <!-- graffino-agentic:end -->
 
 ## Index
-**83 decisions** · 79 approved · 0 proposed · 4 superseded
+**84 decisions** · 80 approved · 0 proposed · 4 superseded
 
 - [D-001 · One Next.js application on Vercel](#d-001--one-nextjs-application-on-vercel)
 - [D-002 · Managed PostgreSQL, Auth, and private Storage on Supabase](#d-002--managed-postgresql-auth-and-private-storage-on-supabase)
@@ -92,6 +92,7 @@
 - [D-081 · Limit offline attendance to current labs](#d-081--limit-offline-attendance-to-current-labs)
 - [D-082 · Resolve contradictory offline attendance with the instructor](#d-082--resolve-contradictory-offline-attendance-with-the-instructor)
 - [D-083 · Prepare a distinct attendance session per instructor device](#d-083--prepare-a-distinct-attendance-session-per-instructor-device)
+- [D-084 · Require reconnection after a backwards clock change](#d-084--require-reconnection-after-a-backwards-clock-change)
 
 ## D-001 · One Next.js application on Vercel
 - **Status:** approved
@@ -511,4 +512,13 @@ Keep each description in one place and leave this guide at the end of the file.
 - **Rule:** When loading a lab under D-081, prepare a session identifier and rotation key on the server for each instructor device. Start the session on explicit instructor action. Use the prepared identifier for pending scans under D-023. Anchor local rotation to server time at preparation and elapsed device time. Validate pending scans at server receipt time. Keep one active online session per meeting. Reconcile independent offline sessions in a meeting transaction using stable change identifiers across retries and D-082.
 - **Why:** Students can submit scans while the instructor is offline, and repeated synchronization preserves each change once.
 - **Evidence:** The project owner approved the offline implementation choices on 2027-01-02.
+- **Source:** user · confidence high
+
+## D-084 · Require reconnection after a backwards clock change
+- **Status:** approved
+- **Date:** 2027-01-02
+- **Confirmed:** 2027-01-02
+- **Rule:** Use elapsed monotonic time during local projection. On recovery, if the device time precedes the saved clock reference, withhold the code and ask the instructor to reconnect.
+- **Why:** The local device cannot verify the current window after a backwards clock change while the application was closed.
+- **Evidence:** The project owner approved the stage two plan and the reconnection rule on 2027-01-02. See D-083.
 - **Source:** user · confidence high

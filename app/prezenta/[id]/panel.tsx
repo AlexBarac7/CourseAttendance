@@ -3,6 +3,7 @@ import { use, useEffect, useState } from "react";
 import { QrCode, Square } from "lucide-react";
 import { Button } from "../../components/ui/button";
 import { ReviewRoster, type Roster } from "./review-details";
+import { closeLocal, prepareActive } from "../../attendance/local-store";
 
 import ui from "../../components/ui/ui.module.css";
 import Link from "next/link";
@@ -29,6 +30,7 @@ export default function Panel({ params }: PageProps<"/prezenta/[id]">) {
     let timer: ReturnType<typeof setTimeout>;
     const controller = new AbortController();
     const signal = controller.signal;
+    let prepared = false;
     function accessible(response: Response) {
       if (response.status === 403) {
         setData(undefined);
@@ -48,6 +50,10 @@ export default function Panel({ params }: PageProps<"/prezenta/[id]">) {
         const result: Roster = await roster.json();
         if (signal.aborted) return;
         setData(result);
+        if (result.active && !prepared) {
+          prepared = true;
+          void prepareActive(id, signal).catch(() => { prepared = false; });
+        }
         setError("");
         if (!result.active && !result.rows.some((row) => row.review?.awaitingSync)) return;
       } catch {
@@ -62,7 +68,7 @@ export default function Panel({ params }: PageProps<"/prezenta/[id]">) {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [path, version]);
+  }, [id, path, version]);
   async function close() {
     setClosing(true);
     setCloseFailed(false);
@@ -73,6 +79,7 @@ export default function Panel({ params }: PageProps<"/prezenta/[id]">) {
         body: "{}",
       });
       if (!response.ok) throw new Error();
+      await closeLocal(id).catch(() => {});
       refresh((n) => n + 1);
     } catch {
       setCloseFailed(true);
