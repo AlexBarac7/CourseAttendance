@@ -18,6 +18,7 @@
 - PATTERN-010 · Share the rotation rules between server and browser · candidate
 - PATTERN-011 · Acknowledge the synchronized queue revision · candidate
 - PATTERN-012 · Bind a meeting decision to both source histories · candidate
+- PATTERN-013 · Replace an offline page only after its assets are available · candidate
 
 ## PATTERN-001 · Verify database health with a bounded query
 - **Status:** approved
@@ -109,3 +110,10 @@
 - **How:** Derive a stable evidence version from both sources in a fixed order. Lock the meeting, verify the roster version and append the decision to the correction journal. Apply the decision only to its matching evidence.
 - **Why:** A delayed decision cannot silently replace newly synchronized evidence, and later corrections remain traceable.
 - **Example:** [Reconciliation view](../../supabase/migrations/20270102140000_offline_reconciliation.sql) and [corrections](../../app/attendance/roster.ts).
+
+## PATTERN-013 · Replace an offline page only after its assets are available
+- **Status:** candidate
+- **When:** The application page can change between releases while the service worker stays identical.
+- **How:** Check the offline HTML during online preparation. Download its static assets before replacing the cached page. Keep the last complete page when a refresh fails.
+- **Why:** A failed refresh leaves an available offline screen, and a successful release can update the screen without changing the worker script.
+- **Example:** [Offline preparation](../../app/attendance/local-store.ts) and [release regression tests](../../tests/offline.spec.ts).

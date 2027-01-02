@@ -1,17 +1,8 @@
 const shell = "eprezent-shell-2";
 const offlinePage = "/offline";
 
-self.addEventListener("install", event => {
-  event.waitUntil((async () => {
-    const cache = await caches.open(shell);
-    const page = await fetch(offlinePage);
-    if (!page.ok) throw new Error("Offline screen unavailable");
-    const html = await page.clone().text();
-    const assets = [...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map(match => match[1]);
-    await cache.addAll([...new Set(assets)]);
-    await cache.put(offlinePage, page);
-  })());
-});
+// The page refreshes the shell even when this worker is unchanged.
+self.addEventListener("install", event => event.waitUntil(self.skipWaiting()));
 
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {

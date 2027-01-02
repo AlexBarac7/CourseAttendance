@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
-import { authClientForRequest } from "./server";
+import { authClientForRequest, offlineScopeCookie } from "./server";
 
 export async function signIn(formData: FormData) {
   const email = formData.get("email");
@@ -18,9 +18,7 @@ export async function signIn(formData: FormData) {
   if (error?.code === "invalid_credentials") redirect("/login?error=credentials");
   if (error) redirect("/login?error=unavailable");
   // A new sign-in must never inherit the previous browser session's offline roster.
-  (await cookies()).set("offlineScope", crypto.randomUUID(), {
-    path: "/", sameSite: "strict", secure: process.env.NODE_ENV === "production",
-  });
+  (await cookies()).set(offlineScopeCookie());
   redirect("/account");
 }
 

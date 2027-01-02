@@ -1,6 +1,16 @@
 import { createServerClient, type CookieMethodsServer } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
+export function offlineScopeCookie() {
+  return {
+    name: "offlineScope",
+    value: crypto.randomUUID(),
+    path: "/",
+    sameSite: "strict" as const,
+    secure: process.env.NODE_ENV === "production",
+  };
+}
+
 export function createAuthClient(cookieMethods: CookieMethodsServer) {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_PUBLISHABLE_KEY;

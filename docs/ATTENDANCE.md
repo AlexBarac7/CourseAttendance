@@ -331,3 +331,22 @@ a closed session with zero of one present. PostgreSQL confirmed that the prepare
 session opened at 19:24:53.829 and closed at 19:25:21.499 Bucharest time on
 2027-01-02, before expiry, with no scans or corrections. No manual recovery was
 needed for this follow-up.
+
+### Local release checks on 2027-01-02
+
+Removing only the offline scope cookie reproduced a preparation failure while the
+instructor remained signed in. In a separate release test, the server switched
+from A to B while the service worker script was identical. The queued closure
+synchronized once and three offline reloads succeeded, but Chrome still showed A.
+
+The regression tests now verify that a signed-in instructor recovers a missing
+scope on navigation and that a student cannot obtain it through that recovery path.
+During online preparation the browser checks the offline page and stores its assets
+before replacing the cached page. The tests cover three reloads of an updated page
+and retention of the previous page when a new asset is unavailable.
+
+The owner repeated both checks in Chrome after the fixes. Removing the scope
+cookie left the instructor signed in and the lab was available offline. After
+switching to B, reconnecting and reopening the lab online, the offline timetable
+showed the B title after three reloads. PostgreSQL confirmed a single prepared
+session closed before expiry. These results concern the local test builds.

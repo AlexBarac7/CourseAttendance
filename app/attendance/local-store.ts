@@ -28,7 +28,21 @@ function scope() {
 export async function registerShell() {
   await navigator.serviceWorker.register("/sw.js");
   await navigator.serviceWorker.ready;
-  if (!await caches.match("/offline", { cacheName: "eprezent-shell-2" })) throw new Error("Missing shell");
+  const cache = await caches.open("eprezent-shell-2");
+  const previous = await cache.match("/offline");
+  try {
+    const page = await fetch("/offline", { cache: "no-store" });
+    if (!page.ok) throw new Error("Offline screen unavailable");
+    const html = await page.clone().text();
+    if (previous && await previous.text() === html) return;
+    const assets = [...html.matchAll(/(?:src|href)="(\/_next\/static\/[^"]+)"/g)].map(match => match[1]);
+    if (!assets.length) throw new Error("Missing offline assets");
+    await cache.addAll([...new Set(assets)]);
+    await cache.put("/offline", page);
+  } catch (error) {
+    // The last complete page remains usable if an update fails midway.
+    if (!previous) throw error;
+  }
 }
 
 type Change = Omit<Correction, "at"> & { id: string; key: string; at: number };

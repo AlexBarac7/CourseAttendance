@@ -39,7 +39,6 @@ test("offline start rotates locally and survives reload, duplicate starts and cl
     const first = await context.newPage();
     const second = await context.newPage();
     for (const tab of [first, second]) {
-      await tab.clock.install();
       await tab.goto("/orar");
       await tab.getByText("Demo lab", { exact: true }).click();
     }
@@ -49,6 +48,10 @@ test("offline start rotates locally and survives reload, duplicate starts and cl
       await expect(tab.getByText(/^Student /)).toHaveCount(0);
       expect((await qrValue(tab)).split(":")[0]).toBe(prepared.id);
     }
+    // Both tabs share a device clock during the concurrent start. Simulate only rotation.
+    await first.clock.install();
+    await first.reload();
+    await expect(first.locator("output")).toHaveText(/^\d{6}$/);
     for (let i = 0; i < 2; i++) {
       const code = await first.locator("output").innerText();
       await first.clock.fastForward(10000);
@@ -682,3 +685,65 @@ test("concurrent offline synchronization keeps compatible results and the late s
     expect(rows[0].checked_in_at).toBeInstanceOf(Date);
   });
 });
+
+test("an existing instructor session recovers a missing offline scope without signing in again", async ({ page, context }) => {
+  await setup(async ({ accounts, db, course, group }) => {
+    await db.query("insert into meetings values ($1,$2,$3,$1,now())", [randomUUID(), course, group]);
+    await accounts.instructor.signIn(page);
+    await preparePage(page);
+    await context.clearCookies({ name: "offlineScope" });
+    await preparePage(page);
+    await context.setOffline(true);
+    await page.goto("/orar");
+    await page.getByText("Demo lab", { exact: true }).click();
+    await page.getByText("Pornește prezența").click();
+    await expect(page.locator("output")).toHaveText(/^\d{6}$/);
+    await context.setOffline(false);
+    await accounts.student.signIn(page);
+    await context.clearCookies({ name: "offlineScope" });
+    await page.goto("/orar");
+    expect((await context.cookies()).some(cookie => cookie.name === "offlineScope")).toBe(false);
+  });
+});
+
+for (const missingAsset of [false, true]) {
+  test("offline page refresh keeps " + (missingAsset ? "the last complete page" : "the new release") + " across reloads", async ({ page, context }) => {
+    await setup(async ({ accounts, db, course, group }) => {
+      const meeting = randomUUID();
+      await db.query("insert into meetings values ($1,$2,$3,$1,now())", [meeting, course, group]);
+      await accounts.instructor.signIn(page);
+      await preparePage(page);
+      await context.setOffline(true);
+      await page.goto("/orar");
+      await page.getByText("Demo lab", { exact: true }).click();
+      await page.getByText("Pornește prezența").click();
+      await expect(page.locator("output")).toHaveText(/^\d{6}$/);
+      await page.getByText("Închide sesiunea").click();
+      await expect(page.getByText("Sesiune închisă")).toBeVisible();
+      let checkedRelease = false;
+      await page.route(new URL("/offline", page.url()).href, async route => {
+        checkedRelease = true;
+        const response = await route.fetch();
+        const body = (await response.text()).replace("<head>", '<head><meta name="test-release" content="B">' +
+          (missingAsset ? '<link rel="stylesheet" href="/_next/static/missing-release.css">' : ""));
+        await route.fulfill({ response, body });
+      });
+      await context.setOffline(false);
+      await page.goto("/orar");
+      await page.getByRole("button", { name: "Demo lab" }).click();
+      await page.getByRole("button", { name: "31/1" }).click();
+      await expect(page.getByText("Disponibil offline", { exact: true })).toBeVisible();
+      expect(checkedRelease).toBe(true);
+      await expect.poll(async () => (await db.query(
+        "select count(*)::int as count from attendance_sessions where meeting_id=$1 and closed_at is not null",
+        [meeting])).rows[0].count).toBe(1);
+      await context.setOffline(true);
+      for (let i = 0; i < 3; i++) {
+        await page.reload();
+        await expect(page.getByRole("heading", { name: "Orar offline" })).toBeVisible();
+        await expect(page.locator('meta[name="test-release"]')).toHaveCount(missingAsset ? 0 : 1);
+      }
+      await context.setOffline(false);
+    });
+  });
+}
