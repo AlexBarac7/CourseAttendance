@@ -9,7 +9,7 @@ import styles from "./report.module.css";
 
 type Entry = Student["entries"][number];
 type CorrectionRow = ComponentProps<typeof AttendanceCorrection>["row"];
-const labels = { ...statuses, open: "Sesiune activă", excused: "Absență motivată", unregistered: "Neînregistrat" };
+const labels = { ...statuses, clarification: "În curs de clarificare", open: "Sesiune activă", excused: "Absență motivată", unregistered: "Neînregistrat" };
 const date = new Intl.DateTimeFormat("ro-RO", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Bucharest" });
 
 function Correction({ entry, refresh }: { entry: Entry; refresh: () => void }) {

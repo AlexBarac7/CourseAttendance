@@ -7,7 +7,7 @@ export const reasons = {
 export const statuses = { present: "Prezent", late: "Întârziat", absent: "Absent" };
 export type Status = keyof typeof statuses;
 export type Correction = {
-  previous: Status | "unregistered";
+  previous: Status | "unregistered" | "clarification";
   status: Status;
   reason: keyof typeof reasons;
   note: string;

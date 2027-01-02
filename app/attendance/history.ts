@@ -37,7 +37,7 @@ export async function instructorHistory(
     `select s.id,m.id as meeting,m.starts_at,s.opened_at,
        s.closed_at is null and s.expires_at>now() as active,
        r.status,r.checked_in_at,
-       (coalesce($5::timestamptz>least(s.closed_at,s.expires_at),false) or x.session_id is not null) as joined_later,
+       (s.manual_only or coalesce($5::timestamptz>least(s.closed_at,s.expires_at),false) or x.session_id is not null) as joined_later,
        coalesce(h.changes,'[]'::jsonb) as corrections
      from meetings m join attendance_sessions s on s.meeting_id=m.id
      left join attendance_records r on r.session_id=s.id and r.student_id=$3
@@ -69,7 +69,7 @@ export async function instructorHistory(
         )
       : null;
   function session(row: Session) {
-    const recorded = row.status ?? row.corrections.at(-1)?.status;
+    const recorded = row.status ?? row.corrections.filter(change => change.previous !== "clarification").at(-1)?.status;
     const status: Status | "open" | "unregistered" =
       recorded ?? (row.active ? "open" : row.joined_later ? "unregistered" : "absent");
     const review =

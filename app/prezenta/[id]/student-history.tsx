@@ -6,7 +6,7 @@ import styles from "./student-history.module.css";
 
 type Meeting = InstructorHistory["meetings"][number];
 type Session = Meeting["sessions"][number];
-const labels = { ...statuses, open: "Sesiune activă", unregistered: "Neînregistrat", excused: "Absență motivată" };
+const labels = { ...statuses, clarification: "În curs de clarificare", open: "Sesiune activă", unregistered: "Neînregistrat", excused: "Absență motivată" };
 const decisions = {
   confirm: "Suspiciune confirmată",
   dismiss: "Suspiciune respinsă",
@@ -153,7 +153,7 @@ function HistoryContent({ history: h, path }: { history: InstructorHistory; path
         <p className={styles.hint}>
           Întârzierile și absențele motivate sunt incluse în prezențe. Fiecare întâlnire se numără o singură dată.
         </p>
-        {h.meetings.some((m) => m.status === "unregistered" || m.status === "open") && (
+        {h.meetings.some((m) => m.status === "clarification" || m.status === "unregistered" || m.status === "open") && (
           <p className={styles.hint}>Întâlnirile fără rezultat încă nu intră în total.</p>
         )}
       </div>

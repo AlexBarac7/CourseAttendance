@@ -14,6 +14,7 @@ type Row = {
   key: string;
   version: string;
   unregistered: boolean;
+  clarification?: boolean;
   corrections: Correction[];
   name: string;
   status: "late" | "present" | "absent" | null;
@@ -297,7 +298,7 @@ function Student({
         <td>{row.checked_in_at ? time(row.checked_in_at) : "—"}</td>
         <td>
           <AttendanceStatus status={status === "absent" ? null : status}>
-            {present(row)
+            {row.clarification ? "În curs de clarificare" : present(row)
               ? status === "late"
                 ? "Întârziat"
                 : "Prezent"
@@ -404,11 +405,13 @@ export function ReviewRoster({ data, ...props }: Props & { data: Roster }) {
     { label: "Prezenți", rows: data.rows.filter(present) },
     {
       label: data.active ? "Neînregistrați" : "Absenți",
-      rows: data.rows.filter((row) => !present(row) && !row.unregistered && (!data.active || !row.status)),
+      rows: data.rows.filter((row) => !present(row) && !row.clarification && !row.unregistered && (!data.active || !row.status)),
     },
   ];
   const unresolved = data.rows.filter((row) => row.unregistered);
   if (!data.active && unresolved.length) filters.push({ label: "Neînregistrați", rows: unresolved });
+  const disputed = data.rows.filter(row => row.clarification);
+  if (disputed.length) filters.push({ label: "În curs de clarificare", rows: disputed });
   if (data.enabled) filters.push({ label: "De verificat", rows: pending });
   const selected = filters.find((item) => item.label === filter) ?? filters[0];
   const rows = selected.rows.filter(matches);
@@ -418,7 +421,7 @@ export function ReviewRoster({ data, ...props }: Props & { data: Roster }) {
         <StudentHistory key={historyKey} studentKey={historyKey} path={props.path} close={closeHistory} />
       )}
       <h2>
-        {filters[1].rows.length} / {data.rows.length - unresolved.length} prezenți
+        {filters[1].rows.length} / {data.rows.length - unresolved.length - disputed.length} prezenți
       </h2>
       <p>Din care {data.rows.filter((r) => r.status === "late").length} cu întârziere</p>
       {!data.enabled && <p>Verificările antifraudă nu sunt active pentru această sesiune.</p>}

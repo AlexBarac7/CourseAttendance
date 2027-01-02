@@ -57,3 +57,8 @@ test("percentages round consistently and an unconfirmed allowance produces no wa
   expect(summarizeAttendance([], 1)).toMatchObject({ total: 0, percentage: null, warning: { index: 0 } });
   expect(summarizeAttendance(["absent"], 3).warning).toEqual({ index: 0, label: "Situație bună" });
 });
+
+test("clarification stays out of totals, percentage and threshold decisions", () => {
+  expect(summarizeAttendance(["present", "absent", "clarification"], 1, { held: 3, final: true }))
+    .toMatchObject({ present: 1, absent: 1, total: 2, percentage: 50, situation: "undetermined", warning: null, minimum: null });
+});

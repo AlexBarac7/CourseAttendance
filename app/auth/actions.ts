@@ -1,7 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { authClientForRequest } from "./server";
+import { cookies } from "next/headers";
+import { authClientForRequest, offlineScopeCookie } from "./server";
 
 export async function signIn(formData: FormData) {
   const email = formData.get("email");
@@ -16,6 +17,8 @@ export async function signIn(formData: FormData) {
   const { error } = await client.auth.signInWithPassword({ email: email.trim(), password });
   if (error?.code === "invalid_credentials") redirect("/login?error=credentials");
   if (error) redirect("/login?error=unavailable");
+  // A new sign-in must never inherit the previous browser session's offline roster.
+  (await cookies()).set(offlineScopeCookie());
   redirect("/account");
 }
 
@@ -24,5 +27,6 @@ export async function signOut() {
   if (!client) redirect("/account?error=logout");
   const { error } = await client.auth.signOut({ scope: "local" });
   if (error) redirect("/account?error=logout");
+  (await cookies()).delete("offlineScope");
   redirect("/login");
 }

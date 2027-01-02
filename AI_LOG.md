@@ -3,6 +3,24 @@
 Entries are listed from newest to oldest.
 Add each new entry immediately below this note, above all existing entries.
 
+## 2027-01-02 · Offline attendance, synchronization and device tests
+
+Tool used: Codex, Git, GitHub CLI, local Supabase, Next.js, Vitest, Playwright, Chrome, Edge and Safari on iPhone.
+
+What I asked for (briefly): I approved a staged implementation for today's labs. I wanted instructors to prepare a roster, start attendance without a network and continue an interrupted online session. I asked for direct student scanning, manual corrections with reasons, recovery after signing in again and reconciliation when two devices start the same meeting. I approved the rules in [D-081 to D-088](docs/agents/DECISIONS.md#d-081--limit-offline-attendance-to-current-labs).
+
+What I received: Codex added an installable app and a local timetable. Each prepared device has a separate session identifier and rotation key. The instructor can display a rotating QR and six digit code, record changes locally and synchronize after reconnecting. The student can scan directly from the timetable or enter a code. The server verifies enrollment and the code at receipt. It holds a valid scan for an offline session until it can check the actual opening and closing times. An assigned instructor can review pending attempts if the original device is lost.
+
+The [reconciliation logic](supabase/migrations/20270102140000_offline_reconciliation.sql) keeps both session histories. Compatible results count once. Contradictions appear as “În curs de clarificare” until the instructor records a decision. Those cases stay outside attendance totals and threshold decisions. The timetable, histories, reports and Excel export use the same meeting result.
+
+What I did with it: I installed ePrezent from Safari on my iPhone and opened it from the home screen in its own window. I scanned a projected QR and returned to the timetable. The first browser outage simulations gave inconsistent results. I repeated the test with a local connection control that isolated the instructor while the phone stayed online. I saw pending validation, then a confirmed presence after reconnection. Codex checked the original receipt time and the single attendance record in PostgreSQL.
+
+I used a laptop and a second PC to start independent offline sessions for one meeting. I scanned the laptop QR on the iPhone and marked the student absent on the PC. I synchronized the laptop first, then the PC. Both screens showed the contradiction. I chose present with a technical reason and saw the final result on both screens. Codex verified one decision and both original records.
+
+The offline closure button had saved both closing times locally without sending them. I supplied the saved values from IndexedDB and Codex replayed them through the synchronization function. I retested the fix in Edge and confirmed automatic closure. I also reproduced a missing offline cookie and a cached page that stayed on version A after a switch to B. After the fixes I stayed signed in and saw version B on three offline reloads.
+
+[The local test notes](docs/ATTENDANCE.md#offline-attendance) record the device checks. Codex reported 159 passing unit tests and 146 passing Playwright tests, including both synchronization orders. Lint, the build and the ledger check passed. I asked for separate commits by stage and a pull request. The [requirements matrix](docs/REQUIREMENTS.md) still needs verification on the published version. These tests used synthetic accounts and no pilot attendance.
+
 ## 2027-01-01 · Instructor reports and semester Excel export (#48)
 
 Tool used: Codex, Git, GitHub CLI, local Supabase, Vitest, Playwright and Microsoft Excel.

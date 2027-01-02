@@ -12,7 +12,8 @@ export type MeetingOutcome = {
   starts_at: Date;
   session_id: string;
   changed_at: Date | null;
-  status: "present" | "late" | "absent" | "unregistered" | "open" | "excused";
+  reconciliation?: string;
+  status: "clarification" | "present" | "late" | "absent" | "unregistered" | "open" | "excused";
 };
 
 // A reopened meeting can have both a completed session and an active one.
@@ -42,18 +43,23 @@ export async function getOutcomes(
         e.group_id,e.student_id,e.matriculation_number,
         m.starts_at<=now() and bool_or(${sessionClosed}) over(partition by m.id) as held,
         bool_or(not (${sessionClosed})) over(partition by m.id) as active,
-        coalesce(r.status,h.status) as status,r.checked_in_at,
-        coalesce(e.joined_at>least(s.closed_at,s.expires_at),false) or x.session_id is not null as joined_later,
-        greatest(h.changed_at,v.decided_at) as changed_at,
-        row_number() over(partition by m.id,e.student_id,e.matriculation_number order by greatest(h.changed_at,v.decided_at) desc nulls last,
+        coalesce(o.status,r.status,h.status) as status,r.checked_in_at,
+        o.version as reconciliation,
+        s.manual_only or coalesce(e.joined_at>least(s.closed_at,s.expires_at),false) or x.session_id is not null as joined_later,
+        coalesce(o.changed_at,greatest(h.changed_at,v.decided_at)) as changed_at,
+        row_number() over(partition by m.id,e.student_id,e.matriculation_number order by (o.source_id is null or o.source_id=s.id) desc,
+          coalesce(o.changed_at,greatest(h.changed_at,v.decided_at)) desc nulls last,
           r.checked_in_at asc nulls last,coalesce(r.status,h.status) is null,s.id) as position
       from private.attendance_members e
       join meetings m using(course_id,group_id)
       join courses c on c.id=m.course_id join attendance_sessions s on s.meeting_id=m.id
+      left join private.offline_reconciliation o on o.meeting_id=m.id and not s.manual_only
+        and exists(select 1 from private.offline_preparations where id=s.id) and
+        (o.student_id=e.student_id or (o.student_id is null and e.student_id is null and o.matriculation_number=e.matriculation_number))
       left join attendance_records r on r.session_id=s.id and r.student_id=e.student_id
       left join private.pre_enrollment_sessions x on x.session_id=s.id and x.student_id=e.student_id
       left join lateral (select changed_at,status from private.attendance_corrections
-        where session_id=s.id and (student_id=e.student_id or
+        where session_id=s.id and reconciliation_version is null and (student_id=e.student_id or
           (student_id is null and e.student_id is null and matriculation_number=e.matriculation_number))
         order by changed_at desc,id desc limit 1) h on true
       left join lateral (select max(decided_at) as decided_at from private.attendance_reviews
@@ -67,13 +73,16 @@ export async function getOutcomes(
           where en.course_id=e.course_id and en.group_id=e.group_id and en.student_id=e.student_id))
     ), meetings_state as (
       select chosen.*, case when chosen.status is not null then chosen.status
-        when chosen.active then 'open'
+        when chosen.active or exists (
+          select 1 from private.offline_attempts a join private.offline_preparations p on p.id=a.session_id
+          where p.meeting_id=chosen.meeting and a.student_id=chosen.student_id and a.outcome='pending'
+        ) then 'open'
         when exists(select 1 from sessions other where other.meeting=chosen.meeting and other.student_id is not distinct from chosen.student_id
           and other.matriculation_number is not distinct from chosen.matriculation_number and not other.joined_later) then 'absent'
         else 'unregistered' end as effective_status
       from sessions chosen where position=1
     )
-    select m.group_id,m.student_id,m.matriculation_number,m.held,m.active,m.meeting,m.course_id,m.course,m.starts_at,m.session_id,
+    select m.group_id,m.student_id,m.matriculation_number,m.held,m.active,m.meeting,m.course_id,m.course,m.starts_at,m.session_id,m.reconciliation,
       greatest(m.changed_at,e.decided_at) as changed_at,
       case when m.effective_status='absent' and e.decided_at is not null
         and (m.changed_at is null or e.decided_at>m.changed_at)

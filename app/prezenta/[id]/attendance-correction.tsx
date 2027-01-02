@@ -8,7 +8,7 @@ type Props = {
   excused?: boolean;
   path: string;
   refresh: () => void;
-  row: { version: string; status: Status | null; corrections: Correction[]; unregistered: boolean };
+  row: { clarification?: boolean; evidence?: { opened: string; checked: string | null; status: Status | null; manual: boolean }[] | null; version: string; status: Status | null; corrections: Correction[]; unregistered: boolean };
   active: boolean;
 };
 
@@ -19,6 +19,14 @@ export function AttendanceCorrection({ path, refresh, row, active, outcomeVersio
   const current = correctionStatus(row.status, active, row.unregistered);
   return (
     <section className={styles.review}>
+      {row.clarification && <div>
+        <p>În curs de clarificare</p>
+        {row.evidence?.map((source, index) => <p key={index}>
+          {new Date(source.opened).toLocaleString("ro-RO", { timeZone: "Europe/Bucharest" })} ·
+          {source.manual ? " Manual" : " Scanare"} · {source.status ? statuses[source.status] : "Fără înregistrare"}
+          {source.checked && " · " + new Date(source.checked).toLocaleTimeString("ro-RO", { timeZone: "Europe/Bucharest" })}
+        </p>)}
+      </div>}
       {row.unregistered && (
         <p>
           Studentul a fost adăugat în grupă după încheierea acestei sesiuni. Situația nu se contabilizează până la
@@ -26,7 +34,7 @@ export function AttendanceCorrection({ path, refresh, row, active, outcomeVersio
         </p>
       )}
       <details open={outcomeVersion ? true : undefined}>
-        <summary>{outcomeVersion ? "Corecție" : "Modifică prezența"}</summary>
+        <summary>{row.clarification ? "Clarifică prezența" : outcomeVersion ? "Corecție" : "Modifică prezența"}</summary>
         <form
           onSubmit={async (event) => {
             event.preventDefault();
@@ -57,14 +65,14 @@ export function AttendanceCorrection({ path, refresh, row, active, outcomeVersio
             }
           }}
         >
-          {outcomeVersion && <p>Stare anterioară: {excused ? "Absență motivată" :
+          {outcomeVersion && <p>Stare anterioară: {row.clarification ? "În curs de clarificare" : excused ? "Absență motivată" :
             current === "unregistered" ? "Neînregistrat" : statuses[current]}</p>}
           <label>
             Stare nouă
             <select name="status" required defaultValue="">
               <option value="">Alege starea</option>
               {Object.entries(statuses)
-                .filter(([key]) => key !== current)
+                .filter(([key]) => row.clarification || key !== current)
                 .map(([key, label]) => (
                   <option key={key} value={key}>
                     {label}
@@ -101,7 +109,7 @@ export function AttendanceCorrection({ path, refresh, row, active, outcomeVersio
           {row.corrections.map((c, i) => (
             <p key={i}>
               {new Date(c.at).toLocaleString("ro-RO", { timeZone: "Europe/Bucharest" })} ·{" "}
-              {c.previous === "unregistered" ? "Neînregistrat" : statuses[c.previous]} → {statuses[c.status]} ·{" "}
+              {c.previous === "clarification" ? "În curs de clarificare" : c.previous === "unregistered" ? "Neînregistrat" : statuses[c.previous]} → {statuses[c.status]} ·{" "}
               {reasons[c.reason]}
               {c.note && " · " + c.note}
             </p>

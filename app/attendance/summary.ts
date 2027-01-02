@@ -17,8 +17,9 @@ export function summarizeAttendance(statuses: string[], allowed: number | null, 
   const excused = count("excused");
   const absent = count("absent");
   const total = present + excused + absent;
+  const clarification = count("clarification");
   let warning: { label: string; index: number } | null = null;
-  if (allowed !== null) {
+  if (allowed !== null && !clarification) {
     let index = 0;
     if (absent > allowed) index = 3;
     else if (absent === allowed) index = 2;
@@ -27,13 +28,13 @@ export function summarizeAttendance(statuses: string[], allowed: number | null, 
   }
   const unregistered = count("unregistered");
   const recognized = present + excused;
-  const held = period?.held ?? total + unregistered;
-  const minimum = allowed === null ? null : Math.max(0, held - allowed);
+  const held = period?.held ?? total + unregistered + clarification;
+  const minimum = allowed === null || clarification ? null : Math.max(0, held - allowed);
   let situation: "undetermined" | "current" | "met" | "unmet" = "undetermined";
   if (minimum !== null && held > 0 && !period?.incomplete && !unregistered && !statuses.includes("open") && total === held) {
     situation = "current";
     if (period?.final) situation = recognized >= minimum ? "met" : "unmet";
   }
-  return { present, late: count("late"), excused, absent, unregistered, total, held, minimum, recognized, situation,
+  return { present, late: count("late"), excused, absent, unregistered, clarification, total, held, minimum, recognized, situation,
     percentage: total ? Math.round((present + excused) * 10000 / total) / 100 : null, allowed, warning };
 }

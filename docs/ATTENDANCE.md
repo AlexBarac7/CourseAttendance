@@ -13,10 +13,14 @@ Use the demo instructor in one and the linked demo student in the other.
    the countdown. Stop sharing before returning to the roster.
 3. In the student profile, open **Vezi orarul**. **Sesiuni active** lists sessions for all
    enrolled groups. It updates every four seconds while visible and on return to the tab.
-   Choose **Înregistrează prezența** beside the course and group.
+   Open **Scanează QR** at the top of the timetable or **Scanare** in the bottom navigation.
+   The per-session **Înregistrează prezența** link also opens the scanner.
    Select **Scanează QR** and allow camera access, or type the six digits including any leading
    zeros and select **Confirmă**. Camera access needs HTTPS or a trusted local browser context.
-   The scanner decodes frames locally. It does not send images to the server.
+   The scanner decodes frames locally and sends only the selected session and submission data.
+   For manual entry without a selected meeting, the server matches enrolled active sessions and
+   today's prepared labs. If the code matches several sessions, scan the QR instead.
+   Use **Înapoi la orar** to stop the camera and leave without submitting.
 4. After check-in, the timetable shows **Prezent** or **Prezent cu întârziere** and the
    recorded time. After closure, select the course and group to see the result under the
    meeting. Repeating a submission returns **Prezență deja înregistrată**.
@@ -244,3 +248,105 @@ synthetic 50 point case and 199 zero scores. The test checked contributions,
 priority and pending state. After closure two roster reads agreed and every
 saved status and scan time matched PostgreSQL. These measurements describe
 local traffic only.
+
+## Offline attendance
+
+Open today's lab and wait for **Disponibil offline** before disconnecting. Reopen the
+timetable on the same device, expand the lab and start attendance. Return from the
+projection to the offline roster for manual changes. Select a status and reason. Add
+an explanation for **Alt motiv**. The browser stores unsent changes separately from
+the daily roster.
+
+Students need internet access. The server verifies enrollment and the rotating code
+at receipt. A prepared session shows **În curs de validare** until the instructor's
+device synchronizes. The server uses the original receipt time and the actual opening,
+closure and expiry times to accept or reject the scan.
+
+Reopen the timetable as the original instructor to resume synchronization after a
+restart or a change of day. A lost response triggers a retry with the same change IDs.
+If another offline session is already active online, the second device waits for local
+closure or expiry before retrying. Each session keeps its own projection interval and scans.
+If the original device is lost, the assigned instructor can review pending attempts in
+the meeting and record a manual decision with a reason.
+
+### Reconcile independent sessions
+
+For one meeting, the server combines compatible evidence once per student. Two valid
+scans use the earliest receipt. A valid scan takes precedence over an empty record or
+automatic absence. A manual presence takes precedence over a late scan.
+
+A scan against an explicit absence, a manual late mark against an on-time scan, or
+different manual outcomes require clarification. The instructor can open **În curs de
+clarificare**, review both sources, choose **Clarifică prezența** and save a status and
+reason. The original records and subsequent decisions remain in history. If the evidence
+changes while the form is open, reload the roster before saving.
+
+While unresolved, the case stays outside presence and absence totals, percentages and
+threshold decisions. The same label appears in the student history, instructor report
+and workbook. The report shows **De verificat** until the case is resolved.
+
+### Local iPhone check on 2027-01-02
+
+The owner scanned a projected QR on an iPhone using a synthetic student account and
+returned to the timetable. The instructor roster showed one presence. In two runs
+with browser developer tools set to offline, the server had already received the
+session before the scan. The owner also saw an online timetable on exit and a
+browser network error after repeated reloads. Those runs were inconclusive.
+
+A separate local proxy then disconnected only the instructor's browser from the
+application. The owner reopened the offline timetable, started and closed the
+session, and saw one pending change. The iPhone showed **În curs de validare**.
+PostgreSQL showed one pending attempt and no synchronized session. After restoring
+access and refreshing, both views showed **Prezent**. The database confirmed a closed
+session, one accepted attempt and one attendance record with the original receipt time.
+
+The first visit to the alternate local origin required signing out and back in
+before offline preparation succeeded. The cause remains unverified. The owner
+opened the site in Safari, added it to the iPhone home screen and continued the
+test from the icon. The owner confirmed that ePrezent opened in its own window
+without the Safari address bar.
+
+### Two instructor devices on 2027-01-02
+
+The owner prepared the same synthetic meeting on a laptop and a second PC. The
+database showed distinct device and session IDs. Both devices started offline.
+The student scanned the laptop QR on the iPhone and saw **În curs de validare**.
+The second PC recorded an explicit absence. The laptop synchronized first and
+the student saw a late arrival. After the second PC synchronized, both views
+showed **În curs de clarificare**.
+
+Both devices had recorded their closing times locally, but the offline projection
+had marked closure as already acknowledged. The two original times were recovered
+from IndexedDB and replayed through the local synchronization function. The owner
+resolved the case as present with the technical reason. PostgreSQL confirmed two
+closed sessions, one original late scan, one manual absence and one resolution.
+The laptop and iPhone displayed the final presence.
+
+The [offline closure regression](../tests/offline.spec.ts) reproduced a missing
+server closure and passed after the projection began queuing manual closure.
+The original two-device run used manual recovery for both closing times. In a
+follow-up on the same laptop with Microsoft Edge and the corrected build, the
+owner opened and closed a new session offline and reconnected. The roster showed
+a closed session with zero of one present. PostgreSQL confirmed that the prepared
+session opened at 19:24:53.829 and closed at 19:25:21.499 Bucharest time on
+2027-01-02, before expiry, with no scans or corrections. No manual recovery was
+needed for this follow-up.
+
+### Local release checks on 2027-01-02
+
+Removing only the offline scope cookie reproduced a preparation failure while the
+instructor remained signed in. In a separate release test, the server switched
+from A to B while the service worker script was identical. The queued closure
+synchronized once and three offline reloads succeeded, but Chrome still showed A.
+
+The regression tests now verify that a signed-in instructor recovers a missing
+scope on navigation and that a student cannot obtain it through that recovery path.
+During online preparation the browser checks the offline page and stores its assets
+before replacing the cached page. The tests cover three reloads of an updated page
+and retention of the previous page when a new asset is unavailable.
+
+The owner repeated both checks in Chrome after the fixes. Removing the scope
+cookie left the instructor signed in and the lab was available offline. After
+switching to B, reconnecting and reopening the lab online, the offline timetable
+showed the B title after three reloads. PostgreSQL confirmed a single prepared
+session closed before expiry. These results concern the local test builds.

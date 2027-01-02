@@ -10,6 +10,7 @@ const legend = {
   excused: ["M", "Motivat", "FFE0E7FF"],
   absent: ["A", "Absent", "FFFEE2E2"],
   unregistered: ["N", "Neînregistrat", "FFE5E7EB"],
+  clarification: ["În curs de clarificare", "În curs de clarificare", "FFFEF3C7"],
 } as const;
 const localTime = new Intl.DateTimeFormat("ro-RO", {
   dateStyle: "short", timeStyle: "short", timeZone: "Europe/Bucharest",
@@ -84,14 +85,15 @@ function detailSheet(book: ExcelJS.Workbook, report: CourseReport) {
   const studentsPerPage = 20;
   sheet.columns = [32, 18, 14, ...Array<number>(datesPerPage).fill(16)].map((width) => ({ width }));
   title(sheet, `${report.course} · ${periodName(report.period)}`, 8);
-  const key = sheet.addRow(Object.values(legend).map(([code, name]) => `${code} · ${name}`));
+  const key = sheet.addRow(Object.values(legend).filter(([code]) => code !== legend.clarification[0])
+    .map(([code, name]) => `${code} · ${name}`));
   if (report.groups.some((group) => group.meetings.some((m) => m.active))) {
     key.getCell(6).value = "— · Sesiune activă";
     sheet.mergeCells(2, 6, 2, 8);
   }
   key.height = 24;
   key.eachCell((cell, index) => {
-    fill(cell, Object.values(legend)[index - 1]?.[2] ?? "FFF1F3F9");
+    fill(cell, index <= 5 ? Object.values(legend)[index - 1][2] : "FFF1F3F9");
     cell.font = { bold: true };
     cell.alignment = { vertical: "middle", horizontal: "center" };
   });

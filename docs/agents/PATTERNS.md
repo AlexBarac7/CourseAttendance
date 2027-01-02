@@ -14,6 +14,11 @@
 - PATTERN-006 · Keep navigation separate from access enforcement · approved
 - PATTERN-007 · Serialize production migrations and deployment · approved
 - PATTERN-008 · Check the evidence version before saving a review · candidate
+- PATTERN-009 · Cache the offline screen separately from the roster · candidate
+- PATTERN-010 · Share the rotation rules between server and browser · candidate
+- PATTERN-011 · Acknowledge the synchronized queue revision · candidate
+- PATTERN-012 · Bind a meeting decision to both source histories · candidate
+- PATTERN-013 · Replace an offline page only after its assets are available · candidate
 
 ## PATTERN-001 · Verify database health with a bounded query
 - **Status:** approved
@@ -77,3 +82,38 @@
 - **How:** Return an opaque version derived from the session, subject, observations and history. Recompute it under the session lock after verifying assignment. Reject stale submissions and refresh the view.
 - **Why:** An instructor should decide on the evidence they saw. A delayed request must not overwrite a later decision.
 - **Example:** [Review handler](../../app/attendance/review.ts) and [concurrent dismissal test](../../tests/attendance.spec.ts).
+
+## PATTERN-009 · Cache the offline screen separately from the roster
+- **Status:** candidate
+- **When:** An instructor needs a protected screen after losing connectivity.
+- **How:** Cache a static screen without personal data. Store the authorized snapshot in IndexedDB and show readiness only after the cache is ready and the transaction commits. Check the sign-in scope and local meeting date before rendering.
+- **Why:** The fallback can reopen without caching authenticated responses or displaying a previous account's roster.
+- **Example:** [Preparation](../../app/orar/offline.tsx), [worker](../../public/sw.js) and [offline tests](../../tests/offline.spec.ts).
+
+## PATTERN-010 · Share the rotation rules between server and browser
+- **Status:** candidate
+- **When:** The same session must produce matching codes in Node.js and Web Crypto.
+- **How:** Share the window length, counter encoding and digit extraction. Use each runtime's HMAC implementation and compare both outputs at simulated boundaries.
+- **Why:** Matching rules let the server validate a locally displayed code without changing the existing check-in protocol.
+- **Example:** [Local rotation](../../app/attendance/local-code.ts), [server rotation](../../app/attendance/code.ts) and [parity tests](../../tests/attendance-code.test.ts).
+
+## PATTERN-011 · Acknowledge the synchronized queue revision
+- **Status:** candidate
+- **When:** Several tabs can edit the same offline session while a request is in flight.
+- **How:** Store the queue and cached roster in separate stores in one IndexedDB transaction. Give each edit a stable identifier and update the queue revision. Deduplicate edits in the meeting transaction. Delete only the revision acknowledged by the server.
+- **Why:** A lost response can be retried, and a delayed response cannot erase a newer edit.
+- **Example:** [Local queue](../../app/attendance/local-store.ts) and [meeting transaction](../../app/attendance/sync.ts).
+
+## PATTERN-012 · Bind a meeting decision to both source histories
+- **Status:** candidate
+- **When:** A decision resolves contradictory records from independent offline sessions.
+- **How:** Derive a stable evidence version from both sources in a fixed order. Lock the meeting, verify the roster version and append the decision to the correction journal. Apply the decision only to its matching evidence.
+- **Why:** A delayed decision cannot silently replace newly synchronized evidence, and later corrections remain traceable.
+- **Example:** [Reconciliation view](../../supabase/migrations/20270102140000_offline_reconciliation.sql) and [corrections](../../app/attendance/roster.ts).
+
+## PATTERN-013 · Replace an offline page only after its assets are available
+- **Status:** candidate
+- **When:** The application page can change between releases while the service worker stays identical.
+- **How:** Check the offline HTML during online preparation. Download its static assets before replacing the cached page. Keep the last complete page when a refresh fails.
+- **Why:** A failed refresh leaves an available offline screen, and a successful release can update the screen without changing the worker script.
+- **Example:** [Offline preparation](../../app/attendance/local-store.ts) and [release regression tests](../../tests/offline.spec.ts).
